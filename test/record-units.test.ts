@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { LineFramer, type Frame } from '../src/record/framer.js';
 import { hasDuplicateKeys, parseFrame } from '../src/record/json.js';
-import { TOKEN_PATTERNS, highEntropyRun, isSensitiveKey, keySegments, matchTokenShape, redactArgs, redactionReason, scrubTokens } from '../src/record/redact.js';
+import { REDACTED_SEGMENT, TOKEN_PATTERNS, highEntropyRun, redactPathSegments, isSensitiveKey, keySegments, matchTokenShape, redactArgs, redactionReason, scrubTokens } from '../src/record/redact.js';
 import { Capturer, classifyString } from '../src/record/capture.js';
 import { normalizeLaunch, resolveBinding, launchHash } from '../src/record/identity.js';
 import { FAKE_SECRETS, NOT_SECRETS, SECRET_SAMPLES, randomChunks } from './helpers.js';
@@ -144,6 +144,67 @@ test('redaction: order is key name, then token shape, then entropy', () => {
   assert.equal(redactionReason(FAKE_SECRETS['github-token']!, ['q']), 'token:github-token');
   assert.equal(redactionReason('a8F3kQ9zL2mX7vB1nC4pR6tY0wE5', ['q']), 'entropy');
   assert.equal(redactionReason('/w/app/src/a.ts', ['path']), null);
+});
+
+test('redaction: entropy in a path redacts only the failing segments', () => {
+  const c = new Capturer(Buffer.alloc(32, 1));
+  const R = REDACTED_SEGMENT;
+  // A macOS per-user temp folder: one random segment, the rest kept.
+  const mac = '/var/folders/_rjnrmjj31lfpzwnz9v6005h0000gn/T/x.ts';
+  const [m] = c.capture({ path: mac }).slots;
+  assert.equal(m!.value, `/var/folders/${R}/T/x.ts`);
+  assert.equal(m!.redacted, 'entropy');
+  assert.equal(m!.redactedSegments, 1);
+  assert.equal(m!.len, mac.length);
+  assert.ok(m!.h, 'hash of the whole value kept for distinct counting');
+
+  // A random token in one segment of a project path.
+  const tok = 'q8Zr2LkX9vB4nM7pT1wY6sD3';
+  const [t] = c.capture({ path: `/srv/uploads/${tok}/report.pdf` }).slots;
+  assert.equal(t!.value, `/srv/uploads/${R}/report.pdf`);
+  assert.equal(t!.redactedSegments, 1);
+
+  // A segment is replaced whole, extension included.
+  assert.equal(redactPathSegments(`/srv/${tok}.json`).value, `/srv/${R}`);
+  // Windows separators.
+  assert.equal(redactPathSegments(`C:\\Users\\a\\${tok}\\b.txt`).value, `C:\\Users\\a\\${R}\\b.txt`);
+
+  // A fully random path keeps only its separators and short pieces.
+  const r = () => randomBytes(16).toString('base64url').replace(/[^A-Za-z0-9]/g, 'x') + '7Q';
+  const [f] = c.capture({ path: `/${r()}/${r()}/${r()}` }).slots;
+  assert.equal(f!.value, `/${R}/${R}/${R}`);
+  assert.equal(f!.redactedSegments, 3);
+
+  // Paths with no random segment are untouched and not marked redacted.
+  const [p] = c.capture({ path: '/Users/someone/projects/overgrant/src/cli.ts' }).slots;
+  assert.equal(p!.value, '/Users/someone/projects/overgrant/src/cli.ts');
+  assert.equal(p!.redacted, undefined);
+});
+
+test('redaction: key-name and token-shape matches in a path still redact the whole value', () => {
+  const c = new Capturer(Buffer.alloc(32, 1));
+  const [k] = c.capture({ secret_path: '/etc/app/config.json' }).slots;
+  assert.equal(k!.redacted, 'key:secret_path');
+  assert.equal(k!.value, undefined);
+  const [t] = c.capture({ path: `/tmp/${FAKE_SECRETS['github-token']}/x` }).slots;
+  assert.equal(t!.redacted, 'token:github-token');
+  assert.equal(t!.value, undefined);
+});
+
+test('redaction: URL hosts are redacted per label; entropy outside the host costs nothing', () => {
+  const c = new Capturer(Buffer.alloc(32, 1));
+  const R = REDACTED_SEGMENT;
+  const [signed] = c.capture({ url: 'https://bucket.s3.amazonaws.com/k?X-Amz-Signature=q8Zr2LkX9vB4nM7pT1wY6sD3' }).slots;
+  assert.deepEqual(signed!.url, { scheme: 'https', host: 'bucket.s3.amazonaws.com' });
+  assert.equal(signed!.redacted, undefined);
+  const [tunnel] = c.capture({ url: 'https://q8zr2lkx9vb4nm7pt1wy6sd3.tunnel.example.com:8443/x' }).slots;
+  assert.deepEqual(tunnel!.url, { scheme: 'https', host: `${R}.tunnel.example.com:8443` });
+  assert.equal(tunnel!.redacted, 'entropy');
+  assert.equal(tunnel!.redactedSegments, 1);
+  // A token in userinfo is a token shape: the whole value goes.
+  const [ui] = c.capture({ url: `https://${FAKE_SECRETS['github-token']}@github.com/o/r.git` }).slots;
+  assert.equal(ui!.url, undefined);
+  assert.match(String(ui!.redacted), /^token:/);
 });
 
 test('redaction: launch arguments', () => {

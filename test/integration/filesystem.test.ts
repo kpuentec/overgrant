@@ -139,6 +139,14 @@ for (const era of ['modern', 'legacy'] as const) {
     assert.equal(calls[3].tool, 'list_directory');
     assert.equal(outcome(3), 'succeeded', 'list_directory');
 
+    // Real paths survive redaction: a random segment (the macOS per-user temp
+    // folder, a mkdtemp suffix) is replaced, the rest of the path is kept.
+    const readPath = calls[0].arguments.slots.find((x: any) => x.slot === 'path');
+    assert.equal(typeof readPath.value, 'string', `path kept: ${JSON.stringify(readPath)}`);
+    assert.ok(readPath.value.endsWith('/allowed/note.txt'), readPath.value);
+    assert.equal(readPath.value.split('/').length, join(allowed, 'note.txt').split('/').length, 'same number of segments');
+    t.diagnostic(`recorded path: ${readPath.value}`);
+
     // Result content is never recorded.
     assert.equal(s.raw.split(SENTINEL).length - 1, 0, 'the file body appears nowhere in the session log');
     assert.equal(s.raw.includes('[FILE] note.txt'), false, 'the directory listing appears nowhere in the session log');

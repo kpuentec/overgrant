@@ -127,3 +127,13 @@ M2.
     heuristic over tool names and schema keys. Measure it against the tools of
     the servers in FEASIBILITY.md's probe and, later, the benchmark sample,
     with a hand label per tool, before quoting it as anything but a judgement.
+
+16. **Should DESIGN.md B5 be amended for per-segment redaction?** B5 says a
+    value the entropy test matches is "stored as hash and length only". Since
+    2026-12-21 the recorder departs from that in two places, on the
+    repository owner's instruction: a path keeps every segment that passes
+    the entropy test (`/var/folders/<redacted>/T/x.ts`), and a URL keeps its
+    scheme and host when the entropy match lies outside the host, with only
+    failing host labels replaced. Key-name and token-shape matches still
+    redact the whole value. DESIGN.md has not been changed; the conflict is
+    open until it is.

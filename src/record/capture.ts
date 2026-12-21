@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { redactionReason, type RedactionReason } from './redact.js';
+import { redactHostLabels, redactionReason, redactPathSegments, type RedactionReason } from './redact.js';
 
 /**
  * Structured capture (the default, and in this version the only, level).
@@ -9,6 +9,10 @@ import { redactionReason, type RedactionReason } from './redact.js';
  * kept only for paths, numbers, booleans and short enumerable strings; for
  * URLs only scheme and host are kept; everything else, and anything
  * redaction matches, is stored as a keyed hash plus length.
+ *
+ * One exception, for the entropy layer only: in a path, only the segments
+ * that fail the entropy test are replaced, and in a URL host only the
+ * labels that fail. This departs from DESIGN.md B5 (OPEN_QUESTIONS.md 16).
  */
 
 export type Shape =
@@ -47,6 +51,11 @@ export interface SlotRecord {
   /** Length in characters, when the value is not kept. */
   len?: number;
   redacted?: RedactionReason;
+  /**
+   * For a path or URL host the entropy test redacted piece by piece: how
+   * many segments (or labels) were replaced in the kept value.
+   */
+  redactedSegments?: number;
 }
 
 export interface CapturedArguments {
@@ -141,15 +150,32 @@ export class Capturer {
     const s = String(v);
     const shape = classifyString(s);
     const reason = redactionReason(s, keyPath);
-    if (reason) return { slot, type: 'string', shape, h: this.hash('string', s), len: s.length, redacted: reason };
-    if (shape === 'url') {
-      const u = new URL(s);
-      return { slot, type: 'string', shape, url: { scheme: u.protocol.replace(/:$/, ''), host: u.host }, h: this.hash('string', s), len: s.length };
+    const h = this.hash('string', s);
+    // Key-name and token-shape matches redact the whole value. An entropy
+    // match in a path redacts only the segments that fail, so the structure
+    // a path constraint needs survives (DEFENSE.md, entropy appendix).
+    if (reason === 'entropy' && shape === 'path') {
+      const kept = redactPathSegments(s);
+      return { slot, type: 'string', shape, value: kept.value, h, len: s.length, redacted: reason, redactedSegments: kept.redacted };
     }
+    // For a URL only scheme and host are ever kept, so an entropy match
+    // elsewhere in it (a signed query string) costs nothing extra; within
+    // the host, only the labels that fail are redacted.
+    if ((reason === null || reason === 'entropy') && shape === 'url') {
+      const u = new URL(s);
+      const host = redactHostLabels(u.host);
+      const rec: SlotRecord = { slot, type: 'string', shape, url: { scheme: u.protocol.replace(/:$/, ''), host: host.value }, h, len: s.length };
+      if (host.redacted > 0) {
+        rec.redacted = 'entropy';
+        rec.redactedSegments = host.redacted;
+      }
+      return rec;
+    }
+    if (reason) return { slot, type: 'string', shape, h, len: s.length, redacted: reason };
     // Long digit strings (card numbers, phone numbers, account ids) are
     // enumerable in form only; keep them as hash and length.
     const longDigits = shape === 'numeric-string' && s.length > 12;
     if (KEPT.has(shape) && !longDigits) return { slot, type: 'string', shape, value: s };
-    return { slot, type: 'string', shape, h: this.hash('string', s), len: s.length };
+    return { slot, type: 'string', shape, h, len: s.length };
   }
 }

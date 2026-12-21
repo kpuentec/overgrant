@@ -165,3 +165,9 @@ at least 20 characters to contain both a letter and a digit, with a
 threshold of 3.5 bits per character, or 3.0 for runs that are hex digits and
 hyphens only. The samples are synthetic; how the rule behaves on real
 argument traffic is not known.
+
+In a path, the test is applied per segment and only failing segments are
+replaced, because a path is the input to path constraints and one random
+directory name (the macOS per-user temp folder `/var/folders/<random>/T`)
+otherwise destroyed every path recorded under it. The same applies per label
+to a URL host. Key-name and token-shape matches still redact the whole value.

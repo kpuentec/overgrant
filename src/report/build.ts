@@ -116,6 +116,8 @@ export interface Report {
 const idKey = (id: unknown): string => JSON.stringify(id);
 
 function slotKey(s: SlotRecord): string {
+  // A partly redacted value can collapse distinct originals; count by hash.
+  if (s.redacted && s.h) return `h:${s.h}`;
   if (s.value !== undefined) return `v:${JSON.stringify(s.value)}`;
   if (s.url) return `u:${s.url.scheme}://${s.url.host}:${s.h ?? ''}`;
   if (s.h) return `h:${s.h}`;

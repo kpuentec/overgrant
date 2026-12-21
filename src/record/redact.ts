@@ -358,6 +358,38 @@ export function highEntropyRun(s: string): string | null {
   return null;
 }
 
+/** What replaces a redacted path segment or host label in a kept value. */
+export const REDACTED_SEGMENT = '<redacted>';
+
+/**
+ * Apply the entropy test to each piece of `value` between separators and
+ * replace only the pieces that fail. Separators are kept, so the structure
+ * survives: /var/folders/<random>/T/x.ts -> /var/folders/<redacted>/T/x.ts.
+ */
+function redactPieces(value: string, separators: RegExp): { value: string; redacted: number } {
+  let redacted = 0;
+  const out = value
+    .split(separators)
+    .map((piece, i) => {
+      // split() with a capturing group puts the separators at odd indexes.
+      if (i % 2 === 1 || highEntropyRun(piece) === null) return piece;
+      redacted++;
+      return REDACTED_SEGMENT;
+    })
+    .join('');
+  return { value: out, redacted };
+}
+
+/** Per-segment entropy redaction for a path. Both / and \ separate segments. */
+export function redactPathSegments(path: string): { value: string; redacted: number } {
+  return redactPieces(path, /([\\/])/);
+}
+
+/** Per-label entropy redaction for a URL host (a port is a label of digits and never fails). */
+export function redactHostLabels(host: string): { value: string; redacted: number } {
+  return redactPieces(host, /([.:])/);
+}
+
 // ---------------------------------------------------------------- combined
 
 export type RedactionReason = `key:${string}` | `token:${string}` | 'entropy';

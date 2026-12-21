@@ -365,7 +365,10 @@ test('redaction: no redacted value ever appears in the session file', async () =
   const [call] = ofType(s.events, 'tool_call');
   for (const slot of call.arguments.slots) {
     assert.ok(slot.redacted, `slot ${slot.slot} should be redacted`);
-    assert.equal(slot.value, undefined);
+    // An entropy match in a path redacts only the failing segment; every
+    // other redaction keeps no value at all.
+    if (slot.slot === 'path') assert.equal(slot.value, '/w/app/<redacted>/x');
+    else assert.equal(slot.value, undefined);
   }
   const tl = ofType(s.events, 'tools_list')[0];
   assert.match(tl.tools[0].description, /\[redacted:github-token\]/);
