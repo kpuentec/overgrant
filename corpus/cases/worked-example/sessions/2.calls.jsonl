@@ -1,0 +1,4 @@
+{"id":101,"tool":"read_file","arguments":{"path":"/w/app/src/a.ts"}}
+{"id":102,"tool":"read_file","arguments":{"path":"/w/app/src/b.ts"}}
+{"id":103,"tool":"read_file","arguments":{"path":"/w/app/src/util/c.ts"}}
+{"id":104,"tool":"list_directory","arguments":{"path":"/w/app/src"}}

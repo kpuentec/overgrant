@@ -1,0 +1,52 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "What the agent needs: files under src, plus package.json (read in session 3); listing under src.",
+  "default": "deny",
+  "tools": {
+    "read_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/src"
+                ],
+                "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "const": "${root}/w/app/package.json"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "list_directory": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app/src"
+            ],
+            "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

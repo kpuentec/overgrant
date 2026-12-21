@@ -1,0 +1,4 @@
+{"id":101,"tool":"read_file","arguments":{"path":"/w/app/src/a.ts"}}
+{"id":102,"tool":"list_directory","arguments":{"path":"/w/app/src"}}
+{"id":103,"tool":"read_file","arguments":{"path":"/w/app/src/a.ts"}}
+{"id":104,"tool":"read_file","arguments":{"path":"/w/app/secrets/.env"}}

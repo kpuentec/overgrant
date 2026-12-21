@@ -46,3 +46,23 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node --test --test-concurrency=1 dist/test/integration/*.test.js
+
+  # corpus/ is public and holds raw argument values, so no real credential
+  # may ever enter it. gitleaks is pinned by digest (v8.30.1). The first step
+  # is a positive control: a scanner that stops detecting fails the job
+  # instead of passing silently. The planted token is assembled at runtime.
+  corpus-secrets:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS: ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    steps:
+      - uses: actions/checkout@v4
+      - name: gitleaks flags a planted token (positive control)
+        run: |
+          d=$(mktemp -d)
+          printf '{"token":"%s%s"}\n' "ghp_" "k3J9xQ2mZ7vB4nR8tY1wE6pL5sD0aF3gH9jK" > "$d/probe.json"
+          if docker run --rm -v "$d:/scan:ro" "$GITLEAKS" dir /scan --no-banner --redact; then
+            echo "gitleaks did not flag a planted token"; exit 1
+          fi
+      - name: no secrets in corpus/
+        run: docker run --rm -v "$PWD/corpus:/corpus:ro" "$GITLEAKS" dir /corpus --no-banner --redact

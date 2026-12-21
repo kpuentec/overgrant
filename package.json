@@ -20,7 +20,9 @@
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test --test-concurrency=1 dist/test/*.test.js",
     "clean": "rm -rf dist",
-    "test:integration": "npm run build && node --test --test-concurrency=1 dist/test/integration/*.test.js"
+    "test:integration": "npm run build && node --test --test-concurrency=1 dist/test/integration/*.test.js",
+    "corpus:record": "npm run build && node dist/test/corpus/record.js",
+    "corpus:probes": "npm run build && node dist/test/corpus/build-probes.js"
   },
   "devDependencies": {
     "@types/node": "20.19.43",

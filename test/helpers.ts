@@ -163,8 +163,8 @@ export class StdioClient {
   private nextId = 1;
   readonly exited: Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
 
-  constructor(cmd: string, args: string[], env?: NodeJS.ProcessEnv) {
-    this.child = spawn(cmd, args, { env: env ?? process.env, stdio: ['pipe', 'pipe', 'pipe'] });
+  constructor(cmd: string, args: string[], env?: NodeJS.ProcessEnv, cwd?: string) {
+    this.child = spawn(cmd, args, { env: env ?? process.env, stdio: ['pipe', 'pipe', 'pipe'], ...(cwd ? { cwd } : {}) });
     this.child.stdin!.on('error', () => undefined);
     this.child.stdout!.on('data', (c: Buffer) => this.onData(c));
     this.child.stderr!.on('data', (c: Buffer) => this.rawStderr.push(c));

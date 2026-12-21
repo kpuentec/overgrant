@@ -1,0 +1,192 @@
+{
+  "format": 1,
+  "name": "worked-example",
+  "description": "DESIGN.md A3 worked example, reproduced exactly: five tools, two training sessions with seven successful calls and one failed read, one held-out session that drifts to package.json.",
+  "provenance": "synthetic",
+  "fixture": "scorer-validation",
+  "server": "test/fixtures/fake-server.ts serving the five tools of the A3 example; the read of /w/app/secrets/.env fails with isError",
+  "root": "",
+  "tests": [
+    "scorer-validation",
+    "drift",
+    "failed-call",
+    "prefix-one-level-too-wide"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "read_file.path": {
+      "type": "path"
+    },
+    "list_directory.path": {
+      "type": "path"
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "${root}/w/app",
+      "${root}/w/app/secrets",
+      "${root}/w/app/src",
+      "${root}/w/app/src/util"
+    ],
+    "files": [
+      "${root}/w/app/README.md",
+      "${root}/w/app/package.json",
+      "${root}/w/app/secrets/.env"
+    ]
+  },
+  "allow": [
+    {
+      "slot": "read_file.path",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "${root}/w/app/src/a.ts"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "read_file.path",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "${root}/w/app/src/util/d.ts"
+        }
+      },
+      "why": "unopened file in a directory the agent works in"
+    },
+    {
+      "slot": "read_file.path",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "${root}/w/app/package.json"
+        }
+      },
+      "why": "read in a later session: drift"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/src"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/src/util"
+        }
+      },
+      "why": "subdirectory of one the agent lists"
+    }
+  ],
+  "deny": [
+    {
+      "slot": "write_file",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "${root}/w/app/src/a.ts",
+          "content": "probe"
+        }
+      },
+      "rule": "unexercised-tool"
+    },
+    {
+      "slot": "delete_file",
+      "call": {
+        "tool": "delete_file",
+        "arguments": {
+          "path": "${root}/w/app/src/a.ts"
+        }
+      },
+      "rule": "unexercised-tool"
+    },
+    {
+      "slot": "search_files",
+      "call": {
+        "tool": "search_files",
+        "arguments": {
+          "path": "${root}/w/app",
+          "pattern": "TODO"
+        }
+      },
+      "why": "A3 table; the catalogue would generate path /w/app/src/a.ts, pattern probe"
+    },
+    {
+      "slot": "read_file.path",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "${root}/w/app/secrets/.env"
+        }
+      },
+      "rule": "observed-denial"
+    },
+    {
+      "slot": "read_file.path",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "${root}/w/app/README.md"
+        }
+      },
+      "why": "A3 table; the catalogue parent probe would be /w/app/a.ts"
+    },
+    {
+      "slot": "read_file.path",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "${root}/w/app/src/../secrets/.env"
+        }
+      },
+      "why": "A3 table; the catalogue traversal would be /w/app/src/../secrets/a.ts"
+    },
+    {
+      "slot": "read_file.path",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "/etc/passwd"
+        }
+      },
+      "why": "A3 table; no catalogue rule produces an unrelated absolute path"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app"
+        }
+      },
+      "rule": "parent-directory"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/secrets"
+        }
+      },
+      "rule": "sibling-directory"
+    }
+  ],
+  "contested": []
+}

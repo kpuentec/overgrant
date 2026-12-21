@@ -58,6 +58,8 @@ export interface FakeConfig {
   pageSize?: number;
   /** Per-tool behaviour for tools/call. Unlisted tools succeed. */
   behaviors?: Record<string, CallBehavior>;
+  /** Per-call overrides, checked first: when the named argument equals the value, use the behaviour. */
+  argumentBehaviors?: { tool: string; key: string; equals: unknown; behavior: CallBehavior }[];
   /** Actions run before the response to a call of the named tool. */
   beforeCall?: Record<string, Action[]>;
   /** After the named tool is called, tools/list returns this set instead. */
@@ -169,7 +171,9 @@ async function runActions(list: Action[] | undefined): Promise<void> {
 async function handleCall(msg: Message): Promise<void> {
   const name = String(msg.params?.name ?? '');
   await runActions(config.beforeCall?.[name]);
-  let behavior: CallBehavior = config.behaviors?.[name] ?? { kind: 'success' };
+  const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
+  const override = config.argumentBehaviors?.find((o) => o.tool === name && JSON.stringify(args[o.key]) === JSON.stringify(o.equals));
+  let behavior: CallBehavior = override?.behavior ?? config.behaviors?.[name] ?? { kind: 'success' };
 
   // Modern-era multi-round-trip: the retry carries requestState back.
   if (behavior.kind === 'input_required' && msg.params?.requestState !== undefined) {

@@ -1,0 +1,41 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Deliberately too narrow: exactly the observed values, nothing else.",
+  "default": "deny",
+  "tools": {
+    "read_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/src/a.ts",
+              "${root}/w/app/src/b.ts",
+              "${root}/w/app/src/util/c.ts"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "list_directory": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "const": "${root}/w/app/src"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
