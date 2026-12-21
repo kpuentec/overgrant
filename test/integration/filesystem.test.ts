@@ -123,6 +123,7 @@ for (const era of ['modern', 'legacy'] as const) {
     // As a set: the recorder stores tools sorted by name (the surface
     // fingerprint must not depend on the order the server listed them in).
     assert.deepEqual(lists[0].tools.map((x: any) => x.name), [...granted].sort(), 'recorded surface = what the server returned');
+    assert.deepEqual(lists[0].serverOrder, granted, 'the server\'s own order is recorded too');
 
     const finals = s.events.filter((e: any) => e.type === 'tool_result' && e.final);
     const byId = new Map(finals.map((e: any) => [e.id, e]));

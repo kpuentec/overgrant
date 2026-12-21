@@ -440,6 +440,7 @@ export class Recorder implements Observer {
     const tools = [...this.pages].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     const fingerprint = sha(tools.map((t) => `${t.name}\u0000${t.fingerprint}`).join('\n'));
     const pages = this.pageCount;
+    const serverOrder = this.pages.map((t) => t.name);
     this.pages = null;
     const serverVersion = this.currentServerVersion();
     this.write({
@@ -448,6 +449,7 @@ export class Recorder implements Observer {
       direction: 'server->client',
       id,
       tools,
+      serverOrder,
       fingerprint,
       pages,
       ...(serverVersion === undefined ? {} : { serverVersion }),

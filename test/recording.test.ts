@@ -166,6 +166,25 @@ test('tools_list: full tool set, annotations stored as declared claims, paginati
   assert.match(l.fingerprint, /^[0-9a-f]{64}$/);
 });
 
+test('tools_list: the server\'s order is kept beside the sorted list; reordering leaves the fingerprint alone', async () => {
+  const tools = [...FS_TOOLS, { name: 'list_dir', inputSchema: { type: 'object' } }];
+  const home = tempDir();
+  await recordWith({ home, config: { tools, pageSize: 2 } }, async (c) => {
+    const p1 = await c.request('tools/list', {});
+    await c.request('tools/list', { cursor: p1.result.nextCursor });
+  });
+  const home2 = tempDir();
+  await recordWith({ home: home2, config: { tools: [...tools].reverse() } }, async (c) => {
+    await c.request('tools/list', {});
+  });
+  const [a] = ofType(only(home).events, 'tools_list');
+  const [b] = ofType(only(home2).events, 'tools_list');
+  assert.deepEqual(a.serverOrder, tools.map((t) => t.name), 'order as served, across pages');
+  assert.deepEqual(b.serverOrder, tools.map((t) => t.name).reverse());
+  assert.deepEqual(a.tools.map((t: any) => t.name), b.tools.map((t: any) => t.name), 'stored list sorted either way');
+  assert.equal(a.fingerprint, b.fingerprint, 'order is not part of the fingerprint');
+});
+
 // ---------------------------------------------------------------- outcomes
 test('outcomes: succeeded, tool_error, protocol_error, unknown (no response); refused defined but unused', async () => {
   const home = tempDir();

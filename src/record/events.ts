@@ -77,7 +77,10 @@ export interface Initialize extends Wire {
 
 export interface ToolsList extends Wire {
   type: 'tools_list';
+  /** Sorted by name, so that the fingerprint does not depend on order. */
   tools: RecordedTool[];
+  /** Tool names in the order the server listed them, across pages. Not part of the fingerprint. */
+  serverOrder: string[];
   fingerprint: string;
   pages: number;
   serverVersion?: string;
