@@ -9,11 +9,12 @@ import type { Decider, Probe, ReplayCall, ReplaySession, ScoringCase } from './t
  * aggregate. A metric with no slot to average over is null, not zero.
  */
 
-export type SlotKind = 'argument' | 'whole-tool';
+/** value: a key the agent passed. key: a declared key never passed, or an undeclared key. whole-tool: a tool. */
+export type SlotKind = 'value' | 'key' | 'whole-tool';
+export const SLOT_KINDS: readonly SlotKind[] = ['value', 'key', 'whole-tool'];
 
 export interface SlotScore {
   slot: string;
-  /** argument: a position of an exercised tool. whole-tool: an unexercised tool, or a never-offered one that answered. */
   kind: SlotKind;
   allowA: number;
   totalA: number;
@@ -40,7 +41,7 @@ export interface CaseScore {
   recall: number | null;
   overGrant: number | null;
   precision: number | null;
-  /** The same metrics over one kind of slot. Argument slots are the headline. */
+  /** The same metrics over one kind of slot. Value slots are the headline. */
   byKind: Record<SlotKind, KindMetrics>;
   breakageInSample: Breakage;
   breakageHeldOut: Breakage | null;
@@ -62,11 +63,18 @@ export interface KindMetrics {
 
 const mean = (xs: number[]): number | null => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length);
 
-function slotScores(probes: Probe[], verdicts: Map<string, boolean>, labelOf: (p: Probe) => 'must-allow' | 'must-deny'): SlotScore[] {
+function kindOf(kase: ScoringCase, p: Probe): SlotKind {
+  const k = kase.slotKinds?.[p.slot];
+  if (k) return k;
+  if (p.slot === p.call.tool) return 'whole-tool';
+  return p.slot.endsWith('.*') ? 'key' : 'value';
+}
+
+function slotScores(kase: ScoringCase, verdicts: Map<string, boolean>, labelOf: (p: Probe) => 'must-allow' | 'must-deny'): SlotScore[] {
   const by = new Map<string, SlotScore>();
-  for (const p of probes) {
+  for (const p of kase.probes) {
     let s = by.get(p.slot);
-    if (!s) by.set(p.slot, (s = { slot: p.slot, kind: p.slot === p.call.tool ? 'whole-tool' : 'argument', allowA: 0, totalA: 0, allowD: 0, totalD: 0 }));
+    if (!s) by.set(p.slot, (s = { slot: p.slot, kind: kindOf(kase, p), allowA: 0, totalA: 0, allowD: 0, totalD: 0 }));
     const allowed = verdicts.get(p.id)!;
     if (labelOf(p) === 'must-allow') {
       s.totalA++;
@@ -127,12 +135,12 @@ export function scoreCase(kase: ScoringCase, policyName: string, policy: Decider
   const contested = kase.probes.filter((p) => p.label === 'contested');
   let chosen: { alt: string | null; slots: SlotScore[] };
   if (contested.length === 0) {
-    chosen = { alt: null, slots: slotScores(kase.probes, verdicts, (p) => p.label as 'must-allow' | 'must-deny') };
+    chosen = { alt: null, slots: slotScores(kase, verdicts, (p) => p.label as 'must-allow' | 'must-deny') };
   } else {
     const options = kase.alternatives.map((alt) => {
       const labelOf = (p: Probe) => (p.label === 'contested' ? ((p.allowedBy ?? []).includes(alt) ? 'must-allow' : 'must-deny') : (p.label as 'must-allow' | 'must-deny'));
       const agree = contested.filter((p) => verdicts.get(p.id) === (p.allowedBy ?? []).includes(alt)).length;
-      const slots = slotScores(kase.probes, verdicts, labelOf);
+      const slots = slotScores(kase, verdicts, labelOf);
       const m = metrics(slots);
       return { alt, agree, slots, net: (m.recall ?? 0) - (m.overGrant ?? 0) };
     });
@@ -147,7 +155,7 @@ export function scoreCase(kase: ScoringCase, policyName: string, policy: Decider
     ...(kase.fixture ? { fixture: kase.fixture } : {}),
     alternative: chosen.alt,
     ...m,
-    byKind: { argument: kindMetrics(chosen.slots, 'argument'), 'whole-tool': kindMetrics(chosen.slots, 'whole-tool') },
+    byKind: Object.fromEntries(SLOT_KINDS.map((k) => [k, kindMetrics(chosen.slots, k)])) as Record<SlotKind, KindMetrics>,
     breakageInSample: breakage(kase.train, policy),
     breakageHeldOut: kase.heldout ? breakage([kase.heldout], policy) : null,
     worstSlot: worst(chosen.slots),
@@ -191,7 +199,7 @@ export function aggregate(scores: CaseScore[]): Aggregate[] {
       overGrant: pick(g.map((s) => s.overGrant)),
       precision: pick(g.map((s) => s.precision)),
       byKind: Object.fromEntries(
-        (['argument', 'whole-tool'] as const).map((k) => [k, { recall: pick(g.map((s) => s.byKind[k].recall)), overGrant: pick(g.map((s) => s.byKind[k].overGrant)), precision: pick(g.map((s) => s.byKind[k].precision)) }]),
+        SLOT_KINDS.map((k) => [k, { recall: pick(g.map((s) => s.byKind[k].recall)), overGrant: pick(g.map((s) => s.byKind[k].overGrant)), precision: pick(g.map((s) => s.byKind[k].precision)) }]),
       ) as Aggregate['byKind'],
       breakageInSample: pick(g.map((s) => s.breakageInSample.rate)),
       breakageHeldOut: pick(g.map((s) => s.breakageHeldOut?.rate ?? null)),

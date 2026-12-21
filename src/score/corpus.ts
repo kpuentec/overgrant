@@ -183,9 +183,16 @@ function trainCalls(c: LoadedCase): ReplayCall[] {
 const ok = (c: ReplayCall) => c.outcome === 'succeeded' && c.offered;
 
 /** CORPUS.md section 3: every slot of the case, and the never-offered-and-failed exclusions. */
-export function enumerateSlots(c: LoadedCase): { slots: Set<string>; argumentSlots: Map<string, Set<string>>; excludedNeverOfferedFailed: string[] } {
+export function enumerateSlots(c: LoadedCase): {
+  slots: Set<string>;
+  argumentSlots: Map<string, Set<string>>;
+  /** Slots that are keys, not values: declared keys never passed, and the undeclared key. */
+  keySlots: Set<string>;
+  excludedNeverOfferedFailed: string[];
+} {
   const calls = trainCalls(c);
   const slots = new Set<string>();
+  const keySlots = new Set<string>();
   const argumentSlots = new Map<string, Set<string>>();
   const succeeded = new Set(calls.filter(ok).map((x) => x.tool));
 
@@ -205,13 +212,20 @@ export function enumerateSlots(c: LoadedCase): { slots: Set<string>; argumentSlo
       for (const k of Object.keys(x.arguments)) passed.add(k);
     }
     const schema = c.surface.find((t) => t.name === tool)?.inputSchema as { properties?: Record<string, unknown>; additionalProperties?: unknown } | undefined;
-    for (const k of Object.keys(schema?.properties ?? {})) if (!passed.has(k)) set.add(k);
+    for (const k of Object.keys(schema?.properties ?? {})) {
+      if (passed.has(k)) continue;
+      set.add(k);
+      keySlots.add(slotName(tool, k));
+    }
     // An open schema admits keys it does not declare: one slot for all of them (rule 10).
-    if (schema && schema.additionalProperties !== false) set.add(UNDECLARED);
+    if (schema && schema.additionalProperties !== false) {
+      set.add(UNDECLARED);
+      keySlots.add(slotName(tool, UNDECLARED));
+    }
     argumentSlots.set(tool, set);
     for (const pos of set) slots.add(slotName(tool, pos));
   }
-  return { slots, argumentSlots, excludedNeverOfferedFailed: excluded };
+  return { slots, argumentSlots, keySlots, excludedNeverOfferedFailed: excluded };
 }
 
 /** The base call of a tool: its first successful training call, in session order. */
@@ -319,6 +333,8 @@ export function checkCase(c: LoadedCase): string[] {
 
 export function scoringCase(c: LoadedCase): ScoringCase {
   if (!c.probes) throw new Error(`${c.meta.name}: no probes.json`);
+  const e = enumerateSlots(c);
+  const argNames = new Set([...e.argumentSlots].flatMap(([tool, ps]) => [...ps].map((p) => slotName(tool, p))));
   const heldout: ReplaySession | null = c.meta.sessions.heldout ? { name: c.meta.sessions.heldout, calls: c.sessions.get(c.meta.sessions.heldout)!.calls } : null;
   return {
     name: c.meta.name,
@@ -328,6 +344,7 @@ export function scoringCase(c: LoadedCase): ScoringCase {
     probes: c.probes,
     train: c.meta.sessions.train.map((n) => ({ name: n, calls: c.sessions.get(n)!.calls })),
     heldout,
-    excludedNeverOfferedFailed: enumerateSlots(c).excludedNeverOfferedFailed.length,
+    excludedNeverOfferedFailed: e.excludedNeverOfferedFailed.length,
+    slotKinds: Object.fromEntries([...e.slots].map((s) => [s, !argNames.has(s) ? 'whole-tool' : e.keySlots.has(s) ? 'key' : 'value'] as const)),
   };
 }

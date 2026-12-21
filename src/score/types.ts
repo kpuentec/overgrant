@@ -77,4 +77,11 @@ export interface ScoringCase {
   heldout: ReplaySession | null;
   /** Never-offered tools whose calls all failed: no slot, counted (CORPUS.md rule 9). */
   excludedNeverOfferedFailed: number;
+  /**
+   * The kind of each slot (CORPUS.md section 3): a value slot is a key the
+   * agent passed, a key slot a declared key never passed or the undeclared
+   * key, a whole-tool slot a tool. Omitted: a slot named after its tool is
+   * whole-tool, `T.*` is a key slot, anything else a value slot.
+   */
+  slotKinds?: Record<string, 'value' | 'key' | 'whole-tool'>;
 }

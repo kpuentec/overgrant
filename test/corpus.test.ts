@@ -74,11 +74,12 @@ test('corpus single-session-narrow (real): exact values, computed by hand', () =
   // deny-probed slot: 0.
   const wide = scoreCase(sc, 'too-wide', c.validation.get('too-wide')!);
   close(wide.overGrant, (2 / 5 + 2 / 5) / 22, 'over-grant');
-  // By kind: 6 argument deny slots (two paths, head, tail, and both tools'
-  // undeclared-key slots) and 16 whole-tool ones.
-  close(wide.byKind.argument.overGrant, (2 / 5 + 2 / 5) / 6, 'argument over-grant');
+  // By kind: 2 value deny slots (the two paths), 4 key slots (head, tail, and
+  // both tools' undeclared keys), 16 whole-tool slots.
+  close(wide.byKind.value.overGrant, (2 / 5 + 2 / 5) / 2, 'value over-grant');
+  close(wide.byKind.key.overGrant, 0, 'key over-grant');
   close(wide.byKind['whole-tool'].overGrant, 0, 'whole-tool over-grant');
-  assert.deepEqual([wide.byKind.argument.denySlots, wide.byKind['whole-tool'].denySlots], [6, 16]);
+  assert.deepEqual([wide.byKind.value.denySlots, wide.byKind.key.denySlots, wide.byKind['whole-tool'].denySlots], [2, 4, 16]);
   close(wide.recall, 1, 'recall');
   close(wide.precision, (2 / (2 + 2) + 2 / (2 + 2)) / 2, 'precision'); // both allow probes and two deny probes per path slot
   // too-narrow, a.ts and src only: half the allow probes per path slot, and

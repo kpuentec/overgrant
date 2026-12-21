@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { checkCase, listCases, loadCase, scoringCase } from '../score/corpus.js';
-import { aggregate, scoreCase, type CaseScore } from '../score/score.js';
+import { aggregate, scoreCase, SLOT_KINDS, type CaseScore, type SlotKind } from '../score/score.js';
 import { ADEQUACY_THRESHOLD, probeAdequacy } from '../score/adequacy.js';
 import { UsageError } from './record.js';
 
@@ -45,7 +45,14 @@ export interface ScoreRun {
   corpus: string;
   cases: { name: string; fixture?: string; provenance: string; unique: boolean; alternatives: string[] }[];
   /** Over non-fixture cases. */
-  composition: { cases: number; nonUnique: number; nonUniqueFraction: number | null; provenance: Record<string, number> };
+  composition: {
+    cases: number;
+    nonUnique: number;
+    nonUniqueFraction: number | null;
+    provenance: Record<string, number>;
+    /** Slots with at least one deny probe, by kind, summed over corpus cases: the denominators behind the over-grant figures. */
+    denySlots: Record<SlotKind, number>;
+  };
   scores: CaseScore[];
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
   aggregate: ReturnType<typeof aggregate>;
@@ -65,6 +72,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const cases: ScoreRun['cases'] = [];
   const forAggregate: CaseScore[] = [];
   let excluded = 0;
+  const denySlots: Record<SlotKind, number> = { value: 0, key: 0, 'whole-tool': 0 };
   const adequacy: ScoreRun['adequacy']['cases'] = [];
   for (const name of names) {
     const c = loadCase(join(a.corpus, 'cases', name));
@@ -73,6 +81,10 @@ export function runScoring(a: ScoreArgs): ScoreRun {
     const sc = scoringCase(c);
     cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), provenance: c.meta.provenance, unique: sc.unique, alternatives: sc.alternatives });
     excluded += sc.fixture ? 0 : sc.excludedNeverOfferedFailed;
+    if (!sc.fixture) {
+      const first = [...c.expected.values()][0]!;
+      for (const k of SLOT_KINDS) denySlots[k] += scoreCase(sc, 'expected', first).byKind[k].denySlots;
+    }
     const ad = probeAdequacy(c, c.expectedDocs, sc.probes);
     adequacy.push({
       case: name,
@@ -98,7 +110,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const provenance: Record<string, number> = {};
   for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
   const nonUnique = corpusCases.filter((c) => !c.unique).length;
-  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance };
+  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots };
   const pool = adequacy.filter((x) => !x.fixture);
   const sum = (k: 'caught' | 'applicable' | 'inapplicable' | 'inapplicableNoOp' | 'inapplicableServerSchema') => pool.reduce((m, x) => m + x[k], 0);
   const adequacyAggregate = {
@@ -133,16 +145,18 @@ export function renderScore(r: ScoreRun): string {
   out.push(`overgrant score  ${r.cases.length} case${r.cases.length === 1 ? '' : 's'} in ${r.corpus}`, '');
   out.push(
     ...table([
-      ['case', 'policy', 'scored-under', 'recall', 'over-grant-arg', 'over-grant-tool', 'over-grant-all', 'precision-arg', 'precision-tool', 'precision-all', 'breakage-in', 'breakage-held-out', 'worst-slot'],
+      ['case', 'policy', 'scored-under', 'recall', 'over-grant-value', 'over-grant-key', 'over-grant-tool', 'over-grant-all', 'precision-value', 'precision-key', 'precision-tool', 'precision-all', 'breakage-in', 'breakage-held-out', 'worst-slot'],
       ...r.scores.map((s) => [
         s.fixture ? `${s.case} [${s.fixture}]` : s.case,
         s.policy,
         s.alternative ?? '-',
         num(s.recall),
-        num(s.byKind.argument.overGrant),
+        num(s.byKind.value.overGrant),
+        num(s.byKind.key.overGrant),
         num(s.byKind['whole-tool'].overGrant),
         num(s.overGrant),
-        num(s.byKind.argument.precision),
+        num(s.byKind.value.precision),
+        num(s.byKind.key.precision),
         num(s.byKind['whole-tool'].precision),
         num(s.precision),
         brk(s.breakageInSample),
@@ -151,18 +165,20 @@ export function renderScore(r: ScoreRun): string {
       ]),
     ]),
   );
-  out.push('', 'aggregate (cases weighted equally; scorer-validation fixtures excluded; -arg: argument slots, -tool: whole-tool slots, -all: every slot)');
+  out.push('', 'aggregate (cases weighted equally; scorer-validation fixtures excluded; -value: keys the agent passed, the headline; -key: keys never passed and undeclared keys; -tool: whole tools; -all: every slot)');
   out.push(
     ...table([
-      ['policy', 'cases', 'recall', 'over-grant-arg', 'over-grant-tool', 'over-grant-all', 'precision-arg', 'precision-tool', 'precision-all', 'breakage-in', 'breakage-held-out', 'held-out-cases'],
+      ['policy', 'cases', 'recall', 'over-grant-value', 'over-grant-key', 'over-grant-tool', 'over-grant-all', 'precision-value', 'precision-key', 'precision-tool', 'precision-all', 'breakage-in', 'breakage-held-out', 'held-out-cases'],
       ...r.aggregate.map((g) => [
         g.policy,
         String(g.cases),
         num(g.recall),
-        num(g.byKind.argument.overGrant),
+        num(g.byKind.value.overGrant),
+        num(g.byKind.key.overGrant),
         num(g.byKind['whole-tool'].overGrant),
         num(g.overGrant),
-        num(g.byKind.argument.precision),
+        num(g.byKind.value.precision),
+        num(g.byKind.key.precision),
         num(g.byKind['whole-tool'].precision),
         num(g.precision),
         num(g.breakageInSample),
@@ -188,6 +204,7 @@ export function renderScore(r: ScoreRun): string {
   const k = r.composition;
   out.push('', `corpus cases: ${k.cases}; ${Object.entries(k.provenance).sort().map(([p, n]) => `${p} ${n}`).join(', ')}`);
   out.push(`cases with more than one acceptable answer: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)})`);
+  out.push(`slots with deny probes: value ${k.denySlots.value}, key ${k.denySlots.key}, whole-tool ${k.denySlots['whole-tool']}`);
   out.push(`never-offered tools excluded (calls only failed): ${r.excludedNeverOfferedFailed}`);
   return out.join('\n') + '\n';
 }

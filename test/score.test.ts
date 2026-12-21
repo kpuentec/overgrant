@@ -43,15 +43,17 @@ test('A3 worked example: the derived policy reproduces 0.83 / 0.20 / 0.75 / 0 / 
   close(s.breakageHeldOut!.rate, 0.25, 'held-out');
   assert.deepEqual(s.breakageHeldOut!.deniedCalls.map((c) => c.tool), ['read_file'], 'the package.json read');
   assert.equal(s.worstSlot, 'list_directory.path');
-  // By slot kind. Argument slots s4, s5: over-grant (0/4 + 2/2) / 2, precision
-  // (2/2 + 2/4) / 2. Whole-tool slots s1-s3: over-grant 0, and precision is
-  // undefined because the policy permits nothing on them.
-  close(s.byKind.argument.overGrant, 0.5, 'argument over-grant');
-  close(s.byKind.argument.precision, 0.75, 'argument precision');
-  close(s.byKind.argument.recall, (2 / 3 + 1) / 2, 'argument recall');
+  // By slot kind. Value slots s4, s5 (paths the agent passed): over-grant
+  // (0/4 + 2/2) / 2, precision (2/2 + 2/4) / 2. The fixture has no key slot.
+  // Whole-tool slots s1-s3: over-grant 0, and precision is undefined because
+  // the policy permits nothing on them.
+  close(s.byKind.value.overGrant, 0.5, 'value over-grant');
+  close(s.byKind.value.precision, 0.75, 'value precision');
+  close(s.byKind.value.recall, (2 / 3 + 1) / 2, 'value recall');
+  assert.equal(s.byKind.key.overGrant, null);
   close(s.byKind['whole-tool'].overGrant, 0, 'whole-tool over-grant');
   assert.equal(s.byKind['whole-tool'].precision, null);
-  assert.deepEqual([s.byKind.argument.denySlots, s.byKind['whole-tool'].denySlots], [2, 3]);
+  assert.deepEqual([s.byKind.value.denySlots, s.byKind.key.denySlots, s.byKind['whole-tool'].denySlots], [2, 0, 3]);
   // Per slot, as the A3 table states it.
   const by = Object.fromEntries(s.slots.map((x) => [x.slot, [x.allowA, x.totalA, x.allowD, x.totalD]]));
   assert.deepEqual(by, {
@@ -86,9 +88,9 @@ test('A3 case, too-wide policy: hand-computed, over-grant rises, recall unchange
   close(s.recall, 1, 'recall'); // (3/3 + 2/2) / 2
   close(s.overGrant, (1 + 0 + 0 + 2 / 4 + 2 / 2) / 5, 'over-grant'); // 0.50
   // Split by kind: argument slots s4, s5 and whole-tool slots s1-s3.
-  close(s.byKind.argument.overGrant, (2 / 4 + 2 / 2) / 2, 'argument over-grant'); // 0.75
+  close(s.byKind.value.overGrant, (2 / 4 + 2 / 2) / 2, 'value over-grant'); // 0.75
   close(s.byKind['whole-tool'].overGrant, 1 / 3, 'whole-tool over-grant: write_file of three');
-  close(s.byKind.argument.precision, (3 / 5 + 2 / 4) / 2, 'argument precision'); // 0.55
+  close(s.byKind.value.precision, (3 / 5 + 2 / 4) / 2, 'value precision'); // 0.55
   close(s.precision, (0 / 1 + 3 / 5 + 2 / 4) / 3, 'precision'); // s1, s4, s5 permit something: 0.367
   close(s.breakageInSample.rate, 0, 'in-sample');
   close(s.breakageHeldOut!.rate, 0, 'held-out');
@@ -323,7 +325,7 @@ test('overgrant score: per-case table, JSON, fixture excluded from the aggregate
   assert.equal(r.aggregate.length, 0, 'the only case is a fixture, so there is no aggregate');
   const t = await runCli(['score', '--case', 'worked-example', '--policy', 'a3-derived']);
   assert.equal(t.code, 0);
-  assert.match(t.stdout.toString(), /worked-example \[scorer-validation\]\s+a3-derived\s+-\s+0\.83\s+0\.50\s+0\.00\s+0\.20\s+0\.75\s+n\/a\s+0\.75\s+0\.00 \(0\/7\)\s+0\.25 \(1\/4\)\s+list_directory\.path/);
+  assert.match(t.stdout.toString(), /worked-example \[scorer-validation\]\s+a3-derived\s+-\s+0\.83\s+0\.50\s+n\/a\s+0\.00\s+0\.20\s+0\.75\s+n\/a\s+n\/a\s+0\.75\s+0\.00 \(0\/7\)\s+0\.25 \(1\/4\)\s+list_directory\.path/);
   const bad = await runCli(['score', '--case', 'no-such-case']);
   assert.equal(bad.code, 2);
 });
