@@ -1,11 +1,40 @@
 #!/usr/bin/env node
 import { VERSION } from './version.js';
+import { parseRecordArgs, runRecord, UsageError } from './commands/record.js';
 
 const USAGE = `overgrant ${VERSION}
 
 usage:
   overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
+  overgrant --version
 `;
 
-process.stdout.write(USAGE);
-process.exitCode = 2;
+async function main(argv: string[]): Promise<void> {
+  const [cmd, ...rest] = argv;
+  switch (cmd) {
+    case 'record':
+      await runRecord(parseRecordArgs(rest));
+      return;
+    case '--version':
+    case '-v':
+      process.stdout.write(`${VERSION}\n`);
+      return;
+    case undefined:
+    case 'help':
+    case '--help':
+    case '-h':
+      process.stdout.write(USAGE);
+      return;
+    default:
+      throw new UsageError(`unknown command: ${cmd}`);
+  }
+}
+
+main(process.argv.slice(2)).catch((err: unknown) => {
+  if (err instanceof UsageError) {
+    process.stderr.write(`overgrant: ${err.message}\n\n${USAGE}`);
+    process.exit(2);
+  }
+  process.stderr.write(`overgrant: ${err instanceof Error ? err.stack ?? err.message : String(err)}\n`);
+  process.exit(70);
+});
