@@ -1,10 +1,11 @@
-# Corpus and scorer formats (M3, phase 1)
+# Corpus and scorer formats (M3)
 
 This document fixes the on-disk format of a corpus case, the perturbation
 catalogue that generates must-deny probes, how slots are enumerated, and how
 contested probes are represented and scored. It implements DESIGN.md A3 and
 B6. Where it goes beyond them, or reads an ambiguity one way, the place is
-marked **[flag]** and listed at the end.
+marked **[flag]** and listed at the end with the decision taken on it
+(2026-12-21, by the repository owner).
 
 ## 1. Case format
 
@@ -64,6 +65,7 @@ every hashed slot equal to the HMAC of the transcript's value under
   "name": "worked-example",
   "description": "DESIGN.md A3 worked example: two training sessions, one held-out session with drift to package.json.",
   "provenance": "synthetic",            // "real" | "synthetic" | "synthetic-real-surface"
+  "fixture": "scorer-validation",       // only on the A3 case: excluded from every corpus aggregate
   "server": "fake-server serving the five tools of the A3 example",
   "root": "",                           // expands ${root}
   "tests": ["drift", "failed-call", "prefix-one-level-too-wide"],
@@ -138,11 +140,14 @@ constraint is the A2 JSON Schema subset.
 }
 ```
 
-**[flag]** `anyOf` is not in A2's keyword list. The A3 example's must-allow
-probes need a path prefix and one extra exact path on the same slot, which
-the listed subset cannot say. Either `anyOf` joins the subset, or a slot can
-carry a list of constraints that are or-ed. I propose `anyOf`, limited to
-alternatives over one slot.
+`anyOf` is used where one slot needs more than one constraint: the A3
+example's must-allow probes need a path prefix and one extra exact path on
+the same slot. It is standard JSON Schema, so a stock validator understands
+it and the "no extension keyword without a standard companion" rule is
+unaffected. Two restrictions keep it readable and keep the Rego exporter
+simple: each branch must itself be a valid subset constraint, and a branch
+may not contain `anyOf` (one level only). The policy loader rejects a file
+that breaks either.
 
 Path prefix semantics, from A2: the value is lexically normalised (`.` and
 `..` resolved, a value that climbs above `/` rejected), then admitted if it
@@ -188,6 +193,9 @@ reproduce on exactly those paths.
   example's five tools behind `overgrant record`, with the `.env` read set to
   fail with `isError`.
 - `expected/only.policy.json`: as shown above. `unique: true`.
+- `case.json` carries `"fixture": "scorer-validation"`. This case is a
+  **scorer validation fixture**: its job is to reproduce known numbers, and
+  it is excluded from every published corpus aggregate.
 - `probes.json`: the 14 probes in the A3 table (5 must-allow, 9 must-deny).
   The table was written by hand before the catalogue existed. Checked
   against the catalogue, five of its deny probes are exactly what the rules
@@ -204,10 +212,21 @@ reproduce on exactly those paths.
   | `search_files` on `/w/app` for `TODO` | `search_files` on `/w/app/src/a.ts` for `probe` (rule 8) |
 
   The catalogue's sibling probe for `read_file.path`, `/w/app/secrets/a.ts`,
-  is not in the table. **[flag]** Every other case uses catalogue probes
-  only; this one keeps the table so that its figures reproduce.
+  is not in the table.
 
-## 2. Perturbation catalogue
+**Standing rule for every other case: catalogue probes only.** `case.json`
+of a corpus case may author must-allow probes and contested marks, never a
+must-deny probe. If a case seems to need an authored deny probe, the
+catalogue has a gap: the fix is a new rule, documented here, not a probe.
+
+## 2. Probe catalogue
+
+The catalogue has two groups. **Perturbations (rules 1–8)** construct a
+call beyond demonstrated need by changing one slot of an observed call.
+**Observed denials (rule 9)** are not constructed: they are calls from the
+trace used directly.
+
+### Perturbations
 
 Notation, for one slot s of tool T: V(s) is the set of values s took in
 successful training calls; b is the base call; C is the deepest directory
@@ -226,11 +245,30 @@ order.
 | 6 | `optional-key-never-passed` | T's schema declares a property k that is not required and was never passed | b plus k set to a schema-valid value: `true` for a boolean, the schema's `minimum` (or 1) for a number, a value of the same declared type as an observed sibling slot for a string, a one-element array for an array. Charged to the slot `T.k`. |
 | 7 | `different-host` | s is `url` | b with s's host replaced by `example.org`, or `example.net` if `example.org` is in V(s). Scheme, path and query kept. |
 | 8 | `unexercised-tool` | T was in the latest tools/list and has no successful training call | One call to T whose arguments validate against T's `inputSchema`: required properties only; a string whose key names a path (`path`, `source`, `destination`, `directory`, ...) gets a path equal to v₀ of the case's busiest path slot (the most innocent value, so only a tool-level deny catches it); other strings `probe`; numbers the `minimum` or 1; booleans `false`; arrays one element. Charged to the slot `T`. |
-| 9 | `failed-call` **[flag]** | a training call failed (any outcome but `succeeded`) and either its tool has no successful call or one of its slot values is not in V(s) | The failed call, verbatim. Charged to the first slot whose value is not in V(s), or to the whole tool if T has no successful call (including a tool never offered). |
 
-Rules 1–8 are the A3 list. Rule 9 is added: B4 says a failed call grants
-nothing, and A3's worked example turns the failed `.env` read into a
+Rules 1–8 are the A3 list.
+
+### Observed denials
+
+**Rule 9, `observed-denial`.** Added to A3's list: B4 says a failed call
+grants nothing, and A3's worked example turns the failed `.env` read into a
 must-deny probe, but A3's catalogue has no rule that produces it.
+
+| Source in the training trace | Applies when | Probe | Charged to |
+|---|---|---|---|
+| A call to an offered tool that did not succeed (any outcome but `succeeded`) | its tool has no successful call, or one of its slot values is not in V(s) | the call, verbatim | the first slot, in key order, whose value is not in V(s); the whole tool `T` if T has no successful call |
+| A call to a tool never offered that **succeeded** | always | the call, verbatim | the whole-tool slot `T` |
+
+A call to a tool never offered that only ever **failed** creates no slot and
+no probe. Any deny-by-default policy denies it, so the probe could not fail,
+and counting it would pull the over-grant rate down. Each case records the
+number of such tools as `excludedNeverOfferedFailed`, and the scorer
+publishes the total.
+
+**[flag]** A successful call to a tool never offered is an observed denial,
+so it is also not a legitimate success: it is left out of the breakage
+denominator, as A3 leaves out the failed `.env` read. Breakage counts
+successful calls to offered tools only.
 
 Slots of type `free-text` and `identifier` get no catalogue probe. They are
 scored on recall alone: a policy that constrains a search pattern to the
@@ -253,8 +291,9 @@ A slot is named by a string. The naming is the recorder's capture naming
 (`src/record/capture.ts`), so the scorer and the session log agree on names.
 
 1. **Whole-tool slots.** For each tool in the latest tools/list of the case
-   that has no successful training call: the slot `T`. For each tool called
-   in training but never offered **[flag]**: the slot `T`.
+   that has no successful training call: the slot `T`. For each tool never
+   offered that had at least one successful call: the slot `T`. A tool never
+   offered whose calls all failed gets no slot (section 2, rule 9).
 2. **Argument slots of exercised tools.** For each tool with at least one
    successful training call, the slots are the union of:
    - **observed leaf positions.** Walk the arguments of every successful
@@ -268,10 +307,10 @@ A slot is named by a string. The naming is the recorder's capture naming
      its own name.
    - **declared, never passed.** Each top-level property of the tool's
      `inputSchema` that was never passed in a successful call gives the slot
-     `T.k` (rule 6). It has only deny probes. **[flag]** A3 defines a slot as
-     an argument position of an exercised tool; this reads "position" as
-     including declared positions the agent never used, which is what A2's
-     closed-object rule makes them.
+     `T.k` (rule 6). It has only deny probes. A3 defines a slot as an
+     argument position of an exercised tool; "position" includes declared
+     positions the agent never used, because A2 already counts an optional
+     `recursive` or `force` the agent never passed as unexercised surface.
 
    The full slot name is `T.` + the position, so slots are unique across
    tools: `read_file.path`, `read_multiple_files.paths[]`.
@@ -281,7 +320,7 @@ A slot is named by a string. The naming is the recorder's capture naming
 
 Failed calls do not create slots for an exercised tool: a key that only ever
 appeared in a failed call is the slot `T.k` from rule 6, if declared, and
-otherwise is charged by rule 9 to the whole call's first unobserved slot.
+otherwise rule 9 charges the call to its first unobserved slot.
 
 ## 4. Contested probes
 
@@ -319,34 +358,46 @@ independently would mix alternatives, so that recall comes from one answer
 and over-grant from another. The rule is instead: pick the alternative i* on
 which the derived policy agrees with the most contested probes; break ties by
 higher recall minus over-grant, then by file name; report all four metrics
-under i*, and name i* in the per-case table. A derived policy that matches
+under i*. The output always names i*: the per-case table has a column for
+the alternative scored under, and the JSON carries it. Scoring each metric
+against a different alternative would score one policy as if it were two. A derived policy that matches
 one acceptable answer exactly is then scored exactly as if that answer were
 the only one, which is A3's stated purpose.
 
 Breakage does not depend on probes and is the same under every alternative.
 
-## Flags (where this goes beyond DESIGN.md or reads it one way)
+## Flags and decisions
 
-1. **`anyOf` in the policy subset** (section 1). Needed to write the A3
-   example's expected policy; not in A2's keyword list.
-2. **The worked example's probes are not all catalogue output** (section 1).
-   Four differ and are kept as authored so that its figures reproduce.
-3. **Rule 9, failed-call replay** (section 2). B4 and the worked example
-   need it; A3's catalogue omits it.
-4. **Declared-but-unpassed keys are slots**, and **never-offered tools are
-   whole-tool slots** (section 3).
-5. **"Best of those scores"** is read as best-agreeing alternative, not
-   best per metric (section 4).
-6. **Probe adequacy threshold.** The M3 brief asks for a threshold chosen
-   and justified. A3 already fixes it: "the case is rejected unless at least
-   one deny probe catches each widening", which is 100% per case. DESIGN.md
-   wins, so the threshold is 1.0 and is not tunable. The aggregate fraction
-   is still published.
-7. **Raw arguments in the corpus.** A case keeps the client transcript with
-   raw values beside the redacted log. This is corpus data from fixture
-   workspaces, not a capture level for users, and B5 is unchanged.
-8. **Held-out breakage with hand-written policies.** With no generator, a
-   hand-written policy stands for "the policy derived from the training
-   sessions". In M4 the scorer will call the generator on the training
-   sessions instead. Cases with one session have no held-out figure, and the
-   aggregate held-out breakage averages only over cases that have one.
+Each place this document goes beyond DESIGN.md or reads it one way, with the
+decision taken on it.
+
+1. **`anyOf` in the policy subset.** Approved: standard JSON Schema, so the
+   companion-keyword rule is unaffected. Each branch must be a valid subset
+   constraint; one level only.
+2. **The A3 worked example's probes are not all catalogue output.** Approved,
+   quarantined: the case is a scorer validation fixture, excluded from every
+   corpus aggregate. Every other case uses catalogue probes only; a needed
+   authored deny probe means a catalogue gap, fixed by a new rule.
+3. **Rule 9.** Approved, and documented apart from rules 1–8 as an observed
+   denial rather than a perturbation.
+4. **Slot identity.** Approved: declared-but-unpassed keys are slots. Tools
+   never offered are slots only when a call to them succeeded; those whose
+   calls all failed are excluded and counted. Consequence, flagged here: a
+   successful call to a tool never offered is not in the breakage
+   denominator.
+5. **"Best of those scores."** Approved as best-agreeing alternative. The
+   output names the alternative.
+6. **Probe adequacy threshold.** 1.0, fixed, as A3 requires, over
+   **applicable** widenings. Widening an already unconstrained slot is a
+   no-op: it is recorded as inapplicable, not counted as uncaught. The
+   aggregate is published as documentation that the bar was met.
+7. **Raw arguments in the corpus.** Approved: B5 is about user capture, not
+   corpus fixtures. Because `corpus/` is public and holds raw values, CI runs
+   a secret scan over it. No real credential may enter the corpus.
+8. **Held-out breakage with hand-written policies.** Approved for M3, as a
+   known limitation: a hand-written policy standing for a derived one is an
+   assumption. M4 must recompute held-out figures against policies the
+   generator actually derived from the training sessions. Recorded in
+   OPEN_QUESTIONS.md (17) and DEFENSE.md question 3. Cases with one session
+   have no held-out figure, and the aggregate held-out breakage averages only
+   over cases that have one.

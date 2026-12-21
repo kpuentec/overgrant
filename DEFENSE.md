@@ -128,6 +128,12 @@ Stub. To be answered with M4, against DESIGN.md D2 and MCPProxy issue #1700.
 Stub. To be answered with M3: probe design, the adequacy (mutation) test on
 the corpus, and the per-case table.
 
+Known limitation, recorded now: in M3 there is no generator, so a held-out
+breakage figure is computed for a hand-written policy that stands for a
+derived one. That is an assumption. M4 must recompute held-out figures
+against policies actually derived from the training sessions
+(OPEN_QUESTIONS.md 17).
+
 ## 4. Why no language model anywhere?
 
 Stub.

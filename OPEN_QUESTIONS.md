@@ -137,3 +137,12 @@ M2.
     failing host labels replaced. Key-name and token-shape matches still
     redact the whole value. DESIGN.md has not been changed; the conflict is
     open until it is.
+
+17. **Do the M3 held-out figures survive a real generator?** In M3 there is
+    no generator. Each case's held-out breakage is computed for a
+    hand-written policy that stands for "the policy derived from the
+    training sessions". That is an assumption, not a measurement: nothing
+    guarantees a generator would produce that policy from those sessions.
+    M4 must recompute every held-out figure against policies the generator
+    actually derived from the first k sessions, and the M3 figures must not
+    be quoted as held-out performance of anything.
