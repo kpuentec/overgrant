@@ -326,7 +326,17 @@ test('14a. backpressure: a slow destination bounds in-flight bytes and loses not
   assert.ok(maxInFlight <= 1024 * 1024, `in-flight bytes peaked at ${maxInFlight}`);
 });
 
-test('14b. backpressure through the process: slow consumer, bounded proxy memory', { skip: process.platform === 'win32' }, async () => {
+function psAvailable(): boolean {
+  try {
+    execFileSync('ps', ['-o', 'rss=', '-p', String(process.pid)], { stdio: 'pipe' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+test('14b. backpressure through the process: slow consumer, bounded proxy memory', async (t) => {
+  if (process.platform === 'win32' || !psAvailable()) return t.skip('needs ps(1) to sample the proxy RSS');
   const total = 256 * 1024 * 1024;
   const child = spawn(node, [CLI, ...record(['flood', '--bytes', String(total), '--seed', '77'])], {
     env: env(),
