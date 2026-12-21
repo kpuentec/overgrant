@@ -75,47 +75,225 @@ export function isSensitiveKey(key: string): boolean {
 
 // ---------------------------------------------------------------- 2. token shapes
 
+export interface TokenPattern {
+  name: string;
+  re: RegExp;
+  /** The format as documented, and anything the documentation does not state. */
+  format: string;
+  /** Where the format was checked. */
+  source: string;
+  /** Date the source was read. */
+  checked: string;
+  /**
+   * verified: prefix and structure stated by the vendor or the RFC.
+   * partial:  prefix stated by the vendor; length or alphabet not documented,
+   *           so the bound in the regex is a choice, recorded in `format`.
+   */
+  status: 'verified' | 'partial';
+  /** Optional second test on the match, for shapes a regex alone over-matches. */
+  confirm?: (m: RegExpExecArray) => boolean;
+}
+
+const CHECKED = '2026-12-21';
+
 /**
- * Known secret formats.
+ * Known secret formats, checked against vendor documentation and RFCs on
+ * 2026-12-21 (OPEN_QUESTIONS.md item 12). Order matters: the first pattern
+ * that matches names the redaction reason, so specific formats come before
+ * general ones (GitHub's ghs_ JWT before the JWT pattern).
  *
- * UNVERIFIED. Every pattern in this table was written from memory of the
- * vendors' formats. None has been checked against vendor documentation or
- * against vendor-issued test strings. Each must be checked before any
- * release. Tracked in OPEN_QUESTIONS.md. Do not describe this table as
- * verified anywhere.
+ * Every pattern is tested in test/record-units.test.ts against invented
+ * strings in the documented shape and against look-alikes that are not
+ * secrets. None of the test strings is a real credential.
  */
-export const TOKEN_PATTERNS: ReadonlyArray<{ name: string; re: RegExp }> = [
-  // UNVERIFIED: AWS access key id prefixes.
-  { name: 'aws-access-key-id', re: /\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\b/ },
-  // UNVERIFIED: GitHub classic (ghp_, gho_, ghu_, ghs_, ghr_) and fine-grained tokens.
-  { name: 'github-token', re: /\bgh[pousr]_[A-Za-z0-9]{30,}\b/ },
-  { name: 'github-fine-grained-pat', re: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/ },
-  // UNVERIFIED: Slack bot/user/app/refresh tokens.
-  { name: 'slack-token', re: /\bxox[abposre]-[A-Za-z0-9-]{10,}\b/ },
-  // UNVERIFIED: Stripe live secret and restricted keys.
-  { name: 'stripe-live-key', re: /\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b/ },
-  // UNVERIFIED: Google API keys.
-  { name: 'google-api-key', re: /\bAIza[0-9A-Za-z_-]{35}\b/ },
-  // UNVERIFIED: JSON Web Tokens (base64url header and payload starting '{"').
-  { name: 'jwt', re: /\beyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/ },
-  // UNVERIFIED: PEM private key blocks of any key type.
-  { name: 'pem-private-key', re: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/ },
-  // UNVERIFIED: HTTP Authorization values.
-  { name: 'bearer-or-basic', re: /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/i },
-  // UNVERIFIED: credentials in URL userinfo (scheme://user:pass@host).
-  { name: 'url-userinfo', re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]+@/i },
+export const TOKEN_PATTERNS: readonly TokenPattern[] = [
+  {
+    name: 'aws-access-key-id',
+    re: /\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16,124}\b/,
+    format: 'Prefixes AKIA (access key), ASIA (temporary STS key), ABIA (STS service bearer token), ACCA (context-specific credential) are documented. The API types give AccessKeyId 16-128 word characters; the 20-character upper-case form is what is seen in practice but is not documented as fixed.',
+    source: 'https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html#identifiers-prefixes ; https://docs.aws.amazon.com/IAM/latest/APIReference/API_AccessKey.html',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    // Must precede github-token and jwt: a stateless token is ghs_<app id>_<JWT>.
+    name: 'github-installation-token',
+    re: /\bghs_[A-Za-z0-9._-]{36,}/,
+    format: 'GitHub App installation token. Since the rollout completed 2026-10-02 newly minted tokens are stateless, ghs_APPID_JWT, about 520 characters with two dots; older ones are ghs_ plus 36 base62. Regex is the one GitHub recommends for both.',
+    source: 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats ; https://blog.github.com/changelog/2026-05-15-github-app-installation-tokens-per-request-override-header ; https://blog.github.com/changelog/2026-10-02-stateless-github-app-installation-tokens-rolled-out/',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'github-token',
+    re: /\bgh[pour]_[A-Za-z0-9]{36,}\b/,
+    format: 'ghp_ (classic PAT), gho_ (OAuth), ghu_ (app user token), ghr_ (refresh token): prefix plus 36 base62 characters, the last 6 a CRC32 checksum; 40 characters in all.',
+    source: 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats ; https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'github-fine-grained-pat',
+    re: /\bgithub_pat_[A-Za-z0-9_]{22,}\b/,
+    format: 'Prefix github_pat_ is documented; length is not (scanners use 82 word characters). Lower bound 22 is a choice.',
+    source: 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    // Must precede slack-token, which would match only the inner part.
+    name: 'slack-rotating-token',
+    re: /\bxoxe\.(?:xox[bp]|xapp)-[A-Za-z0-9-]{10,}/,
+    format: 'Rotating tokens: xoxe.xoxb-1-..., xoxe.xoxp-1-..., xoxe.xapp-...; refresh tokens xoxe-1-... (matched by slack-token).',
+    source: 'https://docs.slack.dev/authentication/using-token-rotation',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'slack-token',
+    re: /\b(?:xox[abposre]|xapp|xwfp)-[A-Za-z0-9-]{10,}/,
+    format: 'xoxb- (bot), xoxp- (user), xapp- (app-level), xwfp- (workflow), xoxe- (refresh), dash-separated with a 32-character final secret (6 or 10 for pre-2016 user tokens). xoxa-, xoxr-, xoxo-, xoxs- are no longer on the docs page and are kept as legacy.',
+    source: 'https://docs.slack.dev/authentication/tokens',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'slack-webhook-url',
+    re: /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/_-]{20,}/,
+    format: 'Incoming webhook URL https://hooks.slack.com/services/T.../B.../...; the docs state the URL contains a secret.',
+    source: 'https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'stripe-secret-key',
+    re: /\b(?:sk|rk)_(?:org_)?(?:live|test)_[A-Za-z0-9]{10,}\b/,
+    format: 'sk_ (secret) and rk_ (restricted), live and test modes, and organization keys sk_org_live_/sk_org_test_. Test keys are still secrets. pk_ publishable keys are documented as safe to expose and are deliberately not matched. Length not documented.',
+    source: 'https://docs.stripe.com/keys',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    name: 'stripe-webhook-secret',
+    re: /\bwhsec_[A-Za-z0-9]{16,}\b/,
+    format: 'Webhook signing secret, prefix whsec_. Length not documented.',
+    source: 'https://docs.stripe.com/webhooks',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    name: 'google-api-key',
+    re: /\bAIza[0-9A-Za-z_-]{35}\b/,
+    format: 'Not documented. Google calls the key "an encrypted string"; the prefix AIza and length 39 come from the documented example key only.',
+    source: 'https://docs.cloud.google.com/docs/authentication/api-keys',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    name: 'anthropic-api-key',
+    re: /\bsk-ant-[A-Za-z0-9_-]{20,}/,
+    format: 'Prefix sk-ant- (API keys; admin keys sk-ant-admin01-). Length not documented.',
+    source: 'https://platform.claude.com/docs/en/get-api-key ; https://platform.claude.com/docs/en/manage-claude/admin-api-keys',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    name: 'gitlab-token',
+    re: /\b(?:glpat|gloas|gldt|glrtr|glrt|glcbt|gljsrt|glptt|glft|glimt|glagent|glwt|glsoat|glffct|glhcat)-[A-Za-z0-9_-]{20,}/,
+    format: 'Documented prefixes glpat-, gloas-, gldt-, glrt-, glrtr-, glcbt-, gljsrt-, glptt-, glft-, glimt-, glagent-, glwt-, glsoat-, glffct-, glhcat-. Length not documented.',
+    source: 'https://docs.gitlab.com/security/tokens/',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    name: 'huggingface-token',
+    re: /\bhf_(?:oauth_)?[A-Za-z0-9]{30,}\b/,
+    format: 'User access tokens hf_..., OAuth tokens hf_oauth_.... Length not documented; 30 is a choice.',
+    source: 'https://huggingface.co/docs/hub/security-tokens',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    name: 'npm-token',
+    re: /\bnpm_[A-Za-z0-9]{36}\b/,
+    format: 'npm_ plus base62 with a 6-character CRC32 suffix (GitHub token format, so 36 characters after the prefix). The npm docs page still describes a hexadecimal string, which is outdated.',
+    source: 'https://github.blog/changelog/2021-09-23-npm-has-a-new-access-token-format/',
+    checked: CHECKED,
+    status: 'partial',
+  },
+  {
+    // ey: base64url of '{' followed by '"' or a space. Not \b: '_' before the
+    // header is a word character, and ghs_..._eyJ... must still match.
+    name: 'jwt',
+    re: /(?<![A-Za-z0-9-])ey[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/,
+    format: 'JWS compact serialization: three base64url segments without padding. A JWT header is a JSON object, so the first segment begins ey for {" or { . The payload of a JWT is a JSON object but of a JWS need not be, so it is not required to begin ey. The signature may be empty (alg none). JWE (five segments) is not covered. A 15-character minimum on the header keeps words like "eyeball.x.y" out.',
+    source: 'https://www.rfc-editor.org/rfc/rfc7515 ; https://www.rfc-editor.org/rfc/rfc7519',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'pem-private-key',
+    re: /-----BEGIN (?:[A-Z0-9]+[ -])*PRIVATE KEY(?: BLOCK)?-----/,
+    format: 'RFC 7468 labels PRIVATE KEY and ENCRYPTED PRIVATE KEY; RFC 9580 armor BEGIN PGP PRIVATE KEY BLOCK. Legacy labels (RSA, EC, DSA PRIVATE KEY) and OpenSSH\'s OPENSSH PRIVATE KEY are matched but were not confirmed from a primary source.',
+    source: 'https://www.rfc-editor.org/rfc/rfc7468 ; https://www.rfc-editor.org/rfc/rfc9580',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'bearer-or-basic',
+    re: /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/i,
+    format: 'RFC 6750 b64token = 1*(ALPHA / DIGIT / "-" / "." / "_" / "~" / "+" / "/") *"="; RFC 7617 Basic uses token68, same set. Credentials shorter than 8 characters (a very short Basic user:pass) are missed.',
+    source: 'https://www.rfc-editor.org/rfc/rfc6750#section-2.1 ; https://www.rfc-editor.org/rfc/rfc7617 ; https://www.rfc-editor.org/rfc/rfc7235#section-2.1',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'url-userinfo',
+    re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/?#@:]+:[^\s/?#@]+@/i,
+    format: 'RFC 3986 userinfo in the deprecated user:password form. Stops at / ? # so a query containing @ is not matched.',
+    source: 'https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1',
+    checked: CHECKED,
+    status: 'verified',
+  },
+  {
+    name: 'url-userinfo-token',
+    re: /\b[a-z][a-z0-9+.-]*:\/\/([^\s/?#@:]{16,})@/i,
+    format: 'RFC 3986 userinfo with no colon, as used to embed a token as the user name. Flagged only when the user part passes the entropy test, so ordinary user names (git@, alice@) are not.',
+    source: 'https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1',
+    checked: CHECKED,
+    status: 'verified',
+    confirm: (m) => highEntropyRun(m[1] ?? '') !== null,
+  },
 ];
 
+function globalOf(re: RegExp): RegExp {
+  return new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+}
+
 export function matchTokenShape(s: string): string | null {
-  for (const { name, re } of TOKEN_PATTERNS) if (re.test(s)) return name;
+  for (const p of TOKEN_PATTERNS) {
+    if (!p.confirm) {
+      if (p.re.test(s)) return p.name;
+      continue;
+    }
+    for (const m of s.matchAll(globalOf(p.re))) if (p.confirm(m as RegExpExecArray)) return p.name;
+  }
   return null;
 }
 
 /** Replace every token-shaped substring, for server-controlled text that is stored. */
 export function scrubTokens(s: string): string {
   let out = s;
-  for (const { name, re } of TOKEN_PATTERNS) {
-    out = out.replace(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'), `[redacted:${name}]`);
+  for (const p of TOKEN_PATTERNS) {
+    out = out.replace(globalOf(p.re), (...args: unknown[]) => {
+      const whole = args[0] as string;
+      if (p.confirm) {
+        const groups = args.slice(0, -2) as string[];
+        const m = Object.assign([...groups], { index: 0, input: out }) as unknown as RegExpExecArray;
+        if (!p.confirm(m)) return whole;
+      }
+      return `[redacted:${p.name}]`;
+    });
   }
   return out;
 }

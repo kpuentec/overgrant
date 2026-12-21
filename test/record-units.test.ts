@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { LineFramer, type Frame } from '../src/record/framer.js';
 import { hasDuplicateKeys, parseFrame } from '../src/record/json.js';
-import { highEntropyRun, isSensitiveKey, keySegments, matchTokenShape, redactArgs, redactionReason, scrubTokens } from '../src/record/redact.js';
+import { TOKEN_PATTERNS, highEntropyRun, isSensitiveKey, keySegments, matchTokenShape, redactArgs, redactionReason, scrubTokens } from '../src/record/redact.js';
 import { Capturer, classifyString } from '../src/record/capture.js';
 import { normalizeLaunch, resolveBinding, launchHash } from '../src/record/identity.js';
-import { FAKE_SECRETS, randomChunks } from './helpers.js';
+import { FAKE_SECRETS, NOT_SECRETS, SECRET_SAMPLES, randomChunks } from './helpers.js';
 
 
 // ---------------------------------------------------------------- framer
@@ -92,11 +92,26 @@ test('redaction: a secret under an innocent key is still caught by shape or entr
   assert.equal(got.slots[1]!.redacted, 'entropy');
 });
 
-test('redaction: each token shape class is recognised', () => {
-  for (const [name, value] of Object.entries(FAKE_SECRETS)) {
-    assert.equal(matchTokenShape(`prefix ${value} suffix`), name, name);
-    assert.ok(!scrubTokens(`x ${value} y`).includes(value), `scrub ${name}`);
+test('redaction: every pattern has a documented format, source and check date', () => {
+  for (const p of TOKEN_PATTERNS) {
+    assert.ok(p.format.length > 20, p.name);
+    assert.match(p.source, /https:\/\//, p.name);
+    assert.match(p.checked, /^\d{4}-\d{2}-\d{2}$/, p.name);
+    assert.ok(SECRET_SAMPLES.some((x) => x.name === p.name), `no synthetic sample for ${p.name}`);
   }
+});
+
+for (const sample of SECRET_SAMPLES) {
+  test(`redaction: token shape ${sample.name} catches ${sample.note}`, () => {
+    assert.equal(matchTokenShape(sample.value), sample.name, 'alone');
+    assert.equal(matchTokenShape(`prefix ${sample.value} suffix`), sample.name, 'embedded in text');
+    assert.ok(!scrubTokens(`x ${sample.value} y`).includes(sample.value), 'scrubbed from stored text');
+  });
+}
+
+test('redaction: look-alikes that are not secrets match no token shape', () => {
+  for (const n of NOT_SECRETS) assert.equal(matchTokenShape(n.value), null, `${n.note}: ${n.value}`);
+  for (const n of NOT_SECRETS) assert.equal(scrubTokens(n.value), n.value, `scrub left ${n.note} alone`);
 });
 
 test('redaction: entropy test flags random tokens and spares identifiers', () => {
@@ -132,7 +147,7 @@ test('redaction: order is key name, then token shape, then entropy', () => {
 });
 
 test('redaction: launch arguments', () => {
-  const out = redactArgs(['--api-key', 'hunter2', '--token=abc', '--root', '/w/app', FAKE_SECRETS['stripe-live-key']!]);
+  const out = redactArgs(['--api-key', 'hunter2', '--token=abc', '--root', '/w/app', FAKE_SECRETS['stripe-secret-key']!]);
   assert.deepEqual(out, ['--api-key', '[redacted:key]', '--token=[redacted:key]', '--root', '/w/app', '[redacted:token]']);
 });
 

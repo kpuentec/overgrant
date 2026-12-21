@@ -340,7 +340,7 @@ test('redaction: no redacted value ever appears in the session file', async () =
   const config: FakeConfig = {
     tools: [{ name: 'login', description: `Example: use ${tokenInDescription} as the token.`, inputSchema: { type: 'object' } }],
   };
-  const secretArg = FAKE_SECRETS['stripe-live-key']!;
+  const secretArg = FAKE_SECRETS['stripe-secret-key']!;
   await recordWith({ home, config, serverArgs: ['--api-key', 'launch-secret-value', secretArg] }, async (c) => {
     await c.request('tools/list', {});
     await c.request('tools/call', {

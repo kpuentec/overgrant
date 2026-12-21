@@ -260,21 +260,81 @@ export function modernMeta(clientName = 'modern-client', version = '1.2.3'): Jso
 }
 
 /**
- * Fake secrets in the shapes the patterns target. Assembled at runtime so
- * that secret scanners do not flag this file. None of these is a real key.
+ * Synthetic secrets, one or more per token-shape pattern, in the format each
+ * vendor documents. Every value is invented: none is or was a real
+ * credential. They are assembled from pieces at runtime so that secret
+ * scanners (including GitHub push protection) do not flag this file.
  */
-export const FAKE_SECRETS: Record<string, string> = {
-  'aws-access-key-id': 'AK' + 'IA' + 'Q3EGRZ7XN4KDT2WY',
-  'github-token': 'gh' + 'p_' + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8',
-  'github-fine-grained-pat': 'github' + '_pat_' + '11ABCDEFG0123456789_abcdefghijklmnop',
-  'slack-token': 'xo' + 'xb-' + '123456789012-123456789012-AbCdEfGhIjKl',
-  'stripe-live-key': 'sk' + '_live_' + '4eC39HqLyjWDarjtT1zdp7dc',
-  'google-api-key': 'AI' + 'za' + 'SyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY',
-  jwt: 'ey' + 'JhbGciOiJIUzI1NiJ9.' + 'ey' + 'JzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U',
-  'pem-private-key': '-----BEGIN ' + 'RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----',
-  'bearer-or-basic': 'Bear' + 'er abcdef0123456789.ghijkl',
-  'url-userinfo': 'https://admin:' + 'hunter2pass@db.example.com/x',
-};
+export const SECRET_SAMPLES: readonly { name: string; value: string; note: string }[] = [
+  { name: 'aws-access-key-id', value: 'AK' + 'IA' + 'Q3EGRZ7XN4KDT2WY', note: 'access key, 20 chars' },
+  { name: 'aws-access-key-id', value: 'AS' + 'IA' + 'Q3EGRZ7XN4KDT2WYAB', note: 'temporary STS key, longer than 20' },
+  { name: 'aws-access-key-id', value: 'AB' + 'IA' + 'Q3EGRZ7XN4KDT2WY', note: 'STS service bearer token' },
+  { name: 'github-installation-token', value: 'gh' + 's_' + '123456_' + 'ey' + 'JhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.' + 'ey' + 'Jpc3MiOiIxMjM0NTYiLCJleHAiOjE3OTk5OTk5OTl9.' + 'c2lnbmF0dXJlLW5vdC1yZWFsLWp1c3Qtc2hhcGU', note: 'stateless ghs_APPID_JWT' },
+  { name: 'github-installation-token', value: 'gh' + 's_' + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8', note: 'stateful ghs_, 40 chars' },
+  { name: 'github-token', value: 'gh' + 'p_' + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8', note: 'classic PAT' },
+  { name: 'github-token', value: 'gh' + 'o_' + 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2', note: 'OAuth token' },
+  { name: 'github-token', value: 'gh' + 'r_' + 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2', note: 'refresh token' },
+  { name: 'github-fine-grained-pat', value: 'github' + '_pat_' + '11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ', note: 'fine-grained PAT' },
+  { name: 'slack-rotating-token', value: 'xo' + 'xe.xoxb-1-' + 'MTIzNDU2Nzg5MDEyMzQ1Ng-abcdef', note: 'rotating bot token' },
+  { name: 'slack-token', value: 'xo' + 'xb-' + '123456789012-123456789012-AbCdEfGhIjKlMnOpQrStUvWx', note: 'bot token' },
+  { name: 'slack-token', value: 'xa' + 'pp-' + '1-A0123456789-0123456789012-abcdef0123456789', note: 'app-level token' },
+  { name: 'slack-token', value: 'xw' + 'fp-' + '1-0123456789-AbCdEfGhIjKlMnOp', note: 'workflow token' },
+  { name: 'slack-webhook-url', value: 'https://hooks.slack' + '.com/services/' + 'T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX', note: 'incoming webhook' },
+  { name: 'stripe-secret-key', value: 'sk' + '_live_' + '4eC39HqLyjWDarjtT1zdp7dc', note: 'live secret' },
+  { name: 'stripe-secret-key', value: 'rk' + '_test_' + '4eC39HqLyjWDarjtT1zdp7dc', note: 'test restricted' },
+  { name: 'stripe-secret-key', value: 'sk' + '_org_live_' + '4eC39HqLyjWDarjtT1zdp7dc', note: 'organization key' },
+  { name: 'stripe-webhook-secret', value: 'wh' + 'sec_' + 'MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw', note: 'webhook signing secret' },
+  { name: 'google-api-key', value: 'AI' + 'za' + 'SyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY', note: 'shape of the documented example' },
+  { name: 'anthropic-api-key', value: 'sk' + '-ant-' + 'api03-abcDEF123_ghiJKL456-mnoPQR789', note: 'API key' },
+  { name: 'anthropic-api-key', value: 'sk' + '-ant-' + 'admin01-abcDEF123_ghiJKL456-mnoPQR789', note: 'admin key' },
+  { name: 'gitlab-token', value: 'gl' + 'pat-' + 'xYz12AbCdEfGhIjKlMnO', note: 'personal access token' },
+  { name: 'gitlab-token', value: 'gl' + 'rt-' + 'xYz12AbCdEfGhIjKlMnO', note: 'runner token' },
+  { name: 'huggingface-token', value: 'h' + 'f_' + 'AbCdEfGhIjKlMnOpQrStUvWxYz123456', note: 'user access token' },
+  { name: 'npm-token', value: 'np' + 'm_' + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8', note: 'granular access token' },
+  { name: 'jwt', value: 'ey' + 'JhbGciOiJIUzI1NiJ9.' + 'ey' + 'JzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U', note: 'HS256 JWT' },
+  { name: 'jwt', value: 'ey' + 'AiYWxnIjogIkhTMjU2In0.' + 'aGVsbG8gd29ybGQ.', note: 'spaced header, non-JSON payload, empty signature' },
+  { name: 'pem-private-key', value: '-----BEGIN ' + 'RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----', note: 'legacy RSA label' },
+  { name: 'pem-private-key', value: '-----BEGIN ' + 'PRIVATE KEY-----\nMIIEvQ\n-----END PRIVATE KEY-----', note: 'RFC 7468 PKCS#8' },
+  { name: 'pem-private-key', value: '-----BEGIN ' + 'ENCRYPTED PRIVATE KEY-----', note: 'RFC 7468 encrypted' },
+  { name: 'pem-private-key', value: '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----', note: 'OpenSSH' },
+  { name: 'pem-private-key', value: '-----BEGIN ' + 'PGP PRIVATE KEY BLOCK-----', note: 'RFC 9580 armor' },
+  { name: 'bearer-or-basic', value: 'Bear' + 'er abcdef0123456789.ghijkl', note: 'bearer' },
+  { name: 'bearer-or-basic', value: 'Bas' + 'ic dXNlcjpwYXNzd29yZA==', note: 'basic' },
+  { name: 'url-userinfo', value: 'https://admin:' + 'hunter2pass@db.example.com/x', note: 'user:password' },
+  { name: 'url-userinfo-token', value: 'https://' + 'q8Zr2LkX9vB4nM7pT1wY6sD3' + '@git.example.com/repo.git', note: 'token as user name' },
+];
+
+/** Strings that resemble secrets and must not match any token-shape pattern. */
+export const NOT_SECRETS: readonly { value: string; note: string }[] = [
+  { value: 'AKIA1234', note: 'AWS prefix, too short' },
+  { value: 'pk' + '_live_' + '4eC39HqLyjWDarjtT1zdp7dc', note: 'Stripe publishable key: documented as safe to expose' },
+  { value: 'ghp_short', note: 'GitHub prefix, too short' },
+  { value: 'ghs_total_count', note: 'identifier with a ghs_ prefix' },
+  { value: 'eyeballs.something.else', note: 'starts with ey, has dots' },
+  { value: 'they.said.so', note: 'dotted words' },
+  { value: 'feature/eyJ-like.branch.name', note: 'branch name' },
+  { value: '-----BEGIN PUBLIC KEY-----', note: 'public key block' },
+  { value: '-----BEGIN CERTIFICATE-----', note: 'certificate block' },
+  { value: 'Bearer x', note: 'bearer with a one-character value' },
+  { value: 'Basic auth is enabled', note: 'prose' },
+  { value: 'git@github.com:org/repo.git', note: 'scp-style git remote' },
+  { value: 'https://alice@example.com/', note: 'ordinary user name in userinfo' },
+  { value: 'https://host:8080/path?q=a@b', note: '@ in the query, not userinfo' },
+  { value: 'mailto:someone@example.com', note: 'mailto URL' },
+  { value: 'xoxo hugs', note: 'xoxo as a word' },
+  { value: 'sk-antelope', note: 'sk- prefix, not sk-ant-' },
+  { value: 'npm_config_cache', note: 'npm environment variable name' },
+  { value: 'hf_hub_download', note: 'Hugging Face library function name' },
+  { value: 'glpat', note: 'GitLab prefix alone' },
+  { value: 'whsec_short', note: 'Stripe webhook prefix, too short' },
+  { value: 'AIzaShort', note: 'Google prefix, too short' },
+  { value: 'https://hooks.slack.com/services/', note: 'webhook base URL, no secret part' },
+];
+
+/** One sample per pattern, by name. */
+export const FAKE_SECRETS: Record<string, string> = Object.fromEntries(
+  [...SECRET_SAMPLES].reverse().map((x) => [x.name, x.value]),
+);
 
 // ---------------------------------------------------------------- recording helpers
 import { readdirSync, readFileSync as readFileSyncFs } from 'node:fs';

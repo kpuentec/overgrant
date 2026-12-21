@@ -52,33 +52,52 @@ M2.
 10. **Are the listed token shapes current?** Check each secret pattern against
     the vendor's documentation and against a set of known-format test strings.
     DESIGN.md asked for this before the redaction pass was written. It was not
-    done: the pass was written in M1 with the patterns marked unverified. See 12.
+    done then: the pass was written in M1 with the patterns marked unverified.
+    It was done on 2026-12-21, before M3. See 12.
 
 11. **What does l2m's suggestion feature actually do?** Read its source, as was
     done for karanb192. The positioning paragraph describes it from its pull
     request text only.
 
-12. **The token-shape patterns in `src/record/redact.ts` are UNVERIFIED.** Each
-    was written from memory of the vendor's format and has not been checked
-    against vendor documentation or vendor-issued test strings. Each must be
-    checked before any release. The patterns are:
+12. **Token-shape patterns: PARTLY VERIFIED, 2026-12-21.** Every pattern in
+    `src/record/redact.ts` now records its documented format, source URL and
+    check date. Each is tested against invented strings in the documented
+    shape and against look-alikes that are not secrets
+    (`test/helpers.ts`, `SECRET_SAMPLES` and `NOT_SECRETS`).
 
-    | Name | Pattern (abridged) | Unverified assumption |
-    |---|---|---|
-    | aws-access-key-id | `(AKIA\|ASIA\|ABIA\|ACCA)[A-Z0-9]{16}` | the prefix set and length |
-    | github-token | `gh[pousr]_[A-Za-z0-9]{30,}` | the prefix letters and minimum length |
-    | github-fine-grained-pat | `github_pat_[A-Za-z0-9_]{20,}` | prefix and alphabet |
-    | slack-token | `xox[abposre]-[A-Za-z0-9-]{10,}` | prefix letters |
-    | stripe-live-key | `(sk\|rk)_live_[A-Za-z0-9]{16,}` | minimum length |
-    | google-api-key | `AIza[0-9A-Za-z_-]{35}` | exact length |
-    | jwt | `eyJ...\.eyJ...\.` | that payloads begin with `{"` |
-    | pem-private-key | `-----BEGIN (... )*PRIVATE KEY-----` | header forms covered |
-    | bearer-or-basic | `(Bearer\|Basic)\s+[...]{8,}` | minimum length |
-    | url-userinfo | `scheme://user:pass@` | user-only userinfo is not matched |
+    What changed. The original table missed 17 of the 36 sample formats. Most
+    important: since 2026-10-02 GitHub App installation tokens are stateless,
+    `ghs_<app id>_<JWT>`, about 520 characters, and neither the old GitHub
+    pattern nor the old JWT pattern matched them (GitHub's recommended
+    regex is now used). Also added: AWS keys longer than 20 characters,
+    Slack `xapp-`, `xwfp-`, `xoxe.` rotating tokens and webhook URLs, Stripe
+    test, organization and webhook secrets, the PGP private key armor, JWTs
+    with a spaced header or non-JSON payload, a token used as a URL user
+    name, and vendor-documented prefixes for Anthropic, GitLab, Hugging Face
+    and npm. The URL userinfo pattern no longer crosses `?` or `#`.
 
-    The unit tests check that each pattern matches a string built to its
-    assumed shape. That shows the mechanism works, not that the shapes are
-    right.
+    Verified from a primary source (prefix and structure): GitHub (all six
+    prefixes including stateless `ghs_`), Slack, JWT (RFC 7515/7519), PEM
+    (RFC 7468) and PGP (RFC 9580), Bearer/Basic (RFC 6750/7617), URL userinfo
+    (RFC 3986).
+
+    Still open, not confirmed from a primary source:
+
+    - AWS: prefixes are documented; the 20-character length and upper-case
+      alphabet are not (the API allows 16 to 128 word characters).
+    - GitHub fine-grained PATs: length not documented.
+    - Stripe, Anthropic, GitLab, Hugging Face, npm: prefixes documented,
+      lengths not. The minimum lengths in the patterns are choices.
+    - Google API keys: no documented format at all. `AIza` and 39 characters
+      come from the documentation's example key.
+    - Slack `xoxa-`/`xoxr-`: no longer on Slack's page; kept as legacy.
+    - PEM legacy labels (`RSA`, `EC`, `DSA PRIVATE KEY`) and `OPENSSH PRIVATE
+      KEY`: matched, but not confirmed from a primary source.
+    - Not added because no primary source states a format: OpenAI keys
+      (`sk-proj-` and others), Google OAuth client secrets (`GOCSPX-`).
+
+    Known limitations kept on purpose: Basic credentials shorter than 8
+    characters are missed; prose such as "Bearer authentication" is matched.
 
 13. **Do the entropy thresholds hold on real traffic?** They were set from
     synthetic samples (DEFENSE.md appendix). Measure the false-positive rate

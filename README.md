@@ -126,8 +126,10 @@ Environment variables are never recorded.
 > against them. Treat the session directory as sensitive as the most sensitive
 > thing any of your agents handles.
 
-The token-shape patterns used by redaction have not been checked against
-vendor documentation. See [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+The token-shape patterns were checked against vendor documentation and the
+relevant RFCs on 2026-12-21. Prefixes and structure are documented for all of
+them; for several, the vendor does not document a length, so the bound in the
+pattern is a choice. See [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) item 12.
 
 ## What it does not do
 
