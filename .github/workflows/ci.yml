@@ -28,13 +28,15 @@ jobs:
   # Against the real filesystem MCP server, fetched with npx at test time.
   # Non-blocking: a failed npx fetch must not fail the build. A real
   # regression still shows as a failed job on the run.
+  # Not Node 20: server-filesystem 2.5.0 declares node >=24 and fails to
+  # start on 20 (it runs on 22 with an engine warning).
   integration:
     runs-on: ubuntu-latest
     continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
-        node: ['20', '22']
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
