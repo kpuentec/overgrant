@@ -133,12 +133,11 @@ export class Capturer {
   }
 
   private leaf(v: unknown, keyPath: string[], slot: string): SlotRecord {
-    if (v === null) return this.guard({ slot, type: 'null', shape: 'null', value: null }, keyPath, 'null');
-    if (typeof v === 'boolean') return this.guard({ slot, type: 'boolean', shape: 'boolean', value: v }, keyPath, String(v));
-    if (typeof v === 'number') {
-      const shape: Shape = Number.isInteger(v) ? 'integer' : 'number';
-      return this.guard({ slot, type: 'number', shape, value: v }, keyPath, String(v));
-    }
+    // Non-string scalars are always kept: the key-name layer applies to
+    // strings only, and a number or boolean cannot carry a token shape.
+    if (v === null) return { slot, type: 'null', shape: 'null', value: null };
+    if (typeof v === 'boolean') return { slot, type: 'boolean', shape: 'boolean', value: v };
+    if (typeof v === 'number') return { slot, type: 'number', shape: Number.isInteger(v) ? 'integer' : 'number', value: v };
     const s = String(v);
     const shape = classifyString(s);
     const reason = redactionReason(s, keyPath);
@@ -152,12 +151,5 @@ export class Capturer {
     const longDigits = shape === 'numeric-string' && s.length > 12;
     if (KEPT.has(shape) && !longDigits) return { slot, type: 'string', shape, value: s };
     return { slot, type: 'string', shape, h: this.hash('string', s), len: s.length };
-  }
-
-  /** Non-string scalars are kept unless a sensitive key sits above them. */
-  private guard(rec: SlotRecord, keyPath: string[], repr: string): SlotRecord {
-    const reason = redactionReason('', keyPath);
-    if (!reason) return rec;
-    return { slot: rec.slot, type: rec.type, shape: rec.shape, h: this.hash(rec.type, repr), len: repr.length, redacted: reason };
   }
 }

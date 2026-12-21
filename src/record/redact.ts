@@ -1,7 +1,7 @@
 /**
  * Redaction. Runs before every write, in this order:
  *
- *   1. key-name rules    a value under a sensitive key is always redacted
+ *   1. key-name rules    a string value under a sensitive key is always redacted
  *   2. token shapes      a value containing a known secret format is redacted
  *   3. entropy test      a long, mixed, high-entropy run is redacted
  *
@@ -12,25 +12,65 @@
 // ---------------------------------------------------------------- 1. key names
 
 /**
- * A key is sensitive if, lower-cased with '_' and '-' removed, it contains
- * one of these. Substring matching over-redacts (`max_tokens` is caught by
- * `token`); that is the safe direction.
+ * A key is sensitive when one of its segments, or a run of consecutive
+ * segments, equals one of these terms exactly. Keys are split on `_`, `-`,
+ * `.`, whitespace and camelCase boundaries, and compared lower-cased:
+ *
+ *   access_token -> [access, token]  sensitive
+ *   apiKey       -> [api, key]       sensitive
+ *   X-Api-Key    -> [x, api, key]    sensitive
+ *   max_tokens   -> [max, tokens]    not sensitive
+ *   token_count  -> [token, count]   sensitive
+ *
+ * Whole-segment matching replaced substring matching, which redacted
+ * `max_tokens` and so destroyed one of the most common numeric arguments in
+ * LLM-adjacent servers. Plurals are listed where the plural still names a
+ * secret (`credentials`, `secrets`, `passwords`, `cookies`, `apikeys`);
+ * `tokens` is deliberately absent because it almost always names a count.
+ *
+ * This layer applies to string values only (see redactionReason). A
+ * number or boolean under a sensitive key is not a credential. Layers 2
+ * and 3 still run on every string, so a secret under an innocent key is
+ * still caught by its shape or its entropy.
  */
-const SENSITIVE_KEY_PARTS = [
-  'password',
-  'passwd',
-  'secret',
-  'token',
-  'apikey',
-  'authorization',
-  'cookie',
-  'credential',
-  'privatekey',
-] as const;
+const SENSITIVE_TERMS: readonly (readonly string[])[] = [
+  ['password'],
+  ['passwords'],
+  ['passwd'],
+  ['secret'],
+  ['secrets'],
+  ['token'],
+  ['apikey'],
+  ['apikeys'],
+  ['api', 'key'],
+  ['api', 'keys'],
+  ['authorization'],
+  ['cookie'],
+  ['cookies'],
+  ['credential'],
+  ['credentials'],
+  ['privatekey'],
+  ['private', 'key'],
+];
+
+/** Split a key into lower-case segments on separators and camelCase boundaries. */
+export function keySegments(key: string): string[] {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/[_\-.\s]+/)
+    .filter(Boolean)
+    .map((w) => w.toLowerCase());
+}
 
 export function isSensitiveKey(key: string): boolean {
-  const k = key.toLowerCase().replace(/[_\-\s]/g, '');
-  return SENSITIVE_KEY_PARTS.some((p) => k.includes(p));
+  const seg = keySegments(key);
+  return SENSITIVE_TERMS.some((term) => {
+    for (let i = 0; i + term.length <= seg.length; i++) {
+      if (term.every((t, j) => seg[i + j] === t)) return true;
+    }
+    return false;
+  });
 }
 
 // ---------------------------------------------------------------- 2. token shapes

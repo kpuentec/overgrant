@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { LineFramer, type Frame } from '../src/record/framer.js';
 import { hasDuplicateKeys, parseFrame } from '../src/record/json.js';
-import { highEntropyRun, isSensitiveKey, matchTokenShape, redactArgs, redactionReason, scrubTokens } from '../src/record/redact.js';
+import { highEntropyRun, isSensitiveKey, keySegments, matchTokenShape, redactArgs, redactionReason, scrubTokens } from '../src/record/redact.js';
 import { Capturer, classifyString } from '../src/record/capture.js';
 import { normalizeLaunch, resolveBinding, launchHash } from '../src/record/identity.js';
 import { FAKE_SECRETS, randomChunks } from './helpers.js';
@@ -50,11 +50,46 @@ test('parseFrame: invalid UTF-8, invalid JSON, duplicate keys (including escaped
 });
 
 // ---------------------------------------------------------------- redaction
-test('redaction: key-name rules, case-insensitive and separator-insensitive', () => {
-  for (const k of ['password', 'PASSWORD', 'db_password', 'client_secret', 'X-Api-Key', 'apikey', 'api_key', 'Authorization', 'cookie', 'Set-Cookie', 'credentials', 'private_key', 'PrivateKey', 'access_token', 'Token']) {
+test('redaction: key-name rules match whole segments, case- and separator-insensitive', () => {
+  assert.deepEqual(keySegments('access_token'), ['access', 'token']);
+  assert.deepEqual(keySegments('apiKey'), ['api', 'key']);
+  assert.deepEqual(keySegments('max_tokens'), ['max', 'tokens']);
+  assert.deepEqual(keySegments('token_count'), ['token', 'count']);
+  assert.deepEqual(keySegments('X-API-Key'), ['x', 'api', 'key']);
+  // The four examples from the fix request, both directions.
+  assert.equal(isSensitiveKey('access_token'), true);
+  assert.equal(isSensitiveKey('apiKey'), true);
+  assert.equal(isSensitiveKey('max_tokens'), false);
+  assert.equal(isSensitiveKey('token_count'), true);
+  for (const k of ['password', 'PASSWORD', 'db_password', 'client_secret', 'X-Api-Key', 'apikey', 'api_key', 'APIKey', 'Authorization', 'cookie', 'Set-Cookie', 'credentials', 'private_key', 'PrivateKey', 'accessToken', 'Token', 'secrets']) {
     assert.ok(isSensitiveKey(k), k);
   }
-  for (const k of ['path', 'query', 'recursive', 'url', 'name', 'content']) assert.ok(!isSensitiveKey(k), k);
+  for (const k of ['path', 'query', 'recursive', 'url', 'name', 'content', 'max_tokens', 'maxTokens', 'tokens', 'num_tokens', 'tokenizer', 'secretary', 'keyboard', 'api_version', 'author', 'key']) {
+    assert.ok(!isSensitiveKey(k), k);
+  }
+});
+
+test('redaction: key-name layer applies to string values only', () => {
+  const c = new Capturer(Buffer.alloc(32, 1));
+  const got = c.capture({ max_tokens: 100, token_count: 7, password: 'hunter2', api_key: true, secret: null, credentials: { user: 'alice', pin: 1234 } });
+  const by = Object.fromEntries(got.slots.map((x) => [x.slot, x]));
+  assert.equal(by.max_tokens!.value, 100);
+  assert.equal(by.max_tokens!.redacted, undefined);
+  assert.equal(by.token_count!.value, 7, 'a number under a sensitive key is kept');
+  assert.equal(by.api_key!.value, true, 'a boolean under a sensitive key is kept');
+  assert.equal(by.secret!.value, null);
+  assert.equal(by['credentials.pin']!.value, 1234);
+  assert.equal(by.password!.value, undefined);
+  assert.equal(by.password!.redacted, 'key:password');
+  assert.equal(by['credentials.user']!.value, undefined, 'string leaves under a sensitive ancestor are redacted');
+  assert.equal(by['credentials.user']!.redacted, 'key:credentials');
+});
+
+test('redaction: a secret under an innocent key is still caught by shape or entropy', () => {
+  const c = new Capturer(Buffer.alloc(32, 1));
+  const got = c.capture({ max_tokens: FAKE_SECRETS['github-token'], note: 'q8Zr2LkX9vB4nM7pT1wY6sD3' });
+  assert.equal(got.slots[0]!.redacted, 'token:github-token');
+  assert.equal(got.slots[1]!.redacted, 'entropy');
 });
 
 test('redaction: each token shape class is recognised', () => {
@@ -156,15 +191,6 @@ test('capture: values kept only for paths, numbers, booleans and short enumerabl
   // Same value, same hash; different key, different hash.
   assert.equal(c.hash('string', 'x'), c.hash('string', 'x'));
   assert.notEqual(new Capturer(Buffer.alloc(32, 2)).hash('string', 'x'), c.hash('string', 'x'));
-});
-
-test('capture: a sensitive key redacts non-string values and whole subtrees', () => {
-  const c = new Capturer(Buffer.alloc(32, 1));
-  const got = c.capture({ max_tokens: 100, credentials: { user: 'alice', pin: 1234 } });
-  for (const s of got.slots) {
-    assert.equal(s.value, undefined, s.slot);
-    assert.ok(s.redacted?.startsWith('key:'), s.slot);
-  }
 });
 
 // ---------------------------------------------------------------- identity
