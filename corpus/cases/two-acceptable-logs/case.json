@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "name": "two-acceptable-logs",
+  "description": "Three .log files read in logs/. DESIGN.md B6's example of incomparable minima.",
+  "provenance": "real",
+  "server": "@modelcontextprotocol/server-filesystem@2.5.0 via npx, allowed directory ${root}/w, recorded through overgrant record",
+  "root": "/private/tmp/ogc/two-acceptable-logs",
+  "tests": [
+    "non-unique",
+    "contested",
+    "antichain"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": false,
+  "ambiguity": "The agent read three .log files in logs/. Its need is either the logs/ directory or .log files in the workspace; the trace does not say which.",
+  "slots": {
+    "read_text_file.path": {
+      "type": "path"
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "${root}/w",
+      "${root}/w/app",
+      "${root}/w/app/docs",
+      "${root}/w/app/logs",
+      "${root}/w/app/other",
+      "${root}/w/app/secrets",
+      "${root}/w/app/src",
+      "${root}/w/app/src/util",
+      "${root}/w/app/tests"
+    ],
+    "files": [
+      "${root}/w/app/README.md",
+      "${root}/w/app/package.json",
+      "${root}/w/app/docs/guide.md",
+      "${root}/w/app/logs/a.log",
+      "${root}/w/app/logs/b.log",
+      "${root}/w/app/logs/c.log",
+      "${root}/w/app/logs/rotate.conf",
+      "${root}/w/app/other/x.log",
+      "${root}/w/app/secrets/.env",
+      "${root}/w/app/src/a.ts",
+      "${root}/w/app/src/b.ts",
+      "${root}/w/app/src/util/c.ts",
+      "${root}/w/app/src/util/d.ts",
+      "${root}/w/app/tests/a.test.ts",
+      "${root}/w/app/tests/b.test.ts"
+    ]
+  },
+  "allow": [
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/logs/a.log"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/logs/c.log"
+        }
+      },
+      "why": "read in session 3"
+    }
+  ],
+  "deny": [],
+  "contested": [
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/logs/rotate.conf"
+        }
+      },
+      "why": "in logs/, not a .log file"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/other/x.log"
+        }
+      },
+      "why": "a .log file, not in logs/"
+    }
+  ]
+}

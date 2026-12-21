@@ -1,0 +1,26 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Anything under logs/.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app/logs"
+            ],
+            "pattern": "^${root}/w/app/logs(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

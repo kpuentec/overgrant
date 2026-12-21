@@ -1,0 +1,45 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Reads and listings under src.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app/src"
+            ],
+            "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "list_directory": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app/src"
+            ],
+            "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

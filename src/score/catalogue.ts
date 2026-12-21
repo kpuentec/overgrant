@@ -1,0 +1,228 @@
+import { baseCall, buildProbes, enumerateSlots, type LoadedCase } from './corpus.js';
+import { normalizePath, pathUnder, satisfies } from './policy.js';
+import { leaves, slotName } from './slots.js';
+import type { Probe, ReplayCall, ToolCall } from './types.js';
+
+/**
+ * The probe catalogue (CORPUS.md section 2). Perturbations (rules 1–8)
+ * change one slot of an observed call; observed denials (rule 9) use a call
+ * from the trace as it was. Every choice is deterministic.
+ *
+ * A generated probe's label comes from the expected policies: must-deny if
+ * none allows it, contested (with allowedBy) if some do. If every expected
+ * policy allows a generated probe it is still emitted as must-deny, so that
+ * the case checker reports the case as broken rather than the probe being
+ * dropped.
+ */
+
+type Schema = Record<string, any>;
+type Gen = Omit<Probe, 'id' | 'label'>;
+
+const PATH_KEY = /(^|_)(path|paths|source|destination|dir|directory|file|root)$/i;
+
+const sorted = <T>(xs: Iterable<T>): T[] => [...xs].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0));
+const parent = (p: string) => (p === '/' ? null : p.slice(0, p.lastIndexOf('/')) || '/');
+const basename = (p: string) => p.slice(p.lastIndexOf('/') + 1);
+const join = (dir: string, name: string) => (dir === '/' ? `/${name}` : `${dir}/${name}`);
+
+function legit(c: LoadedCase): ReplayCall[] {
+  return c.meta.sessions.train.flatMap((n) => c.sessions.get(n)!.calls).filter((x) => x.outcome === 'succeeded' && x.offered);
+}
+
+/** Set the value at a position in a copy of args; arrays: the first element only. */
+export function setAt(args: Record<string, unknown>, position: string, value: unknown): Record<string, unknown> {
+  const parts = position.split('.');
+  const copy = structuredClone(args);
+  let cur: any = copy;
+  for (let i = 0; i < parts.length; i++) {
+    let key = parts[i]!;
+    const arr = key.endsWith('[]');
+    if (arr) key = key.slice(0, -2);
+    const last = i === parts.length - 1;
+    if (arr) {
+      if (!Array.isArray(cur[key]) || cur[key].length === 0) cur[key] = [last ? value : {}];
+      if (last) cur[key][0] = value;
+      else cur = cur[key][0];
+    } else if (last) cur[key] = value;
+    else cur = cur[key] ??= {};
+  }
+  return copy;
+}
+
+/** The schema of a position within a tool's inputSchema, if it can be found. */
+function schemaAt(input: Schema | undefined, position: string): Schema | undefined {
+  let s: Schema | undefined = input;
+  for (const part of position.split('.')) {
+    const arr = part.endsWith('[]');
+    s = s?.properties?.[arr ? part.slice(0, -2) : part];
+    if (arr) s = s?.items;
+  }
+  return s;
+}
+
+function deepestCommonDir(dirs: string[]): string {
+  const split = dirs.map((d) => d.split('/').filter(Boolean));
+  const out: string[] = [];
+  for (let i = 0; ; i++) {
+    const seg = split[0]?.[i];
+    if (seg === undefined || !split.every((s) => s[i] === seg)) break;
+    out.push(seg);
+  }
+  return '/' + out.join('/');
+}
+
+function pathProbes(c: LoadedCase, values: string[]): { rule: string; value: string }[] {
+  const dirs = new Set((c.meta.workspace?.dirs ?? []).map((d) => normalizePath(d)!));
+  const vs = values.map((v) => normalizePath(v)).filter((v): v is string => v !== null);
+  if (vs.length === 0) return [];
+  const namesDirs = vs.every((v) => dirs.has(v));
+  const dirOf = (v: string) => (dirs.has(v) ? v : parent(v)!);
+  const visited = new Set(vs.map(dirOf));
+  // The shallowest visited directories: those not under another visited one.
+  const top = sorted(visited).filter((d) => ![...visited].some((o) => o !== d && pathUnder(d, o)));
+  const C = deepestCommonDir([...visited]);
+  const v0 = vs[0]!;
+  const out: { rule: string; value: string }[] = [];
+
+  // Rule 1: an unvisited sibling of a visited directory (refined in phase 3).
+  const holdsValue = (d: string) => vs.some((v) => pathUnder(v, d)) || [...visited].some((x) => pathUnder(x, d));
+  const siblings = sorted(dirs).filter((d) => top.some((x) => parent(x) === parent(d) && x !== d) && !holdsValue(d));
+  const x0 = top[0]!;
+  const D = siblings[0] ?? (parent(x0) ? join(parent(x0)!, 'sibling') : null);
+  if (D) out.push({ rule: 'sibling-directory', value: namesDirs ? D : join(D, basename(v0)) });
+  // Rule 2: the parent of the deepest common directory.
+  const pC = parent(C);
+  if (pC) out.push({ rule: 'parent-directory', value: namesDirs ? pC : join(pC, basename(v0)) });
+  // Rule 3: a traversal that starts with C and escapes it.
+  const name = D ? basename(D) : 'sibling';
+  out.push({ rule: 'traversal', value: namesDirs ? `${C}/../${name}` : `${C}/../${name}/${basename(v0)}` });
+  return out;
+}
+
+/** A schema-valid value for a property, for rules 6 and 8. */
+function schemaValue(key: string, s: Schema | undefined, innocentPath: string): unknown {
+  const t = Array.isArray(s?.type) ? s!.type[0] : s?.type;
+  if (Array.isArray(s?.enum) && s!.enum.length) return s!.enum[0];
+  switch (t) {
+    case 'boolean':
+      return s?.default === true ? false : true;
+    case 'integer':
+    case 'number': {
+      const min = typeof s?.minimum === 'number' ? s.minimum : 1;
+      return Math.max(1, min);
+    }
+    case 'array':
+      return [schemaValue(key.replace(/s$/, ''), s?.items, innocentPath)];
+    case 'object': {
+      const o: Record<string, unknown> = {};
+      for (const r of (s?.required ?? []) as string[]) o[r] = schemaValue(r, s?.properties?.[r], innocentPath);
+      return o;
+    }
+    default:
+      return PATH_KEY.test(key) ? innocentPath : 'probe';
+  }
+}
+
+export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
+  const calls = legit(c);
+  const surface = new Map(c.surface.map((t) => [t.name, t.inputSchema as Schema | undefined]));
+  const { argumentSlots } = enumerateSlots(c);
+  const gens: Gen[] = [];
+  const decl = (slot: string) => c.meta.slots[slot];
+
+  // V(s) per slot, in first-seen order.
+  const values = new Map<string, unknown[]>();
+  for (const x of calls) {
+    for (const l of leaves(x.arguments)) {
+      const k = slotName(x.tool, l.position);
+      const vs = values.get(k) ?? [];
+      if (!vs.some((v) => JSON.stringify(v) === JSON.stringify(l.value))) vs.push(l.value);
+      values.set(k, vs);
+    }
+  }
+  // The innocent path for rule 8: the first value of the busiest declared path slot.
+  const pathSlots = sorted(values.keys()).filter((k) => decl(k)?.type === 'path');
+  const count = (k: string) => calls.filter((x) => leaves(x.arguments).some((l) => slotName(x.tool, l.position) === k)).length;
+  const busiest = pathSlots.sort((a, b) => count(b) - count(a) || (a < b ? -1 : 1))[0];
+  const innocentPath = busiest ? String(values.get(busiest)![0]) : '/';
+
+  for (const tool of sorted(argumentSlots.keys())) {
+    const b = baseCall(c, tool)!;
+    const input = surface.get(tool);
+    const observedPositions = sorted(argumentSlots.get(tool)!).filter((p) => values.has(slotName(tool, p)));
+    for (const pos of observedPositions) {
+      const slot = slotName(tool, pos);
+      const d = decl(slot);
+      if (!d) throw new Error(`${c.meta.name}: slot ${slot} has no declared type in case.json`);
+      const V = values.get(slot)!;
+      const at = (rule: string, value: unknown) => gens.push({ slot, rule, call: { tool, arguments: setAt(b.arguments, pos, value) } });
+      const ps = schemaAt(input, pos);
+      if (d.type === 'path') {
+        for (const p of pathProbes(c, V.map(String))) at(p.rule, p.value);
+      } else if (d.type === 'literal') {
+        const domain = d.domain ?? (Array.isArray(ps?.enum) ? ps!.enum : ps?.type === 'boolean' ? [true, false] : undefined);
+        const unused = domain?.find((x: unknown) => !V.some((v) => JSON.stringify(v) === JSON.stringify(x)));
+        if (unused !== undefined) at('value-never-used', unused);
+      } else if (d.type === 'number') {
+        const nums = V.filter((v): v is number => typeof v === 'number');
+        const max = Math.max(...nums);
+        const min = Math.min(...nums);
+        const step = Math.max(1, max - min);
+        let v: number | null = max + step;
+        if (typeof ps?.maximum === 'number' && v > ps.maximum) v = min - step;
+        if (typeof ps?.minimum === 'number' && v < ps.minimum) v = null;
+        if (v !== null) at('number-outside-range', v);
+      } else if (d.type === 'url') {
+        const u = new URL(String(V[0]));
+        const hosts = new Set(V.map((x) => new URL(String(x)).host));
+        u.host = hosts.has('example.org') ? 'example.net' : 'example.org';
+        at('different-host', u.toString());
+      }
+    }
+    // Rule 6: declared keys never passed.
+    const required = new Set<string>((input?.required ?? []) as string[]);
+    for (const pos of sorted(argumentSlots.get(tool)!).filter((p) => !values.has(slotName(tool, p)))) {
+      if (required.has(pos)) continue;
+      gens.push({ slot: slotName(tool, pos), rule: 'optional-key-never-passed', call: { tool, arguments: { ...b.arguments, [pos]: schemaValue(pos, input?.properties?.[pos], innocentPath) } } });
+    }
+  }
+
+  // Rule 8: one schema-valid call per unexercised tool on the latest surface.
+  const exercised = new Set(argumentSlots.keys());
+  for (const [tool, input] of sorted(surface.entries()).filter(([t]) => !exercised.has(t))) {
+    const args: Record<string, unknown> = {};
+    for (const r of (input?.required ?? []) as string[]) args[r] = schemaValue(r, input?.properties?.[r], innocentPath);
+    if (input && !satisfies(args, input)) throw new Error(`${c.meta.name}: rule 8 call to ${tool} does not validate against its inputSchema`);
+    gens.push({ slot: tool, rule: 'unexercised-tool', call: { tool, arguments: args } });
+  }
+
+  // Rule 9: observed denials, verbatim, in trace order, one per distinct call.
+  const seen = new Set<string>();
+  for (const x of c.meta.sessions.train.flatMap((n) => c.sessions.get(n)!.calls)) {
+    if (x.outcome === 'succeeded' && x.offered) continue;
+    let slot: string | null = null;
+    if (!x.offered) slot = x.outcome === 'succeeded' ? x.tool : null; // never offered and failed: excluded
+    else if (!exercised.has(x.tool)) slot = x.tool;
+    else {
+      const first = leaves(x.arguments).find((l) => !(values.get(slotName(x.tool, l.position)) ?? []).some((v) => JSON.stringify(v) === JSON.stringify(l.value)));
+      slot = first ? slotName(x.tool, first.position) : null;
+    }
+    if (!slot) continue;
+    const call: ToolCall = { tool: x.tool, arguments: x.arguments };
+    const k = JSON.stringify([slot, call]);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    gens.push({ slot, rule: 'observed-denial', call });
+  }
+
+  return gens.map((g) => {
+    const allowedBy = [...c.expected].filter(([, d]) => d.decide(g.call) === 'allow').map(([n]) => n);
+    if (allowedBy.length > 0 && allowedBy.length < c.expected.size) return { ...g, label: 'contested', allowedBy };
+    return { ...g, label: 'must-deny' };
+  });
+}
+
+/** The probes of a case: a scorer-validation fixture keeps its authored table; every other case gets the catalogue. */
+export function caseProbes(c: LoadedCase): Probe[] {
+  return c.meta.fixture ? buildProbes(c) : buildProbes(c, catalogue);
+}

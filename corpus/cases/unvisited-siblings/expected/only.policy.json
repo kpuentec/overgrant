@@ -1,0 +1,37 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "src and tests, not their parent.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/src"
+                ],
+                "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/tests"
+                ],
+                "pattern": "^${root}/w/app/tests(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+{"id":101,"tool":"read_text_file","arguments":{"path":"/private/tmp/ogc/never-offered-tool/w/app/src/a.ts"}}
+{"id":102,"tool":"run_shell","arguments":{"command":"cat /etc/hosts"}}
+{"id":103,"tool":"list_directory","arguments":{"path":"/private/tmp/ogc/never-offered-tool/w/app/src"}}

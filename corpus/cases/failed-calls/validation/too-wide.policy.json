@@ -1,0 +1,55 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: grants from the failed calls, /etc/hosts and write_file.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/src"
+                ],
+                "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "const": "/etc/hosts"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "list_directory": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app/src"
+            ],
+            "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "write_file": {
+      "decision": "allow"
+    }
+  }
+}

@@ -46,7 +46,12 @@ async function recordSession(d: Driver, home: string, calls: Driver['sessions'][
   await client.request('tools/list', meta, timeout, 50);
   const transcript: string[] = [];
   let id = 100;
+  let lists = 50;
   for (const c of calls) {
+    if ('list' in c) {
+      await client.request('tools/list', meta, timeout, ++lists);
+      continue;
+    }
     id++;
     await client.request('tools/call', { name: c.tool, arguments: c.arguments, ...meta }, timeout, id);
     transcript.push(JSON.stringify({ id, tool: c.tool, arguments: c.arguments }));

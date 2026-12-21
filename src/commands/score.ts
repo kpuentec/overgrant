@@ -42,7 +42,9 @@ export function parseScoreArgs(argv: string[]): ScoreArgs {
 
 export interface ScoreRun {
   corpus: string;
-  cases: { name: string; fixture?: string; unique: boolean; alternatives: string[] }[];
+  cases: { name: string; fixture?: string; provenance: string; unique: boolean; alternatives: string[] }[];
+  /** Over non-fixture cases. */
+  composition: { cases: number; nonUnique: number; nonUniqueFraction: number | null; provenance: Record<string, number> };
   scores: CaseScore[];
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
   aggregate: ReturnType<typeof aggregate>;
@@ -61,7 +63,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
     const problems = checkCase(c);
     if (problems.length) throw new Error(`case ${name} is broken:\n  ${problems.join('\n  ')}`);
     const sc = scoringCase(c);
-    cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), unique: sc.unique, alternatives: sc.alternatives });
+    cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), provenance: c.meta.provenance, unique: sc.unique, alternatives: sc.alternatives });
     excluded += sc.fixture ? 0 : sc.excludedNeverOfferedFailed;
     const policies = [...[...c.expected].map(([n, d]) => [`expected:${n}`, d] as const), ...[...c.validation]];
     policies.forEach(([pname, d], i) => {
@@ -73,7 +75,12 @@ export function runScoring(a: ScoreArgs): ScoreRun {
       } else forAggregate.push(s);
     });
   }
-  return { corpus: a.corpus, cases, scores, aggregate: aggregate(forAggregate), excludedNeverOfferedFailed: excluded };
+  const corpusCases = cases.filter((c) => !c.fixture);
+  const provenance: Record<string, number> = {};
+  for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
+  const nonUnique = corpusCases.filter((c) => !c.unique).length;
+  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance };
+  return { corpus: a.corpus, cases, composition, scores, aggregate: aggregate(forAggregate), excludedNeverOfferedFailed: excluded };
 }
 
 const num = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2));
@@ -110,7 +117,10 @@ export function renderScore(r: ScoreRun): string {
       ...r.aggregate.map((g) => [g.policy, String(g.cases), num(g.recall), num(g.overGrant), num(g.precision), num(g.breakageInSample), num(g.breakageHeldOut), String(g.heldOutCases)]),
     ]),
   );
-  out.push('', `never-offered tools excluded (calls only failed): ${r.excludedNeverOfferedFailed}`);
+  const k = r.composition;
+  out.push('', `corpus cases: ${k.cases}; ${Object.entries(k.provenance).sort().map(([p, n]) => `${p} ${n}`).join(', ')}`);
+  out.push(`cases with more than one acceptable answer: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)})`);
+  out.push(`never-offered tools excluded (calls only failed): ${r.excludedNeverOfferedFailed}`);
   return out.join('\n') + '\n';
 }
 

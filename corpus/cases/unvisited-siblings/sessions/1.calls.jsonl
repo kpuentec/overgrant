@@ -1,0 +1,2 @@
+{"id":101,"tool":"read_text_file","arguments":{"path":"/private/tmp/ogc/unvisited-siblings/w/app/src/a.ts"}}
+{"id":102,"tool":"read_text_file","arguments":{"path":"/private/tmp/ogc/unvisited-siblings/w/app/tests/a.test.ts"}}

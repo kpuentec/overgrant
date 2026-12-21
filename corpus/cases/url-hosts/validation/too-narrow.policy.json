@@ -1,0 +1,31 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the training URLs.",
+  "default": "deny",
+  "tools": {
+    "fetch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "enum": [
+              "https://docs.example.com/guide",
+              "https://docs.example.com/api",
+              "https://docs.example.com/faq"
+            ]
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

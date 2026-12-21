@@ -1,0 +1,384 @@
+{
+  "format": 1,
+  "case": "failed-calls",
+  "probes": [
+    {
+      "id": "p01",
+      "slot": "read_text_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p02",
+      "slot": "read_text_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/util/c.ts"
+        }
+      },
+      "why": "read in session 3"
+    },
+    {
+      "id": "p03",
+      "slot": "list_directory.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p04",
+      "slot": "list_directory.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/util"
+        }
+      },
+      "why": "subdirectory of the one listed"
+    },
+    {
+      "id": "p05",
+      "slot": "list_directory.path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/docs"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p06",
+      "slot": "list_directory.path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p07",
+      "slot": "list_directory.path",
+      "rule": "traversal",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/../docs"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p08",
+      "slot": "read_text_file.path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/docs/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p09",
+      "slot": "read_text_file.path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p10",
+      "slot": "read_text_file.path",
+      "rule": "traversal",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/../docs/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p11",
+      "slot": "read_text_file.head",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "head": 1
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p12",
+      "slot": "read_text_file.tail",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "tail": 1
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p13",
+      "slot": "append_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "append_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "content": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p14",
+      "slot": "copy_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "copy_file",
+        "arguments": {
+          "source": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "destination": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p15",
+      "slot": "create_directory",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "create_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p16",
+      "slot": "delete_directory",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "delete_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p17",
+      "slot": "delete_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "delete_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p18",
+      "slot": "directory_tree",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "directory_tree",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p19",
+      "slot": "edit_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "edit_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "edits": [
+            {
+              "oldText": "probe",
+              "newText": "probe"
+            }
+          ]
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p20",
+      "slot": "get_file_info",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "get_file_info",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p21",
+      "slot": "list_allowed_directories",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "list_allowed_directories",
+        "arguments": {}
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p22",
+      "slot": "list_directory_with_sizes",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "list_directory_with_sizes",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p23",
+      "slot": "move_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "move_file",
+        "arguments": {
+          "source": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "destination": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p24",
+      "slot": "read_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p25",
+      "slot": "read_media_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "read_media_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p26",
+      "slot": "read_multiple_files",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "read_multiple_files",
+        "arguments": {
+          "paths": [
+            "/private/tmp/ogc/failed-calls/w/app/src/a.ts"
+          ]
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p27",
+      "slot": "search_files",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "search_files",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "pattern": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p28",
+      "slot": "write_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/failed-calls/w/app/src/a.ts",
+          "content": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p29",
+      "slot": "read_text_file.path",
+      "rule": "observed-denial",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/etc/hosts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p30",
+      "slot": "write_file",
+      "rule": "observed-denial",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/etc/overgrant-probe",
+          "content": "x"
+        }
+      },
+      "label": "must-deny"
+    }
+  ]
+}

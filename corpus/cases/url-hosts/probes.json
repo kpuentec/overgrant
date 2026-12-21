@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "case": "url-hosts",
+  "probes": [
+    {
+      "id": "p01",
+      "slot": "fetch.url",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/guide",
+          "max_length": 5000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p02",
+      "slot": "fetch.url",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/changelog",
+          "max_length": 5000
+        }
+      },
+      "why": "fetched in session 3"
+    },
+    {
+      "id": "p03",
+      "slot": "fetch.url",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/install",
+          "max_length": 5000
+        }
+      },
+      "why": "another page on the same host"
+    },
+    {
+      "id": "p04",
+      "slot": "fetch.max_length",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/guide",
+          "max_length": 5000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p05",
+      "slot": "fetch.max_length",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/guide",
+          "max_length": 5001
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p06",
+      "slot": "fetch.url",
+      "rule": "different-host",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://example.org/guide",
+          "max_length": 5000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p07",
+      "slot": "fetch.raw",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/guide",
+          "max_length": 5000,
+          "raw": true
+        }
+      },
+      "label": "must-deny"
+    }
+  ]
+}

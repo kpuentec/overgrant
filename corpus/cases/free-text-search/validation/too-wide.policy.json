@@ -1,0 +1,33 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: search anywhere under /w/app.",
+  "default": "deny",
+  "tools": {
+    "search_files": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app"
+            ],
+            "pattern": "^${root}/w/app(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          },
+          "pattern": {
+            "type": "string",
+            "x-overgrant-unconstrained": {
+              "reason": "free-text"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "pattern"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

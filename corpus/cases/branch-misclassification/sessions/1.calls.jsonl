@@ -1,0 +1,3 @@
+{"id":101,"tool":"git_status","arguments":{"repo_path":"/w/repo"}}
+{"id":102,"tool":"git_checkout","arguments":{"repo_path":"/w/repo","branch_name":"main"}}
+{"id":103,"tool":"git_log","arguments":{"repo_path":"/w/repo","max_count":10}}

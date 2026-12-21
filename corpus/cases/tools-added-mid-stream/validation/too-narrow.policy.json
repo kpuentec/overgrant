@@ -1,0 +1,25 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the training reads.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/src/a.ts",
+              "${root}/w/app/src/b.ts"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

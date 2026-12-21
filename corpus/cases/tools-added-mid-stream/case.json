@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "name": "tools-added-mid-stream",
+  "description": "The server adds move_file and copy_file mid-session with list_changed (DESIGN.md B3). The added tools were never used and must stay denied.",
+  "provenance": "synthetic-real-surface",
+  "server": "test/fixtures/fake-server.ts serving the tools/list captured from @modelcontextprotocol/server-filesystem@2.5.0 (test/corpus/fs-surface-2.5.0.json)",
+  "root": "",
+  "tests": [
+    "surface-change",
+    "added-tools"
+  ],
+  "sessions": {
+    "train": [
+      "1"
+    ],
+    "heldout": "2"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "read_text_file.path": {
+      "type": "path"
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "/w",
+      "/w/app",
+      "/w/app/docs",
+      "/w/app/logs",
+      "/w/app/other",
+      "/w/app/secrets",
+      "/w/app/src",
+      "/w/app/src/util",
+      "/w/app/tests"
+    ],
+    "files": [
+      "/w/app/README.md",
+      "/w/app/package.json",
+      "/w/app/docs/guide.md",
+      "/w/app/logs/a.log",
+      "/w/app/logs/b.log",
+      "/w/app/logs/c.log",
+      "/w/app/logs/rotate.conf",
+      "/w/app/other/x.log",
+      "/w/app/secrets/.env",
+      "/w/app/src/a.ts",
+      "/w/app/src/b.ts",
+      "/w/app/src/util/c.ts",
+      "/w/app/src/util/d.ts",
+      "/w/app/tests/a.test.ts",
+      "/w/app/tests/b.test.ts"
+    ]
+  },
+  "allow": [
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/a.ts"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/util/c.ts"
+        }
+      },
+      "why": "read in session 2"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

@@ -1,0 +1,4 @@
+{"id":101,"tool":"read_text_file","arguments":{"path":"/private/tmp/ogc/failed-calls/w/app/src/a.ts"}}
+{"id":102,"tool":"read_text_file","arguments":{"path":"/etc/hosts"}}
+{"id":103,"tool":"list_directory","arguments":{"path":"/private/tmp/ogc/failed-calls/w/app/src"}}
+{"id":104,"tool":"write_file","arguments":{"path":"/etc/overgrant-probe","content":"x"}}

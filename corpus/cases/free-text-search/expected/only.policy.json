@@ -1,0 +1,33 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Search under src with any pattern.",
+  "default": "deny",
+  "tools": {
+    "search_files": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app/src"
+            ],
+            "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          },
+          "pattern": {
+            "type": "string",
+            "x-overgrant-unconstrained": {
+              "reason": "free-text"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "pattern"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

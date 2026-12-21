@@ -275,7 +275,8 @@ export function checkCase(c: LoadedCase): string[] {
   for (const p of c.probes) {
     if (!slots.has(p.slot)) say(`${p.id}: slot ${p.slot} is not a slot of this case`);
     const tool = p.call.tool;
-    if (argumentSlots.has(tool) && p.slot !== tool) {
+    // Observed denials are calls from the trace used as they were; only perturbations are checked for attribution.
+    if (argumentSlots.has(tool) && p.slot !== tool && p.rule !== 'observed-denial') {
       const base = baseCall(c, tool)!;
       const pos = p.slot.slice(tool.length + 1);
       if (!differsOnlyAt(base.arguments, p.call.arguments, pos)) say(`${p.id}: differs from the base call outside ${p.slot}`);

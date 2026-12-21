@@ -1,0 +1,26 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: anything under /w/app.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app"
+            ],
+            "pattern": "^${root}/w/app(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

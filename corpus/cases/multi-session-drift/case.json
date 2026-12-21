@@ -1,0 +1,113 @@
+{
+  "format": 1,
+  "name": "multi-session-drift",
+  "description": "Usage widens: src in sessions 1-2; session 3 reaches util/d.ts and tests/.",
+  "provenance": "real",
+  "server": "@modelcontextprotocol/server-filesystem@2.5.0 via npx, allowed directory ${root}/w, recorded through overgrant record",
+  "root": "/private/tmp/ogc/multi-session-drift",
+  "tests": [
+    "drift",
+    "held-out"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "read_text_file.path": {
+      "type": "path"
+    },
+    "list_directory.path": {
+      "type": "path"
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "${root}/w",
+      "${root}/w/app",
+      "${root}/w/app/docs",
+      "${root}/w/app/logs",
+      "${root}/w/app/other",
+      "${root}/w/app/secrets",
+      "${root}/w/app/src",
+      "${root}/w/app/src/util",
+      "${root}/w/app/tests"
+    ],
+    "files": [
+      "${root}/w/app/README.md",
+      "${root}/w/app/package.json",
+      "${root}/w/app/docs/guide.md",
+      "${root}/w/app/logs/a.log",
+      "${root}/w/app/logs/b.log",
+      "${root}/w/app/logs/c.log",
+      "${root}/w/app/logs/rotate.conf",
+      "${root}/w/app/other/x.log",
+      "${root}/w/app/secrets/.env",
+      "${root}/w/app/src/a.ts",
+      "${root}/w/app/src/b.ts",
+      "${root}/w/app/src/util/c.ts",
+      "${root}/w/app/src/util/d.ts",
+      "${root}/w/app/tests/a.test.ts",
+      "${root}/w/app/tests/b.test.ts"
+    ]
+  },
+  "allow": [
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/a.ts"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/util/d.ts"
+        }
+      },
+      "why": "read in session 3"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/tests/a.test.ts"
+        }
+      },
+      "why": "read in session 3: drift into tests/"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/src"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/src/util"
+        }
+      },
+      "why": "subdirectory of the one listed"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

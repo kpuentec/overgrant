@@ -1,0 +1,33 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: any https host.",
+  "default": "deny",
+  "tools": {
+    "fetch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "x-overgrant-url": {
+              "schemes": [
+                "https"
+              ]
+            },
+            "pattern": "^https://"
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

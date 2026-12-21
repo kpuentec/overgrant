@@ -1,0 +1,27 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the four files read in training.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/src/a.ts",
+              "${root}/w/app/src/b.ts",
+              "${root}/w/app/tests/a.test.ts",
+              "${root}/w/app/tests/b.test.ts"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

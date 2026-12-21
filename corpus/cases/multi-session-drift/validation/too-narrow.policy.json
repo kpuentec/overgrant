@@ -1,0 +1,41 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the training values.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/src/a.ts",
+              "${root}/w/app/src/b.ts",
+              "${root}/w/app/src/util/c.ts"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "list_directory": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "const": "${root}/w/app/src"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

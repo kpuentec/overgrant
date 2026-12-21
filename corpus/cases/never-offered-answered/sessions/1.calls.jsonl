@@ -1,0 +1,3 @@
+{"id":101,"tool":"read_text_file","arguments":{"path":"/w/app/src/a.ts"}}
+{"id":102,"tool":"get_env","arguments":{}}
+{"id":103,"tool":"list_directory","arguments":{"path":"/w/app/src"}}

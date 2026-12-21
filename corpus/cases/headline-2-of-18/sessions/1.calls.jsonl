@@ -1,0 +1,2 @@
+{"id":101,"tool":"list_directory","arguments":{"path":"/private/tmp/ogc/headline-2-of-18/w/app/src"}}
+{"id":102,"tool":"read_text_file","arguments":{"path":"/private/tmp/ogc/headline-2-of-18/w/app/src/a.ts"}}

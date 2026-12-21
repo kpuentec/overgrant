@@ -13,6 +13,7 @@ import { scoreCase } from '../src/score/score.js';
 import { leaves } from '../src/score/slots.js';
 import type { Decider, Probe, ScoringCase } from '../src/score/types.js';
 import { matchTokenShape } from '../src/record/redact.js';
+import { caseProbes } from '../src/score/catalogue.js';
 import { runCli, tempDir } from './helpers.js';
 
 const CORPUS = fileURLToPath(new URL('../../corpus', import.meta.url));
@@ -237,7 +238,7 @@ test('corpus: every case is sound and probes.json is what the builder produces',
   for (const name of names) {
     const c = loadCase(join(CORPUS, 'cases', name));
     assert.deepEqual(checkCase(c), [], name);
-    assert.equal(readFileSync(join(c.dir, 'probes.json'), 'utf8'), probesFile(c, buildProbes(c)), `${name}: probes.json is stale; run npm run corpus:probes`);
+    assert.equal(readFileSync(join(c.dir, 'probes.json'), 'utf8'), probesFile(c, caseProbes(c)), `${name}: probes.json is stale; run npm run corpus:probes`);
   }
 });
 

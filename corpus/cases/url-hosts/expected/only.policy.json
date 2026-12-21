@@ -1,0 +1,36 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "https on docs.example.com, max_length up to 5000.",
+  "default": "deny",
+  "tools": {
+    "fetch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "x-overgrant-url": {
+              "schemes": [
+                "https"
+              ],
+              "hosts": [
+                "docs.example.com"
+              ]
+            },
+            "pattern": "^https://docs\\.example\\.com(?:[/?#]|$)"
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

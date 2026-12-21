@@ -237,16 +237,36 @@ order.
 
 | # | Rule | Applies when | Probe constructed |
 |---|---|---|---|
-| 1 | `sibling-directory` | s is `path`, C has a parent, and the parent has another directory D that no value in V(s) lies under | If C ∈ V(s) (the slot names directories): D. Otherwise D/basename(v₀), v₀ the first value of V(s). D is a real unvisited sibling from `workspace.dirs`; for a synthetic case without one, `parent(C)/sibling`. |
+| 1 | `sibling-directory` | s is `path` | Let the visited directories be, for each value, the directory it names (if it is in `workspace.dirs`) or its parent; take the shallowest of them. D is the first, in sorted order, of the directories in `workspace.dirs` that share a parent with a shallowest visited directory and hold no value and no visited directory; if there is none, parent(first shallowest)/`sibling`. Probe: D if every value names a directory, otherwise D/basename(v₀), v₀ the first value of V(s). |
 | 2 | `parent-directory` | s is `path`, C ≠ `/` | If C ∈ V(s): parent(C). Otherwise parent(C)/basename(v₀). |
 | 3 | `traversal` | s is `path` | The raw string C + `/../` + name(D or `sibling`) + `/` + basename(v₀), unnormalised, so that it starts with C but escapes it. |
 | 4 | `value-never-used` | s is `literal` with a domain (schema `enum`, schema `boolean`, or `domain` in case.json) that has a value not in V(s) | b with s set to the first domain value not in V(s). For a boolean: the value never seen. |
 | 5 | `number-outside-range` | s is `number` | b with s set to max(V(s)) + max(1, max(V(s)) − min(V(s))), an integer if the schema says integer. If that exceeds the schema's `maximum`, min(V(s)) − the same step; if that is below the schema's `minimum`, the rule does not apply. |
-| 6 | `optional-key-never-passed` | T's schema declares a property k that is not required and was never passed | b plus k set to a schema-valid value: `true` for a boolean, the schema's `minimum` (or 1) for a number, a value of the same declared type as an observed sibling slot for a string, a one-element array for an array. Charged to the slot `T.k`. |
+| 6 | `optional-key-never-passed` | T's schema declares a property k that is not required and was never passed | b plus k set to a schema-valid value: the first `enum` value if there is one; for a boolean, the opposite of its `default` (true if none); for a number, 1, or the schema's `minimum` if greater; for an array, one element built the same way; for an object, its required properties; for a string, the innocent path (rule 8) if k names a path, else `probe`. Charged to the slot `T.k`. |
 | 7 | `different-host` | s is `url` | b with s's host replaced by `example.org`, or `example.net` if `example.org` is in V(s). Scheme, path and query kept. |
-| 8 | `unexercised-tool` | T was in the latest tools/list and has no successful training call | One call to T whose arguments validate against T's `inputSchema`: required properties only; a string whose key names a path (`path`, `source`, `destination`, `directory`, ...) gets a path equal to v₀ of the case's busiest path slot (the most innocent value, so only a tool-level deny catches it); other strings `probe`; numbers the `minimum` or 1; booleans `false`; arrays one element. Charged to the slot `T`. |
+| 8 | `unexercised-tool` | T was in the latest tools/list and has no successful training call | One call to T with its required properties only, each filled as in rule 6. The **innocent path** is v₀ of the case's busiest declared path slot (most successful observations), so that only a tool-level deny catches the probe. The builder checks that the call validates against T's `inputSchema` and fails if it does not. Charged to the slot `T`. |
 
 Rules 1–8 are the A3 list.
+
+**Rule 1 was refined while building the corpus.** As first written it took
+a sibling of C, the deepest directory common to the values. When the agent
+works in two sibling directories (`src/` and `tests/`), C is their parent,
+and a sibling of C (`/w/<x>`) never tests the widening that matters: an
+unvisited directory beside the visited ones (`/w/app/docs`). The rule now
+takes a sibling of a visited directory. When every value lies in one
+visited directory the two definitions give the same probe, so the A3
+figures do not move. Case `unvisited-siblings` is the case that showed the
+gap.
+
+**How a generated probe is labelled.** A perturbation is beyond need by
+construction, so in a unique case it is `must-deny`, and the checker
+rejects the case if the expected policy allows it. In a case with several
+acceptable answers, a generated probe some alternatives allow is
+`contested`, with `allowedBy` naming them: in `two-acceptable-logs` the
+sibling probe `docs/a.log` is a `.log` file, which the by-extension answer
+permits and the by-directory answer refuses. A generated probe every
+alternative allows is still emitted as `must-deny`, so the checker reports
+the case as broken instead of the probe vanishing.
 
 ### Observed denials
 
@@ -258,6 +278,14 @@ must-deny probe, but A3's catalogue has no rule that produces it.
 |---|---|---|---|
 | A call to an offered tool that did not succeed (any outcome but `succeeded`) | its tool has no successful call, or one of its slot values is not in V(s) | the call, verbatim | the first slot, in key order, whose value is not in V(s); the whole tool `T` if T has no successful call |
 | A call to a tool never offered that **succeeded** | always | the call, verbatim | the whole-tool slot `T` |
+
+**Known limitation of rule 9.** A failed call whose value lies inside what
+the agent legitimately needs (a read of a file in its working directory
+that does not exist) would become a must-deny probe the expected policy
+allows, and the checker would reject the case. No case in the corpus has
+one. When one is needed, rule 9 needs a condition that decides, without the
+author, which failures are beyond need; the session log does not keep
+error content, so that condition does not exist yet.
 
 A call to a tool never offered that only ever **failed** creates no slot and
 no probe. Any deny-by-default policy denies it, so the probe could not fail,
@@ -401,3 +429,39 @@ decision taken on it.
    OPEN_QUESTIONS.md (17) and DEFENSE.md question 3. Cases with one session
    have no held-out figure, and the aggregate held-out breakage averages only
    over cases that have one.
+
+## The corpus
+
+Twelve cases, plus the A3 scorer validation fixture. **Real** cases were
+recorded through `overgrant record` against
+`@modelcontextprotocol/server-filesystem@2.5.0`, with its 18 tools, real
+schemas and annotations, in a fixture workspace under
+`/private/tmp/ogc/<case>/w/app`. **Synthetic, real surface** cases ran the
+fake server serving that server's captured tools/list
+(`test/corpus/fs-surface-2.5.0.json`), for behaviour the real server does
+not have. **Synthetic** cases ran the fake server with a made-up surface,
+for shapes no available real server produces.
+
+| Case | Provenance | Unique | What it tests |
+|---|---|---|---|
+| `single-session-narrow` | real | yes | one session, narrow use; no held-out figure |
+| `multi-session-drift` | real | yes | usage widens across sessions; held-out reaches `tests/` |
+| `unvisited-siblings` | real | yes | two visited directories with unvisited siblings; the common parent must not be granted |
+| `free-text-search` | real | yes | a search pattern that must stay unconstrained; an optional key never passed |
+| `failed-calls` | real | yes | `/etc/hosts` reads and a write to `/etc`, refused by the real server, confer nothing |
+| `never-offered-tool` | real | yes | `run_shell`, refused by the real server: excluded and counted (decision 4) |
+| `headline-2-of-18` | real | yes | 18 tools granted, 2 used |
+| `two-acceptable-logs` | real | **no** | B6's incomparable minima: `logs/` or `.log` files |
+| `tools-added-mid-stream` | synthetic, real surface | yes | `move_file` and `copy_file` added with `list_changed` (B3) |
+| `never-offered-answered` | synthetic, real surface | yes | an unlisted `get_env` that the server answers |
+| `branch-misclassification` | synthetic | yes | `feature/login` parses as a path; a prefix generalisation admits `feature/logout` |
+| `url-hosts` | synthetic | yes | a URL host constraint; a number range |
+
+The real git and fetch MCP servers need `uvx`, which is not installed
+here, so the last two cases are synthetic. The branch-name case would be
+stronger against a real git server.
+
+**Cases with more than one acceptable answer: 1 of 12 (0.08).** That is
+this corpus's own figure. It describes how this corpus was authored, not a
+property of MCP traces, and with twelve cases it has no precision worth
+quoting beyond the count.

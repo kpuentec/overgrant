@@ -1,0 +1,25 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the two training files.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/logs/a.log",
+              "${root}/w/app/logs/b.log"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

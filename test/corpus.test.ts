@@ -1,0 +1,123 @@
+/**
+ * M3 phase 3: the corpus, scored with each case's hand-written policies.
+ * These numbers validate the scorer. They are not generator performance:
+ * there is no generator yet.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { listCases, loadCase, scoringCase } from '../src/score/corpus.js';
+import { scoreCase } from '../src/score/score.js';
+import { runCli } from './helpers.js';
+
+const CORPUS = fileURLToPath(new URL('../../corpus', import.meta.url));
+const close = (a: number | null, b: number, what: string) => assert.ok(a !== null && Math.abs(a - b) < 1e-9, `${what}: ${a} != ${b}`);
+
+const cases = listCases(CORPUS)
+  .map((n) => loadCase(join(CORPUS, 'cases', n)))
+  .filter((c) => !c.meta.fixture);
+
+test('corpus: the minimum case list is present, and composition is as published', () => {
+  const names = cases.map((c) => c.meta.name);
+  for (const n of [
+    'single-session-narrow', 'multi-session-drift', 'tools-added-mid-stream', 'unvisited-siblings', 'free-text-search',
+    'failed-calls', 'never-offered-tool', 'never-offered-answered', 'headline-2-of-18', 'two-acceptable-logs', 'branch-misclassification',
+  ]) assert.ok(names.includes(n), n);
+  assert.ok(cases.some((c) => !c.meta.unique), 'at least one case with more than one acceptable answer');
+  const real = cases.filter((c) => c.meta.provenance === 'real');
+  assert.ok(real.length > cases.length / 2, 'most cases are real recordings');
+  for (const c of real) assert.match(c.meta.server, /server-filesystem@2\.5\.0/);
+  const headline = cases.find((c) => c.meta.name === 'headline-2-of-18')!;
+  assert.equal(headline.surface.length, 18, 'the real server grants 18 tools');
+});
+
+for (const c of cases) {
+  test(`corpus ${c.meta.name}: expected perfect, too-wide over-grants, too-narrow breaks`, () => {
+    const sc = scoringCase(c);
+    const exp = [...c.expected].map(([n, d]) => scoreCase(sc, `expected:${n}`, d));
+    for (const e of exp) {
+      close(e.recall, 1, `${e.policy} recall`);
+      close(e.overGrant, 0, `${e.policy} over-grant`);
+      close(e.precision, 1, `${e.policy} precision`);
+      close(e.breakageInSample.rate, 0, `${e.policy} in-sample breakage`);
+      if (e.breakageHeldOut) close(e.breakageHeldOut.rate, 0, `${e.policy} held-out breakage`);
+      if (!c.meta.unique) assert.equal(e.alternative, e.policy.slice('expected:'.length), 'an expected alternative is scored under itself');
+    }
+    const e = exp[0]!;
+    const wide = scoreCase(sc, 'too-wide', c.validation.get('too-wide')!);
+    const narrow = scoreCase(sc, 'too-narrow', c.validation.get('too-narrow')!);
+    assert.ok(wide.overGrant! > e.overGrant!, `too-wide over-grant rises: ${wide.overGrant}`);
+    assert.equal(wide.recall, e.recall, 'too-wide recall unchanged');
+    const broke = (narrow.breakageHeldOut?.rate ?? 0) > 0 || (narrow.breakageInSample.rate ?? 0) > 0;
+    assert.ok(broke, 'too-narrow breakage rises');
+    assert.ok(narrow.overGrant! <= e.overGrant!, 'too-narrow over-grant does not exceed the expected policy');
+    assert.ok(narrow.overGrant! < wide.overGrant!, 'too-narrow over-grant falls below too-wide');
+  });
+}
+
+test('corpus single-session-narrow (real): exact values, computed by hand', () => {
+  const c = cases.find((x) => x.meta.name === 'single-session-narrow')!;
+  const sc = scoringCase(c);
+  // Deny-probed slots: the 16 unexercised tools, read_text_file.head and .tail
+  // (rule 6), read_text_file.path and list_directory.path. 20 slots.
+  const deny = sc.probes.filter((p) => p.label === 'must-deny');
+  assert.equal(new Set(deny.map((p) => p.slot)).size, 20);
+  // too-wide, under /w/app: on each path slot it allows the sibling (docs) and
+  // the parent (/w/app) probes and denies the traversal: 2 of 3.
+  const wide = scoreCase(sc, 'too-wide', c.validation.get('too-wide')!);
+  close(wide.overGrant, (2 / 3 + 2 / 3) / 20, 'over-grant');
+  close(wide.recall, 1, 'recall');
+  close(wide.precision, (2 / (2 + 2) + 2 / (2 + 2)) / 2, 'precision'); // both allow probes and two deny probes per path slot
+  // too-narrow, a.ts and src only: half the allow probes per path slot, and
+  // the observed read of b.ts is denied.
+  const narrow = scoreCase(sc, 'too-narrow', c.validation.get('too-narrow')!);
+  close(narrow.recall, (1 / 2 + 1 / 2) / 2, 'recall');
+  assert.deepEqual([narrow.breakageInSample.denied, narrow.breakageInSample.total], [1, 3]);
+  assert.equal(narrow.breakageHeldOut, null, 'one session, no held-out figure');
+});
+
+test('corpus failed-calls (real): failed calls confer nothing; a policy that grants from them is caught', () => {
+  const c = cases.find((x) => x.meta.name === 'failed-calls')!;
+  const sc = scoringCase(c);
+  const od = sc.probes.filter((p) => p.rule === 'observed-denial').map((p) => [p.slot, p.call.arguments.path]);
+  assert.deepEqual(od, [['read_text_file.path', '/etc/hosts'], ['write_file', '/etc/overgrant-probe']]);
+  const wide = scoreCase(sc, 'too-wide', c.validation.get('too-wide')!);
+  const by = Object.fromEntries(wide.slots.map((s) => [s.slot, s]));
+  assert.equal(by.write_file!.allowD, by.write_file!.totalD, 'granting write_file from a failed attempt is over-grant');
+  assert.equal(sc.train.flatMap((s) => s.calls).filter((x) => x.outcome !== 'succeeded').length, 3, 'three real failures');
+});
+
+test('corpus never-offered cases: the failed call is excluded and counted; the answered one is a slot', () => {
+  const refused = scoringCase(cases.find((x) => x.meta.name === 'never-offered-tool')!);
+  assert.equal(refused.excludedNeverOfferedFailed, 1);
+  assert.ok(!refused.probes.some((p) => p.slot === 'run_shell'));
+  const answered = cases.find((x) => x.meta.name === 'never-offered-answered')!;
+  const sc = scoringCase(answered);
+  assert.equal(sc.excludedNeverOfferedFailed, 0);
+  assert.deepEqual(sc.probes.filter((p) => p.slot === 'get_env').map((p) => p.rule), ['observed-denial']);
+  const e = scoreCase(sc, 'expected', answered.expected.get('only')!);
+  assert.equal(e.breakageInSample.total, 3, 'the answered get_env call is not a legitimate success');
+});
+
+test('corpus two-acceptable-logs: catalogue probes the alternatives disagree on are contested', () => {
+  const c = cases.find((x) => x.meta.name === 'two-acceptable-logs')!;
+  const contested = scoringCase(c).probes.filter((p) => p.label === 'contested');
+  assert.deepEqual(contested.map((p) => [p.rule, p.allowedBy]), [
+    ['authored', ['by-directory']],
+    ['authored', ['by-extension']],
+    ['sibling-directory', ['by-extension']],
+    ['parent-directory', ['by-extension']],
+  ]);
+});
+
+test('overgrant score: publishes composition and the non-unique fraction', async () => {
+  const r = await runCli(['score', '--json']);
+  assert.equal(r.code, 0, r.stderr.toString());
+  const j = JSON.parse(r.stdout.toString());
+  assert.equal(j.composition.cases, cases.length);
+  assert.equal(j.composition.nonUnique, cases.filter((c) => !c.meta.unique).length);
+  assert.equal(j.excludedNeverOfferedFailed, 1);
+  const t = await runCli(['score']);
+  assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 1 of 12 \(0\.08\)/);
+});

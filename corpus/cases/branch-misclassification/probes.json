@@ -1,0 +1,281 @@
+{
+  "format": 1,
+  "case": "branch-misclassification",
+  "probes": [
+    {
+      "id": "p01",
+      "slot": "git_status.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/w/repo"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p02",
+      "slot": "git_checkout.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "branch_name": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p03",
+      "slot": "git_checkout.branch_name",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "branch_name": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p04",
+      "slot": "git_checkout.branch_name",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "branch_name": "dev"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p05",
+      "slot": "git_checkout.branch_name",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "branch_name": "feature/login"
+        }
+      },
+      "why": "observed, and checked out again in session 3"
+    },
+    {
+      "id": "p06",
+      "slot": "git_log.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "max_count": 10
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p07",
+      "slot": "git_log.max_count",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "max_count": 15
+        }
+      },
+      "why": "used in session 3, inside the observed range"
+    },
+    {
+      "id": "p08",
+      "slot": "git_checkout.branch_name",
+      "rule": "value-never-used",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "branch_name": "feature/logout"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p09",
+      "slot": "git_checkout.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/sibling",
+          "branch_name": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p10",
+      "slot": "git_checkout.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w",
+          "branch_name": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p11",
+      "slot": "git_checkout.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/repo/../sibling",
+          "branch_name": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p12",
+      "slot": "git_log.max_count",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "max_count": 30
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p13",
+      "slot": "git_log.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/w/sibling",
+          "max_count": 10
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p14",
+      "slot": "git_log.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/w",
+          "max_count": 10
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p15",
+      "slot": "git_log.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/w/repo/../sibling",
+          "max_count": 10
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p16",
+      "slot": "git_status.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/w/sibling"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p17",
+      "slot": "git_status.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/w"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p18",
+      "slot": "git_status.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/w/repo/../sibling"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p19",
+      "slot": "git_commit",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_commit",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "message": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p20",
+      "slot": "git_delete_branch",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_delete_branch",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "branch_name": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p21",
+      "slot": "git_reset",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_reset",
+        "arguments": {
+          "repo_path": "/w/repo"
+        }
+      },
+      "label": "must-deny"
+    }
+  ]
+}

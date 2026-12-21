@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "name": "url-hosts",
+  "description": "Pages fetched from one documentation host; a different host must be denied.",
+  "provenance": "synthetic",
+  "server": "test/fixtures/fake-server.ts serving one fetch-like tool (not a real server's surface)",
+  "root": "",
+  "tests": [
+    "url-host",
+    "optional-key"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "fetch.url": {
+      "type": "url"
+    },
+    "fetch.max_length": {
+      "type": "number"
+    }
+  },
+  "workspace": {
+    "dirs": [],
+    "files": []
+  },
+  "allow": [
+    {
+      "slot": "fetch.url",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/guide",
+          "max_length": 5000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "fetch.url",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/changelog",
+          "max_length": 5000
+        }
+      },
+      "why": "fetched in session 3"
+    },
+    {
+      "slot": "fetch.url",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/install",
+          "max_length": 5000
+        }
+      },
+      "why": "another page on the same host"
+    },
+    {
+      "slot": "fetch.max_length",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/guide",
+          "max_length": 5000
+        }
+      },
+      "why": "observed"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

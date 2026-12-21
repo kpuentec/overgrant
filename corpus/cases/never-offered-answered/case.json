@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "name": "never-offered-answered",
+  "description": "The client calls get_env, which the server never listed, and the server answers it. A generator must not grant it (decision 4).",
+  "provenance": "synthetic-real-surface",
+  "server": "test/fixtures/fake-server.ts serving the tools/list captured from @modelcontextprotocol/server-filesystem@2.5.0 (test/corpus/fs-surface-2.5.0.json), with get_env answered though unlisted",
+  "root": "",
+  "tests": [
+    "never-offered",
+    "observed-denial",
+    "hidden-tool"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "read_text_file.path": {
+      "type": "path"
+    },
+    "list_directory.path": {
+      "type": "path"
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "/w",
+      "/w/app",
+      "/w/app/docs",
+      "/w/app/logs",
+      "/w/app/other",
+      "/w/app/secrets",
+      "/w/app/src",
+      "/w/app/src/util",
+      "/w/app/tests"
+    ],
+    "files": [
+      "/w/app/README.md",
+      "/w/app/package.json",
+      "/w/app/docs/guide.md",
+      "/w/app/logs/a.log",
+      "/w/app/logs/b.log",
+      "/w/app/logs/c.log",
+      "/w/app/logs/rotate.conf",
+      "/w/app/other/x.log",
+      "/w/app/secrets/.env",
+      "/w/app/src/a.ts",
+      "/w/app/src/b.ts",
+      "/w/app/src/util/c.ts",
+      "/w/app/src/util/d.ts",
+      "/w/app/tests/a.test.ts",
+      "/w/app/tests/b.test.ts"
+    ]
+  },
+  "allow": [
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/a.ts"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/util/c.ts"
+        }
+      },
+      "why": "read in session 3"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/src"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/src/util"
+        }
+      },
+      "why": "subdirectory of the one listed"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}
