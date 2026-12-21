@@ -1,6 +1,6 @@
 {
   "format": "overgrant-policy/0",
-  "description": "https on docs.example.com, max_length up to 5000.",
+  "description": "https on docs.python.org, max_length up to 5000.",
   "default": "deny",
   "tools": {
     "fetch": {
@@ -15,10 +15,10 @@
                 "https"
               ],
               "hosts": [
-                "docs.example.com"
+                "docs.python.org"
               ]
             },
-            "pattern": "^https://docs\\.example\\.com(?:[/?#]|$)"
+            "pattern": "^https://docs\\.python\\.org(?:[/?#]|$)"
           },
           "max_length": {
             "type": "integer",

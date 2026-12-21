@@ -1,1 +1,1 @@
-{"id":101,"tool":"fetch","arguments":{"url":"https://docs.example.com/changelog","max_length":5000}}
+{"id":101,"tool":"fetch","arguments":{"url":"https://docs.python.org/3/library/argparse.html","max_length":5000}}

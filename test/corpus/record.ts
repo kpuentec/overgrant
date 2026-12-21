@@ -15,6 +15,9 @@ import { DRIVERS, type Driver } from './drivers.js';
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const FIXTURES = fileURLToPath(new URL('../fixtures/', import.meta.url));
 const FS_PKG = '@modelcontextprotocol/server-filesystem@2.5.0';
+/** PyPI servers, run with uvx. The package is pinned; its own dependencies are resolved by uv at install time. */
+export const GIT_PKG = 'mcp-server-git==2026.12.18';
+export const FETCH_PKG = 'mcp-server-fetch==2026.12.18';
 
 /**
  * The corpus recording key. Fixed, so that re-recording a case gives the same
@@ -32,6 +35,10 @@ async function recordSession(d: Driver, home: string, calls: Driver['sessions'][
     // Relative path, run from the fixtures directory, so no local path lands in the log.
     cmd = ['node', 'fake-server.js'];
     cwd = FIXTURES;
+  } else if (d.server.kind === 'git') {
+    cmd = ['uvx', GIT_PKG, '--repository', d.server.repository];
+  } else if (d.server.kind === 'fetch') {
+    cmd = ['uvx', FETCH_PKG];
   } else {
     cmd = ['npx', '-y', FS_PKG, ...d.server.allowed];
   }
@@ -66,12 +73,14 @@ async function recordCase(d: Driver): Promise<void> {
   const out = join(dir, 'sessions');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
+  if (d.root) rmSync(d.root, { recursive: true, force: true });
   if (d.workspace) {
     for (const [p, content] of Object.entries(d.workspace)) {
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, content);
     }
   }
+  d.setup?.();
   const home = tempDir('overgrant-corpus-');
   mkdirSync(join(home, 'sessions'), { mode: 0o700 });
   writeFileSync(join(home, 'sessions', 'hash.key'), CORPUS_KEY + '\n', { mode: 0o600 });

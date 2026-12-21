@@ -1,0 +1,236 @@
+{
+  "format": 1,
+  "name": "git-feature-branch",
+  "description": "Feature branches created from main and switched between; diffs against main. Branch names are refs that look like relative paths.",
+  "provenance": "real",
+  "server": "mcp-server-git==2026.12.18 (PyPI) via uvx, --repository ${root}/w/repo, recorded through overgrant record",
+  "root": "/private/tmp/ogc/git-feature-branch",
+  "tests": [
+    "literal-set",
+    "refs",
+    "classifier-error"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "git_status.repo_path": {
+      "type": "path"
+    },
+    "git_create_branch.repo_path": {
+      "type": "path"
+    },
+    "git_checkout.repo_path": {
+      "type": "path"
+    },
+    "git_log.repo_path": {
+      "type": "path"
+    },
+    "git_diff.repo_path": {
+      "type": "path"
+    },
+    "git_create_branch.branch_name": {
+      "type": "literal",
+      "domain": [
+        "feature/search",
+        "feature/export",
+        "main",
+        "release/2.0"
+      ]
+    },
+    "git_create_branch.base_branch": {
+      "type": "literal",
+      "domain": [
+        "main",
+        "dev",
+        "release/1.0"
+      ]
+    },
+    "git_checkout.branch_name": {
+      "type": "literal",
+      "domain": [
+        "main",
+        "dev",
+        "feature/login",
+        "feature/logout",
+        "feature/search",
+        "feature/export",
+        "release/1.0"
+      ]
+    },
+    "git_log.max_count": {
+      "type": "number"
+    },
+    "git_diff.target": {
+      "type": "literal",
+      "domain": [
+        "main",
+        "dev",
+        "release/1.0"
+      ]
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "${root}/w",
+      "${root}/w/repo"
+    ],
+    "files": []
+  },
+  "allow": [
+    {
+      "slot": "git_status.repo_path",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "${root}/w/repo"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_create_branch.repo_path",
+      "call": {
+        "tool": "git_create_branch",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "feature/search",
+          "base_branch": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_checkout.repo_path",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "feature/search"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_log.repo_path",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "max_count": 5
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_diff.repo_path",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "target": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_create_branch.branch_name",
+      "call": {
+        "tool": "git_create_branch",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "feature/search",
+          "base_branch": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_create_branch.branch_name",
+      "call": {
+        "tool": "git_create_branch",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "feature/import",
+          "base_branch": "main"
+        }
+      },
+      "why": "created in session 3"
+    },
+    {
+      "slot": "git_create_branch.base_branch",
+      "call": {
+        "tool": "git_create_branch",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "feature/search",
+          "base_branch": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_checkout.branch_name",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_checkout.branch_name",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "feature/search"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_checkout.branch_name",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_name": "feature/import"
+        }
+      },
+      "why": "checked out in session 3"
+    },
+    {
+      "slot": "git_log.max_count",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "max_count": 5
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_diff.target",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "target": "main"
+        }
+      },
+      "why": "observed"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

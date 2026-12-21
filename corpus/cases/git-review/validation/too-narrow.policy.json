@@ -1,0 +1,150 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the training values.",
+  "default": "deny",
+  "tools": {
+    "git_status": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_log": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "max_count": {
+            "enum": [
+              5,
+              10
+            ]
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_show": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "revision": {
+            "enum": [
+              "HEAD",
+              "HEAD~1"
+            ]
+          }
+        },
+        "required": [
+          "repo_path",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_diff": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "target": {
+            "const": "main"
+          }
+        },
+        "required": [
+          "repo_path",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_branch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "branch_type": {
+            "const": "local"
+          }
+        },
+        "required": [
+          "repo_path",
+          "branch_type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_diff_summary": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "scope": {
+            "enum": [
+              "unstaged",
+              "staged"
+            ]
+          }
+        },
+        "required": [
+          "repo_path",
+          "scope"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_diff_unstaged": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "context_lines": {
+            "const": 3
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

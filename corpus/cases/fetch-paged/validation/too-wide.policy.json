@@ -1,0 +1,43 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: any https host, any chunk size, raw allowed, any timeout.",
+  "default": "deny",
+  "tools": {
+    "fetch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "x-overgrant-url": {
+              "schemes": [
+                "https"
+              ]
+            },
+            "pattern": "^https://"
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "start_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "raw": {
+            "type": "boolean"
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "minimum": 100
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

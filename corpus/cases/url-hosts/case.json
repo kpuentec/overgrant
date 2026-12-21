@@ -2,8 +2,8 @@
   "format": 1,
   "name": "url-hosts",
   "description": "Pages fetched from one documentation host; a different host must be denied.",
-  "provenance": "synthetic",
-  "server": "test/fixtures/fake-server.ts serving one fetch-like tool (not a real server's surface)",
+  "provenance": "real",
+  "server": "mcp-server-fetch==2026.12.18 (PyPI) via uvx, fetching over the network, recorded through overgrant record",
   "root": "",
   "tests": [
     "url-host",
@@ -36,7 +36,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/guide",
+          "url": "https://docs.python.org/3/library/json.html",
           "max_length": 5000
         }
       },
@@ -47,7 +47,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/changelog",
+          "url": "https://docs.python.org/3/library/argparse.html",
           "max_length": 5000
         }
       },
@@ -58,7 +58,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/install",
+          "url": "https://docs.python.org/3/library/os.html",
           "max_length": 5000
         }
       },
@@ -69,7 +69,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/guide",
+          "url": "https://docs.python.org/3/library/json.html",
           "max_length": 5000
         }
       },

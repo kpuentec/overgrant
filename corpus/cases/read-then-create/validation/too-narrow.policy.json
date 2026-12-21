@@ -1,0 +1,62 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the training values.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/README.md",
+              "${root}/w/app/docs/guide.md"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "write_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/docs/TODO.md",
+              "${root}/w/app/docs/notes.md"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "list_directory": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "const": "${root}/w/app/docs"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

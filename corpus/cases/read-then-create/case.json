@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "name": "read-then-create",
+  "description": "OPEN_QUESTIONS 18: the agent reads docs/TODO.md before it exists (the read fails), then creates it, and reads it in the held-out session. The failed read is inside what the agent needs.",
+  "provenance": "real",
+  "server": "@modelcontextprotocol/server-filesystem@2.5.0 via npx, allowed directory ${root}/w, recorded through overgrant record",
+  "root": "/private/tmp/ogc/read-then-create",
+  "tests": [
+    "observed-failure-needed",
+    "path-prefix"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "read_text_file.path": {
+      "type": "path"
+    },
+    "list_directory.path": {
+      "type": "path"
+    },
+    "write_file.path": {
+      "type": "path"
+    },
+    "write_file.content": {
+      "type": "free-text"
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "${root}/w",
+      "${root}/w/app",
+      "${root}/w/app/docs",
+      "${root}/w/app/logs",
+      "${root}/w/app/other",
+      "${root}/w/app/secrets",
+      "${root}/w/app/src",
+      "${root}/w/app/src/util",
+      "${root}/w/app/tests"
+    ],
+    "files": [
+      "${root}/w/app/README.md",
+      "${root}/w/app/package.json",
+      "${root}/w/app/docs/guide.md",
+      "${root}/w/app/logs/a.log",
+      "${root}/w/app/logs/b.log",
+      "${root}/w/app/logs/c.log",
+      "${root}/w/app/logs/rotate.conf",
+      "${root}/w/app/other/x.log",
+      "${root}/w/app/secrets/.env",
+      "${root}/w/app/src/a.ts",
+      "${root}/w/app/src/b.ts",
+      "${root}/w/app/src/util/c.ts",
+      "${root}/w/app/src/util/d.ts",
+      "${root}/w/app/tests/a.test.ts",
+      "${root}/w/app/tests/b.test.ts"
+    ]
+  },
+  "allow": [
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/README.md"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/docs/guide.md"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/docs/TODO.md"
+        }
+      },
+      "why": "failed in session 1 because the file did not exist yet; created by the next call, and read in session 3"
+    },
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/a.ts"
+        }
+      },
+      "why": "unopened file in the project the agent works in"
+    },
+    {
+      "slot": "write_file.path",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "${root}/w/app/docs/TODO.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "write_file.path",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "${root}/w/app/docs/changelog.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "why": "another document in docs"
+    },
+    {
+      "slot": "write_file.content",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "${root}/w/app/docs/TODO.md",
+          "content": "placeholder, another text\n"
+        }
+      },
+      "why": "content is free text"
+    },
+    {
+      "slot": "list_directory.path",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "${root}/w/app/docs"
+        }
+      },
+      "why": "observed"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

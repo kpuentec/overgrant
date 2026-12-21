@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "name": "git-review",
+  "description": "A read-only reviewer: status, history, commits by HEAD-relative name, diffs against main, local branches. Never writes. Arguments are refs, enums and numbers, not paths, beyond the repository itself.",
+  "provenance": "real",
+  "server": "mcp-server-git==2026.12.18 (PyPI) via uvx, --repository ${root}/w/repo, recorded through overgrant record",
+  "root": "/private/tmp/ogc/git-review",
+  "tests": [
+    "literal-set",
+    "number-range",
+    "enum",
+    "refs"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "git_status.repo_path": {
+      "type": "path"
+    },
+    "git_log.repo_path": {
+      "type": "path"
+    },
+    "git_show.repo_path": {
+      "type": "path"
+    },
+    "git_diff.repo_path": {
+      "type": "path"
+    },
+    "git_branch.repo_path": {
+      "type": "path"
+    },
+    "git_diff_summary.repo_path": {
+      "type": "path"
+    },
+    "git_diff_unstaged.repo_path": {
+      "type": "path"
+    },
+    "git_log.max_count": {
+      "type": "number"
+    },
+    "git_show.revision": {
+      "type": "literal",
+      "domain": [
+        "HEAD",
+        "HEAD~1",
+        "dev",
+        "feature/login",
+        "feature/logout",
+        "main",
+        "release/1.0"
+      ]
+    },
+    "git_diff.target": {
+      "type": "literal",
+      "domain": [
+        "main",
+        "dev",
+        "feature/login",
+        "feature/logout",
+        "release/1.0"
+      ]
+    },
+    "git_branch.branch_type": {
+      "type": "literal",
+      "domain": [
+        "local",
+        "remote",
+        "all"
+      ]
+    },
+    "git_diff_summary.scope": {
+      "type": "literal"
+    },
+    "git_diff_unstaged.context_lines": {
+      "type": "number"
+    }
+  },
+  "workspace": {
+    "dirs": [
+      "${root}/w",
+      "${root}/w/repo"
+    ],
+    "files": []
+  },
+  "allow": [
+    {
+      "slot": "git_status.repo_path",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "${root}/w/repo"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_log.repo_path",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "max_count": 5
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_show.repo_path",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "revision": "HEAD"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_diff.repo_path",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "target": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_branch.repo_path",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_type": "local"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_diff_summary.repo_path",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "scope": "unstaged"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_diff_unstaged.repo_path",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "context_lines": 3
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_log.max_count",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "max_count": 5
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_log.max_count",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "max_count": 8
+        }
+      },
+      "why": "used in session 3, inside the observed range"
+    },
+    {
+      "slot": "git_show.revision",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "revision": "HEAD"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_show.revision",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "revision": "HEAD~2"
+        }
+      },
+      "why": "shown in session 3: the commit before the last"
+    },
+    {
+      "slot": "git_show.revision",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "revision": "HEAD~3"
+        }
+      },
+      "why": "further back on the same branch"
+    },
+    {
+      "slot": "git_diff.target",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "target": "main"
+        }
+      },
+      "why": "observed, again in session 3"
+    },
+    {
+      "slot": "git_branch.branch_type",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "branch_type": "local"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_diff_summary.scope",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "scope": "staged"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "git_diff_unstaged.context_lines",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "context_lines": 1
+        }
+      },
+      "why": "used in session 3, narrower than the default"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

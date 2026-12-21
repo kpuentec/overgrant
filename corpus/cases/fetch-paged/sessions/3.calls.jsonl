@@ -1,0 +1,2 @@
+{"id":101,"tool":"fetch","arguments":{"url":"https://peps.python.org/pep-0484/","max_length":5000,"start_index":0,"raw":false,"timeout_ms":10000}}
+{"id":102,"tool":"fetch","arguments":{"url":"https://peps.python.org/pep-0484/","max_length":5000,"start_index":5000,"raw":false,"timeout_ms":10000}}

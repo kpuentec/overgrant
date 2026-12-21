@@ -1,0 +1,159 @@
+{
+  "format": 1,
+  "name": "fetch-paged",
+  "description": "Long PEPs read in chunks: page size, offset, markdown rather than raw, a timeout. Four of five arguments are numbers or booleans.",
+  "provenance": "real",
+  "server": "mcp-server-fetch==2026.12.18 (PyPI) via uvx, fetching over the network, recorded through overgrant record",
+  "root": "",
+  "tests": [
+    "url-host",
+    "number-range",
+    "literal-set"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "fetch.url": {
+      "type": "url"
+    },
+    "fetch.max_length": {
+      "type": "number"
+    },
+    "fetch.start_index": {
+      "type": "identifier"
+    },
+    "fetch.raw": {
+      "type": "literal"
+    },
+    "fetch.timeout_ms": {
+      "type": "number"
+    }
+  },
+  "workspace": {
+    "dirs": [],
+    "files": []
+  },
+  "allow": [
+    {
+      "slot": "fetch.url",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "fetch.url",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0484/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "fetched in session 3"
+    },
+    {
+      "slot": "fetch.max_length",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "fetch.max_length",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 3000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "a smaller chunk"
+    },
+    {
+      "slot": "fetch.start_index",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 5000,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "fetch.start_index",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 10000,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "the next chunk"
+    },
+    {
+      "slot": "fetch.raw",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "fetch.timeout_ms",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 15000
+        }
+      },
+      "why": "between the two timeouts used"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

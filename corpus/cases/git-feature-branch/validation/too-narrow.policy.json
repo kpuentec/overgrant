@@ -1,0 +1,114 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the training branch names.",
+  "default": "deny",
+  "tools": {
+    "git_status": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_create_branch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "branch_name": {
+            "enum": [
+              "feature/search",
+              "feature/export"
+            ]
+          },
+          "base_branch": {
+            "const": "main"
+          }
+        },
+        "required": [
+          "repo_path",
+          "branch_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_checkout": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "branch_name": {
+            "enum": [
+              "feature/search",
+              "main",
+              "feature/export"
+            ]
+          }
+        },
+        "required": [
+          "repo_path",
+          "branch_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_log": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "max_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_diff": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "target": {
+            "const": "main"
+          }
+        },
+        "required": [
+          "repo_path",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

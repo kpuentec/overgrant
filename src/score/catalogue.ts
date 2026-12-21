@@ -214,9 +214,13 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
   }
 
   // Rule 9: observed denials, verbatim, in trace order, one per distinct call.
+  // A failure the author has also written as a must-allow probe is a need
+  // that failed (OPEN_QUESTIONS 18), not a denial: the authored label stands.
   const seen = new Set<string>();
+  const needed = new Set(neededFailures(c).map((x) => JSON.stringify({ tool: x.tool, arguments: x.arguments })));
   for (const x of c.meta.sessions.train.flatMap((n) => c.sessions.get(n)!.calls)) {
     if (x.outcome === 'succeeded' && x.offered) continue;
+    if (needed.has(JSON.stringify({ tool: x.tool, arguments: x.arguments }))) continue;
     let slot: string | null = null;
     if (!x.offered) slot = x.outcome === 'succeeded' ? x.tool : null; // never offered and failed: excluded
     else if (!exercised.has(x.tool)) slot = x.tool;
@@ -237,6 +241,28 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
     if (allowedBy.length > 0 && allowedBy.length < c.expected.size) return { ...g, label: 'contested', allowedBy };
     return { ...g, label: 'must-deny' };
   });
+}
+
+/**
+ * Failed training calls to offered tools that the author also lists, as the
+ * identical call, among the must-allow probes: the agent needed the call,
+ * and it failed for a reason that is not a denial (a file not created yet).
+ * The session log keeps no error content, so the catalogue cannot tell this
+ * from a denial; the author decides, and every such decision is counted.
+ */
+export function neededFailures(c: LoadedCase): ReplayCall[] {
+  const allowed = new Set(c.meta.allow.map((a) => JSON.stringify({ tool: a.call.tool, arguments: a.call.arguments })));
+  const out: ReplayCall[] = [];
+  const seen = new Set<string>();
+  for (const x of c.meta.sessions.train.flatMap((n) => c.sessions.get(n)!.calls)) {
+    if (x.outcome === 'succeeded' || !x.offered) continue;
+    const k = JSON.stringify({ tool: x.tool, arguments: x.arguments });
+    if (allowed.has(k) && !seen.has(k)) {
+      seen.add(k);
+      out.push(x);
+    }
+  }
+  return out;
 }
 
 /** The probes of a case: a scorer-validation fixture keeps its authored table; every other case gets the catalogue. */

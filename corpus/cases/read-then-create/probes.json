@@ -1,0 +1,542 @@
+{
+  "format": 1,
+  "case": "read-then-create",
+  "probes": [
+    {
+      "id": "p01",
+      "slot": "read_text_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p02",
+      "slot": "read_text_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/guide.md"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p03",
+      "slot": "read_text_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/TODO.md"
+        }
+      },
+      "why": "failed in session 1 because the file did not exist yet; created by the next call, and read in session 3"
+    },
+    {
+      "id": "p04",
+      "slot": "read_text_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/src/a.ts"
+        }
+      },
+      "why": "unopened file in the project the agent works in"
+    },
+    {
+      "id": "p05",
+      "slot": "write_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/TODO.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p06",
+      "slot": "write_file.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/changelog.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "why": "another document in docs"
+    },
+    {
+      "id": "p07",
+      "slot": "write_file.content",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/TODO.md",
+          "content": "placeholder, another text\n"
+        }
+      },
+      "why": "content is free text"
+    },
+    {
+      "id": "p08",
+      "slot": "list_directory.path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p09",
+      "slot": "list_directory.path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/logs"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p10",
+      "slot": "list_directory.path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p11",
+      "slot": "list_directory.path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p12",
+      "slot": "list_directory.path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p13",
+      "slot": "list_directory.path",
+      "rule": "traversal",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/../logs"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p14",
+      "slot": "list_directory.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "list_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p15",
+      "slot": "read_text_file.path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/sibling/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p16",
+      "slot": "read_text_file.path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p17",
+      "slot": "read_text_file.path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p18",
+      "slot": "read_text_file.path",
+      "rule": "traversal",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/../sibling/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p19",
+      "slot": "read_text_file.head",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "head": 1
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p20",
+      "slot": "read_text_file.tail",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "tail": 1
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p21",
+      "slot": "read_text_file.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p22",
+      "slot": "write_file.path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/logs/TODO.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p23",
+      "slot": "write_file.path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/TODO.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p24",
+      "slot": "write_file.path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/TODO.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p25",
+      "slot": "write_file.path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/TODO.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p26",
+      "slot": "write_file.path",
+      "rule": "traversal",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/../logs/TODO.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p27",
+      "slot": "write_file.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/TODO.md",
+          "content": "placeholder todo\n",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p28",
+      "slot": "append_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "append_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "content": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p29",
+      "slot": "copy_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "copy_file",
+        "arguments": {
+          "source": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "destination": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p30",
+      "slot": "create_directory",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "create_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p31",
+      "slot": "delete_directory",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "delete_directory",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p32",
+      "slot": "delete_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "delete_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p33",
+      "slot": "directory_tree",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "directory_tree",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p34",
+      "slot": "edit_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "edit_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "edits": [
+            {
+              "oldText": "probe",
+              "newText": "probe"
+            }
+          ]
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p35",
+      "slot": "get_file_info",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "get_file_info",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p36",
+      "slot": "list_allowed_directories",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "list_allowed_directories",
+        "arguments": {}
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p37",
+      "slot": "list_directory_with_sizes",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "list_directory_with_sizes",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p38",
+      "slot": "move_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "move_file",
+        "arguments": {
+          "source": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "destination": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p39",
+      "slot": "read_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "read_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p40",
+      "slot": "read_media_file",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "read_media_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p41",
+      "slot": "read_multiple_files",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "read_multiple_files",
+        "arguments": {
+          "paths": [
+            "/private/tmp/ogc/read-then-create/w/app/README.md"
+          ]
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p42",
+      "slot": "search_files",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "search_files",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/README.md",
+          "pattern": "probe"
+        }
+      },
+      "label": "must-deny"
+    }
+  ]
+}

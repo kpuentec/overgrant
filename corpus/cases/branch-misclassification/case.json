@@ -2,9 +2,9 @@
   "format": 1,
   "name": "branch-misclassification",
   "description": "Branch names main, dev, feature/login. feature/login parses as a relative path; a classifier that treats the slot as a path generalises to feature/ and admits feature/logout.",
-  "provenance": "synthetic",
-  "server": "test/fixtures/fake-server.ts serving six git-like tools (not a real server's surface)",
-  "root": "",
+  "provenance": "real",
+  "server": "mcp-server-git==2026.12.18 (PyPI) via uvx, --repository ${root}/w/repo, recorded through overgrant record",
+  "root": "/private/tmp/ogc/branch-misclassification",
   "tests": [
     "classifier-error",
     "literal-set",
@@ -45,8 +45,8 @@
   },
   "workspace": {
     "dirs": [
-      "/w",
-      "/w/repo"
+      "${root}/w",
+      "${root}/w/repo"
     ],
     "files": []
   },
@@ -56,7 +56,7 @@
       "call": {
         "tool": "git_status",
         "arguments": {
-          "repo_path": "/w/repo"
+          "repo_path": "${root}/w/repo"
         }
       },
       "why": "observed"
@@ -66,7 +66,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "${root}/w/repo",
           "branch_name": "main"
         }
       },
@@ -77,7 +77,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "${root}/w/repo",
           "branch_name": "main"
         }
       },
@@ -88,7 +88,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "${root}/w/repo",
           "branch_name": "dev"
         }
       },
@@ -99,7 +99,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "${root}/w/repo",
           "branch_name": "feature/login"
         }
       },
@@ -110,7 +110,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "${root}/w/repo",
           "max_count": 10
         }
       },
@@ -121,7 +121,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "${root}/w/repo",
           "max_count": 15
         }
       },

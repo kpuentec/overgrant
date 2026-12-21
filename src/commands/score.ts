@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { checkCase, listCases, loadCase, scoringCase } from '../score/corpus.js';
 import { aggregate, scoreCase, SLOT_KINDS, type CaseScore, type SlotKind } from '../score/score.js';
 import { ADEQUACY_THRESHOLD, probeAdequacy } from '../score/adequacy.js';
+import { neededFailures } from '../score/catalogue.js';
 import { UsageError } from './record.js';
 
 /**
@@ -52,6 +53,8 @@ export interface ScoreRun {
     provenance: Record<string, number>;
     /** Slots with at least one deny probe, by kind, summed over corpus cases: the denominators behind the over-grant figures. */
     denySlots: Record<SlotKind, number>;
+    /** Failed training calls the author labelled must-allow instead of rule 9's must-deny (OPEN_QUESTIONS 18). */
+    neededFailures: number;
   };
   scores: CaseScore[];
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
@@ -73,6 +76,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const forAggregate: CaseScore[] = [];
   let excluded = 0;
   const denySlots: Record<SlotKind, number> = { value: 0, key: 0, 'whole-tool': 0 };
+  let needed = 0;
   const adequacy: ScoreRun['adequacy']['cases'] = [];
   for (const name of names) {
     const c = loadCase(join(a.corpus, 'cases', name));
@@ -82,6 +86,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
     cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), provenance: c.meta.provenance, unique: sc.unique, alternatives: sc.alternatives });
     excluded += sc.fixture ? 0 : sc.excludedNeverOfferedFailed;
     if (!sc.fixture) {
+      needed += neededFailures(c).length;
       const first = [...c.expected.values()][0]!;
       for (const k of SLOT_KINDS) denySlots[k] += scoreCase(sc, 'expected', first).byKind[k].denySlots;
     }
@@ -110,7 +115,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const provenance: Record<string, number> = {};
   for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
   const nonUnique = corpusCases.filter((c) => !c.unique).length;
-  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots };
+  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots, neededFailures: needed };
   const pool = adequacy.filter((x) => !x.fixture);
   const sum = (k: 'caught' | 'applicable' | 'inapplicable' | 'inapplicableNoOp' | 'inapplicableServerSchema') => pool.reduce((m, x) => m + x[k], 0);
   const adequacyAggregate = {
@@ -206,6 +211,7 @@ export function renderScore(r: ScoreRun): string {
   out.push(`cases with more than one acceptable answer: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)})`);
   out.push(`slots with deny probes: value ${k.denySlots.value}, key ${k.denySlots.key}, whole-tool ${k.denySlots['whole-tool']}`);
   out.push(`never-offered tools excluded (calls only failed): ${r.excludedNeverOfferedFailed}`);
+  out.push(`failed calls labelled must-allow by the author, not observed denials: ${k.neededFailures}`);
   return out.join('\n') + '\n';
 }
 

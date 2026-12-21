@@ -10,9 +10,9 @@
         "properties": {
           "url": {
             "enum": [
-              "https://docs.example.com/guide",
-              "https://docs.example.com/api",
-              "https://docs.example.com/faq"
+              "https://docs.python.org/3/library/json.html",
+              "https://docs.python.org/3/library/pathlib.html",
+              "https://docs.python.org/3/library/re.html"
             ]
           },
           "max_length": {

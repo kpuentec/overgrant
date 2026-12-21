@@ -1,0 +1,6 @@
+{"id":101,"tool":"git_status","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo"}}
+{"id":102,"tool":"git_log","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","max_count":5}}
+{"id":103,"tool":"git_show","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","revision":"HEAD"}}
+{"id":104,"tool":"git_diff","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","target":"main"}}
+{"id":105,"tool":"git_branch","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","branch_type":"local"}}
+{"id":106,"tool":"git_diff_summary","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","scope":"unstaged"}}

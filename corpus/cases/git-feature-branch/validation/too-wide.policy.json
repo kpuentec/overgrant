@@ -1,0 +1,106 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: any branch name, any base, any target, unbounded log.",
+  "default": "deny",
+  "tools": {
+    "git_status": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_create_branch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "branch_name": {
+            "type": "string"
+          },
+          "base_branch": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo_path",
+          "branch_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_checkout": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "branch_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo_path",
+          "branch_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_log": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "max_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "repo_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "git_diff": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "repo_path": {
+            "type": "string",
+            "const": "${root}/w/repo"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo_path",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

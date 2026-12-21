@@ -1,0 +1,4 @@
+{"id":101,"tool":"git_checkout","arguments":{"repo_path":"/private/tmp/ogc/git-feature-branch/w/repo","branch_name":"main"}}
+{"id":102,"tool":"git_create_branch","arguments":{"repo_path":"/private/tmp/ogc/git-feature-branch/w/repo","branch_name":"feature/import","base_branch":"main"}}
+{"id":103,"tool":"git_checkout","arguments":{"repo_path":"/private/tmp/ogc/git-feature-branch/w/repo","branch_name":"feature/import"}}
+{"id":104,"tool":"git_diff","arguments":{"repo_path":"/private/tmp/ogc/git-feature-branch/w/repo","target":"main"}}

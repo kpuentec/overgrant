@@ -27,7 +27,9 @@ test('corpus: the minimum case list is present, and composition is as published'
   assert.ok(cases.some((c) => !c.meta.unique), 'at least one case with more than one acceptable answer');
   const real = cases.filter((c) => c.meta.provenance === 'real');
   assert.ok(real.length > cases.length / 2, 'most cases are real recordings');
-  for (const c of real) assert.match(c.meta.server, /server-filesystem@2\.5\.0/);
+  for (const c of real) assert.match(c.meta.server, /server-filesystem@2\.5\.0|mcp-server-git==2026\.12\.18|mcp-server-fetch==2026\.12\.18/);
+  assert.ok(real.some((c) => /mcp-server-git/.test(c.meta.server)) && real.some((c) => /mcp-server-fetch/.test(c.meta.server)), 'servers whose arguments are not paths');
+  assert.equal(cases.find((c) => c.meta.name === 'git-review')!.surface.length, 15, 'the real git server grants 15 tools');
   const headline = cases.find((c) => c.meta.name === 'headline-2-of-18')!;
   assert.equal(headline.surface.length, 18, 'the real server grants 18 tools');
 });
@@ -132,5 +134,28 @@ test('overgrant score: publishes composition and the non-unique fraction', async
   assert.equal(j.composition.nonUnique, cases.filter((c) => !c.meta.unique).length);
   assert.equal(j.excludedNeverOfferedFailed, 1);
   const t = await runCli(['score']);
-  assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 1 of 12 \(0\.08\)/);
+  assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 1 of 16 \(0\.06\)/);
+  assert.ok(j.composition.denySlots.value > 40, `value slots with deny probes: ${j.composition.denySlots.value}`);
+  assert.equal(j.composition.neededFailures, 1, 'read-then-create: the one failed call labelled must-allow');
+});
+
+test('corpus read-then-create: a failed read the agent needed is must-allow by the author, and must-deny without it', async () => {
+  const { buildProbes, checkCase } = await import('../src/score/corpus.js');
+  const { catalogue, neededFailures } = await import('../src/score/catalogue.js');
+  const c = cases.find((x) => x.meta.name === 'read-then-create')!;
+  const failed = neededFailures(c);
+  assert.equal(failed.length, 1);
+  assert.match(String(failed[0]!.arguments.path), /\/docs\/TODO\.md$/);
+  assert.equal(failed[0]!.outcome, 'tool_error');
+  // As committed: rule 9 skips the failure, the authored must-allow stands, the case is sound.
+  assert.ok(!c.probes!.some((p) => p.rule === 'observed-denial'));
+  assert.deepEqual(checkCase(c), []);
+  // Without the authored probe, rule 9 makes the failure must-deny and the
+  // expected policy, which allows reads in the project, breaks the case.
+  const bare = { ...c, meta: { ...c.meta, allow: c.meta.allow.filter((a) => !/TODO\.md$/.test(String(a.call.arguments.path)) || a.call.tool !== 'read_text_file') } };
+  bare.probes = buildProbes(bare, catalogue);
+  const denial = bare.probes.find((p) => p.rule === 'observed-denial')!;
+  assert.equal(denial.slot, 'read_text_file.path');
+  assert.equal(denial.label, 'must-deny');
+  assert.ok(checkCase(bare).some((m) => m.includes(`${denial.id}: must-deny, but allowed by only`)));
 });

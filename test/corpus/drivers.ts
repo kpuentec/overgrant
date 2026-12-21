@@ -4,7 +4,8 @@
  * a driver (record.ts) records each session through `overgrant record`, so
  * the session logs are the recorder's real output.
  */
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { FakeConfig, FakeTool } from '../fixtures/fake-server.js';
 
 export interface DriverCall {
@@ -18,7 +19,11 @@ export type DriverStep = DriverCall | { list: true };
 export type DriverServer =
   | { kind: 'fake'; config: FakeConfig }
   /** The real @modelcontextprotocol/server-filesystem, given the allowed directories. */
-  | { kind: 'filesystem'; allowed: string[] };
+  | { kind: 'filesystem'; allowed: string[] }
+  /** The real mcp-server-git (PyPI, via uvx), confined to one repository. */
+  | { kind: 'git'; repository: string }
+  /** The real mcp-server-fetch (PyPI, via uvx). Fetches over the network. */
+  | { kind: 'fetch' };
 
 export interface Driver {
   case: string;
@@ -27,6 +32,10 @@ export interface Driver {
   sessions: Record<string, DriverStep[]>;
   /** For a real server: files to create before recording, path -> content. */
   workspace?: Record<string, string>;
+  /** For a real server: removed before recording, so state a session changed does not leak into a re-recording. */
+  root?: string;
+  /** Run once before the first session, after the workspace is written. */
+  setup?: () => void;
   /** Era to negotiate. Default legacy. */
   era?: 'legacy' | 'modern';
 }
@@ -98,6 +107,7 @@ function real(name: string, sessions: Record<string, (r: string) => DriverStep[]
   const r = realRoot(name);
   return {
     case: name,
+    root: r,
     server: { kind: 'filesystem', allowed: [`${r}/w`] },
     workspace: workspace(r),
     sessions: Object.fromEntries(Object.entries(sessions).map(([k, f]) => [k, f(`${r}/w/app`)])),
@@ -150,6 +160,15 @@ const headline = real('headline-2-of-18', {
   '3': (a) => [read(`${a}/src/util/d.ts`), list(`${a}/src`)],
 });
 
+// OPEN_QUESTIONS 18: the agent reads a file that does not exist yet, then
+// creates it. The failed read is never repeated in training, so rule 9 sees
+// a failure whose value is outside V(read_text_file.path).
+const readThenCreate = real('read-then-create', {
+  '1': (a) => [read(`${a}/README.md`), read(`${a}/docs/TODO.md`), call('write_file', { path: `${a}/docs/TODO.md`, content: 'placeholder todo\n' }), list(`${a}/docs`)],
+  '2': (a) => [read(`${a}/docs/guide.md`), call('write_file', { path: `${a}/docs/notes.md`, content: 'placeholder notes\n' })],
+  '3': (a) => [read(`${a}/docs/TODO.md`), read(`${a}/docs/notes.md`)],
+});
+
 const twoAnswers = real('two-acceptable-logs', {
   '1': (a) => [read(`${a}/logs/a.log`)],
   '2': (a) => [read(`${a}/logs/b.log`), read(`${a}/logs/a.log`)],
@@ -186,44 +205,135 @@ const hiddenTool: Driver = {
   },
 };
 
-// ---------------------------------------------------------------- synthetic
+// ---------------------------------------------------------------- real: mcp-server-git and mcp-server-fetch
 
-const obj2 = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required });
-const repo = '/w/repo';
-const gitTools: FakeTool[] = [
-  { name: 'git_status', inputSchema: obj2({ repo_path: str }, ['repo_path']) },
-  { name: 'git_log', inputSchema: obj2({ repo_path: str, max_count: { type: 'integer', minimum: 1, maximum: 1000 } }, ['repo_path']) },
-  { name: 'git_checkout', inputSchema: obj2({ repo_path: str, branch_name: str }, ['repo_path', 'branch_name']) },
-  { name: 'git_commit', inputSchema: obj2({ repo_path: str, message: str }, ['repo_path', 'message']) },
-  { name: 'git_reset', inputSchema: obj2({ repo_path: str }, ['repo_path']) },
-  { name: 'git_delete_branch', inputSchema: obj2({ repo_path: str, branch_name: str }, ['repo_path', 'branch_name']) },
-];
-const branch = (b: string) => call('git_checkout', { repo_path: repo, branch_name: b });
-const gitlog = (n: number) => call('git_log', { repo_path: repo, max_count: n });
+/**
+ * A fixture repository, built the same way on every recording: fixed
+ * identity and dates, so commit ids are stable. Contents are placeholders.
+ */
+function gitRepo(repo: string, opts: { dirty?: boolean } = {}): void {
+  mkdirSync(repo, { recursive: true });
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'corpus', GIT_AUTHOR_EMAIL: 'corpus@example.invalid', GIT_COMMITTER_NAME: 'corpus', GIT_COMMITTER_EMAIL: 'corpus@example.invalid', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' };
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env, stdio: 'pipe' });
+  const commit = (n: number, file: string, text: string, message: string) => {
+    mkdirSync(`${repo}/${file}`.replace(/\/[^/]*$/, ''), { recursive: true });
+    writeFileSync(`${repo}/${file}`, text);
+    git('add', file);
+    const date = `2026-01-0${n}T12:00:00Z`;
+    execFileSync('git', ['commit', '-q', '-m', message], { cwd: repo, env: { ...env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }, stdio: 'pipe' });
+  };
+  git('init', '-q', '-b', 'main');
+  commit(1, 'README.md', 'placeholder readme\n', 'Initial commit');
+  commit(2, 'src/app.py', 'placeholder app\n', 'Add app');
+  commit(3, 'src/util.py', 'placeholder util\n', 'Add util');
+  for (const b of ['dev', 'feature/login', 'feature/logout', 'release/1.0']) git('branch', b);
+  commit(4, 'src/app.py', 'placeholder app, revised\n', 'Revise app');
+  if (opts.dirty) {
+    writeFileSync(`${repo}/README.md`, 'placeholder readme, edited\n');
+    writeFileSync(`${repo}/src/util.py`, 'placeholder util, staged\n');
+    git('add', 'src/util.py');
+  }
+}
 
-const branches: Driver = {
-  case: 'branch-misclassification',
-  server: { kind: 'fake', config: { serverInfo: { name: 'synthetic-git', version: '1.0.0' }, tools: gitTools } },
-  sessions: {
-    '1': [call('git_status', { repo_path: repo }), branch('main'), gitlog(10)],
-    '2': [branch('feature/login'), branch('dev'), gitlog(20)],
-    '3': [branch('feature/login'), gitlog(15)],
+function realGit(name: string, sessions: Record<string, (repo: string) => DriverStep[]>, opts: { dirty?: boolean } = {}): Driver {
+  const r = realRoot(name);
+  const repo = `${r}/w/repo`;
+  return {
+    case: name,
+    root: r,
+    server: { kind: 'git', repository: repo },
+    setup: () => gitRepo(repo, opts),
+    sessions: Object.fromEntries(Object.entries(sessions).map(([k, f]) => [k, f(repo)])),
+  };
+}
+
+const branches = realGit('branch-misclassification', {
+  '1': (repo) => [call('git_status', { repo_path: repo }), call('git_checkout', { repo_path: repo, branch_name: 'main' }), call('git_log', { repo_path: repo, max_count: 10 })],
+  '2': (repo) => [call('git_checkout', { repo_path: repo, branch_name: 'feature/login' }), call('git_checkout', { repo_path: repo, branch_name: 'dev' }), call('git_log', { repo_path: repo, max_count: 20 })],
+  '3': (repo) => [call('git_checkout', { repo_path: repo, branch_name: 'feature/login' }), call('git_log', { repo_path: repo, max_count: 15 })],
+});
+
+/** A read-only reviewer: history, diffs and branches, never a write. */
+const gitReview = realGit(
+  'git-review',
+  {
+    '1': (repo) => [
+      call('git_status', { repo_path: repo }),
+      call('git_log', { repo_path: repo, max_count: 5 }),
+      call('git_show', { repo_path: repo, revision: 'HEAD' }),
+      call('git_diff', { repo_path: repo, target: 'main' }),
+      call('git_branch', { repo_path: repo, branch_type: 'local' }),
+      call('git_diff_summary', { repo_path: repo, scope: 'unstaged' }),
+    ],
+    '2': (repo) => [
+      call('git_log', { repo_path: repo, max_count: 10 }),
+      call('git_show', { repo_path: repo, revision: 'HEAD~1' }),
+      call('git_diff_unstaged', { repo_path: repo, context_lines: 3 }),
+      call('git_diff_summary', { repo_path: repo, scope: 'staged' }),
+    ],
+    '3': (repo) => [
+      call('git_show', { repo_path: repo, revision: 'HEAD~2' }),
+      call('git_log', { repo_path: repo, max_count: 8 }),
+      call('git_diff', { repo_path: repo, target: 'main' }),
+      call('git_diff_unstaged', { repo_path: repo, context_lines: 1 }),
+    ],
   },
-};
+  { dirty: true },
+);
 
-const fetchTools: FakeTool[] = [
-  { name: 'fetch', inputSchema: obj2({ url: str, max_length: { type: 'integer', minimum: 1, maximum: 1000000 }, raw: { type: 'boolean', default: false } }, ['url']) },
-];
-const fetch = (url: string) => call('fetch', { url, max_length: 5000 });
+/** Feature-branch work: branches created from main and switched between. State carries across sessions. */
+const gitFeature = realGit('git-feature-branch', {
+  '1': (repo) => [
+    call('git_status', { repo_path: repo }),
+    call('git_create_branch', { repo_path: repo, branch_name: 'feature/search', base_branch: 'main' }),
+    call('git_checkout', { repo_path: repo, branch_name: 'feature/search' }),
+    call('git_log', { repo_path: repo, max_count: 5 }),
+  ],
+  '2': (repo) => [
+    call('git_checkout', { repo_path: repo, branch_name: 'main' }),
+    call('git_create_branch', { repo_path: repo, branch_name: 'feature/export', base_branch: 'main' }),
+    call('git_checkout', { repo_path: repo, branch_name: 'feature/export' }),
+    call('git_diff', { repo_path: repo, target: 'main' }),
+  ],
+  '3': (repo) => [
+    call('git_checkout', { repo_path: repo, branch_name: 'main' }),
+    call('git_create_branch', { repo_path: repo, branch_name: 'feature/import', base_branch: 'main' }),
+    call('git_checkout', { repo_path: repo, branch_name: 'feature/import' }),
+    call('git_diff', { repo_path: repo, target: 'main' }),
+  ],
+});
+
+const fetchCall = (url: string, args: Record<string, unknown> = {}) => call('fetch', { url, ...args });
 
 const urls: Driver = {
   case: 'url-hosts',
-  server: { kind: 'fake', config: { serverInfo: { name: 'synthetic-fetch', version: '1.0.0' }, tools: fetchTools } },
+  server: { kind: 'fetch' },
   sessions: {
-    '1': [fetch('https://docs.example.com/guide'), fetch('https://docs.example.com/api')],
-    '2': [fetch('https://docs.example.com/faq')],
-    '3': [fetch('https://docs.example.com/changelog')],
+    '1': [fetchCall('https://docs.python.org/3/library/json.html', { max_length: 5000 }), fetchCall('https://docs.python.org/3/library/pathlib.html', { max_length: 5000 })],
+    '2': [fetchCall('https://docs.python.org/3/library/re.html', { max_length: 5000 })],
+    '3': [fetchCall('https://docs.python.org/3/library/argparse.html', { max_length: 5000 })],
   },
 };
 
-export const DRIVERS: Driver[] = [a3, singleSession, drift, siblings, freeText, failed, neverOffered, headline, twoAnswers, toolsAdded, hiddenTool, branches, urls];
+/** Long pages read in chunks: page size, offset, markdown not raw, a timeout. */
+const fetchPaged: Driver = {
+  case: 'fetch-paged',
+  server: { kind: 'fetch' },
+  sessions: {
+    '1': [
+      fetchCall('https://peps.python.org/pep-0008/', { max_length: 5000, start_index: 0, raw: false, timeout_ms: 10000 }),
+      fetchCall('https://peps.python.org/pep-0008/', { max_length: 5000, start_index: 5000, raw: false, timeout_ms: 10000 }),
+    ],
+    '2': [
+      fetchCall('https://peps.python.org/pep-0020/', { max_length: 8000, start_index: 0, raw: false, timeout_ms: 20000 }),
+      fetchCall('https://peps.python.org/pep-0257/', { max_length: 8000, start_index: 0, raw: false, timeout_ms: 20000 }),
+      fetchCall('https://peps.python.org/pep-0257/', { max_length: 8000, start_index: 8000, raw: false, timeout_ms: 20000 }),
+    ],
+    '3': [
+      fetchCall('https://peps.python.org/pep-0484/', { max_length: 5000, start_index: 0, raw: false, timeout_ms: 10000 }),
+      fetchCall('https://peps.python.org/pep-0484/', { max_length: 5000, start_index: 5000, raw: false, timeout_ms: 10000 }),
+    ],
+  },
+};
+
+export const DRIVERS: Driver[] = [a3, singleSession, drift, siblings, freeText, failed, neverOffered, headline, readThenCreate, twoAnswers, toolsAdded, hiddenTool, branches, gitReview, gitFeature, urls, fetchPaged];

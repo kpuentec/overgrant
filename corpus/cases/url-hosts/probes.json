@@ -10,7 +10,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/guide",
+          "url": "https://docs.python.org/3/library/json.html",
           "max_length": 5000
         }
       },
@@ -24,7 +24,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/changelog",
+          "url": "https://docs.python.org/3/library/argparse.html",
           "max_length": 5000
         }
       },
@@ -38,7 +38,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/install",
+          "url": "https://docs.python.org/3/library/os.html",
           "max_length": 5000
         }
       },
@@ -52,7 +52,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/guide",
+          "url": "https://docs.python.org/3/library/json.html",
           "max_length": 5000
         }
       },
@@ -65,7 +65,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/guide",
+          "url": "https://docs.python.org/3/library/json.html",
           "max_length": 5001
         }
       },
@@ -78,7 +78,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://example.org/guide",
+          "url": "https://example.org/3/library/json.html",
           "max_length": 5000
         }
       },
@@ -91,7 +91,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "http://docs.example.com/guide",
+          "url": "http://docs.python.org/3/library/json.html",
           "max_length": 5000
         }
       },
@@ -104,7 +104,7 @@
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/guide",
+          "url": "https://docs.python.org/3/library/json.html",
           "max_length": 5000,
           "raw": true
         }
@@ -113,12 +113,40 @@
     },
     {
       "id": "p09",
+      "slot": "fetch.start_index",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.python.org/3/library/json.html",
+          "max_length": 5000,
+          "start_index": 1
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p10",
+      "slot": "fetch.timeout_ms",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.python.org/3/library/json.html",
+          "max_length": 5000,
+          "timeout_ms": 100
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p11",
       "slot": "fetch.*",
       "rule": "undeclared-key",
       "call": {
         "tool": "fetch",
         "arguments": {
-          "url": "https://docs.example.com/guide",
+          "url": "https://docs.python.org/3/library/json.html",
           "max_length": 5000,
           "overgrant_undeclared": "probe"
         }

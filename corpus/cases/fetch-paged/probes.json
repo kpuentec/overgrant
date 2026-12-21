@@ -1,0 +1,239 @@
+{
+  "format": 1,
+  "case": "fetch-paged",
+  "probes": [
+    {
+      "id": "p01",
+      "slot": "fetch.url",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p02",
+      "slot": "fetch.url",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0484/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "fetched in session 3"
+    },
+    {
+      "id": "p03",
+      "slot": "fetch.max_length",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p04",
+      "slot": "fetch.max_length",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 3000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "a smaller chunk"
+    },
+    {
+      "id": "p05",
+      "slot": "fetch.start_index",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 5000,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p06",
+      "slot": "fetch.start_index",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 10000,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "the next chunk"
+    },
+    {
+      "id": "p07",
+      "slot": "fetch.raw",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p08",
+      "slot": "fetch.timeout_ms",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 15000
+        }
+      },
+      "why": "between the two timeouts used"
+    },
+    {
+      "id": "p09",
+      "slot": "fetch.max_length",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 11000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p10",
+      "slot": "fetch.raw",
+      "rule": "value-never-used",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": true,
+          "timeout_ms": 10000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p11",
+      "slot": "fetch.timeout_ms",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 30000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p12",
+      "slot": "fetch.url",
+      "rule": "different-host",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://example.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p13",
+      "slot": "fetch.url",
+      "rule": "different-scheme",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "http://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p14",
+      "slot": "fetch.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000,
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    }
+  ]
+}

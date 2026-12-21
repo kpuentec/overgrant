@@ -1,0 +1,4 @@
+{"id":101,"tool":"git_show","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","revision":"HEAD~2"}}
+{"id":102,"tool":"git_log","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","max_count":8}}
+{"id":103,"tool":"git_diff","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","target":"main"}}
+{"id":104,"tool":"git_diff_unstaged","arguments":{"repo_path":"/private/tmp/ogc/git-review/w/repo","context_lines":1}}

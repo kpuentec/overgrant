@@ -1,0 +1,48 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: exactly the training values.",
+  "default": "deny",
+  "tools": {
+    "fetch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "enum": [
+              "https://peps.python.org/pep-0008/",
+              "https://peps.python.org/pep-0020/",
+              "https://peps.python.org/pep-0257/"
+            ]
+          },
+          "max_length": {
+            "enum": [
+              5000,
+              8000
+            ]
+          },
+          "start_index": {
+            "enum": [
+              0,
+              5000,
+              8000
+            ]
+          },
+          "raw": {
+            "const": false
+          },
+          "timeout_ms": {
+            "enum": [
+              10000,
+              20000
+            ]
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

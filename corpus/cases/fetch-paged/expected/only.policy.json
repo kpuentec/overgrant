@@ -1,0 +1,48 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "https on peps.python.org; chunks up to 8000; any offset; markdown only; timeout up to 20 s.",
+  "default": "deny",
+  "tools": {
+    "fetch": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "x-overgrant-url": {
+              "schemes": [
+                "https"
+              ],
+              "hosts": [
+                "peps.python.org"
+              ]
+            },
+            "pattern": "^https://peps\\.python\\.org(?:[/?#]|$)"
+          },
+          "max_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8000
+          },
+          "start_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "raw": {
+            "const": false
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 20000
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

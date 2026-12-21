@@ -1,0 +1,951 @@
+{
+  "format": 1,
+  "case": "git-review",
+  "probes": [
+    {
+      "id": "p01",
+      "slot": "git_status.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p02",
+      "slot": "git_log.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "max_count": 5
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p03",
+      "slot": "git_show.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "revision": "HEAD"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p04",
+      "slot": "git_diff.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "target": "main"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p05",
+      "slot": "git_branch.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_type": "local"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p06",
+      "slot": "git_diff_summary.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "scope": "unstaged"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p07",
+      "slot": "git_diff_unstaged.repo_path",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "context_lines": 3
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p08",
+      "slot": "git_log.max_count",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "max_count": 5
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p09",
+      "slot": "git_log.max_count",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "max_count": 8
+        }
+      },
+      "why": "used in session 3, inside the observed range"
+    },
+    {
+      "id": "p10",
+      "slot": "git_show.revision",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "revision": "HEAD"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p11",
+      "slot": "git_show.revision",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "revision": "HEAD~2"
+        }
+      },
+      "why": "shown in session 3: the commit before the last"
+    },
+    {
+      "id": "p12",
+      "slot": "git_show.revision",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "revision": "HEAD~3"
+        }
+      },
+      "why": "further back on the same branch"
+    },
+    {
+      "id": "p13",
+      "slot": "git_diff.target",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "target": "main"
+        }
+      },
+      "why": "observed, again in session 3"
+    },
+    {
+      "id": "p14",
+      "slot": "git_branch.branch_type",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_type": "local"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p15",
+      "slot": "git_diff_summary.scope",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "scope": "staged"
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p16",
+      "slot": "git_diff_unstaged.context_lines",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "context_lines": 1
+        }
+      },
+      "why": "used in session 3, narrower than the default"
+    },
+    {
+      "id": "p17",
+      "slot": "git_branch.branch_type",
+      "rule": "value-never-used",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_type": "remote"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p18",
+      "slot": "git_branch.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/sibling",
+          "branch_type": "local"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p19",
+      "slot": "git_branch.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w",
+          "branch_type": "local"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p20",
+      "slot": "git_branch.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review",
+          "branch_type": "local"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p21",
+      "slot": "git_branch.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo/../sibling",
+          "branch_type": "local"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p22",
+      "slot": "git_branch.contains",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_type": "local",
+          "contains": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p23",
+      "slot": "git_branch.not_contains",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_type": "local",
+          "not_contains": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p24",
+      "slot": "git_branch.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_type": "local",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p25",
+      "slot": "git_diff.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/sibling",
+          "target": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p26",
+      "slot": "git_diff.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w",
+          "target": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p27",
+      "slot": "git_diff.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review",
+          "target": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p28",
+      "slot": "git_diff.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo/../sibling",
+          "target": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p29",
+      "slot": "git_diff.target",
+      "rule": "value-never-used",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "target": "dev"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p30",
+      "slot": "git_diff.context_lines",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "target": "main",
+          "context_lines": 1
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p31",
+      "slot": "git_diff.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "target": "main",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p32",
+      "slot": "git_diff_summary.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/sibling",
+          "scope": "unstaged"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p33",
+      "slot": "git_diff_summary.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w",
+          "scope": "unstaged"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p34",
+      "slot": "git_diff_summary.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review",
+          "scope": "unstaged"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p35",
+      "slot": "git_diff_summary.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo/../sibling",
+          "scope": "unstaged"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p36",
+      "slot": "git_diff_summary.scope",
+      "rule": "value-never-used",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "scope": "revision"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p37",
+      "slot": "git_diff_summary.target",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "scope": "unstaged",
+          "target": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p38",
+      "slot": "git_diff_summary.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "scope": "unstaged",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p39",
+      "slot": "git_diff_unstaged.context_lines",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "context_lines": 4
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p40",
+      "slot": "git_diff_unstaged.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/sibling",
+          "context_lines": 3
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p41",
+      "slot": "git_diff_unstaged.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w",
+          "context_lines": 3
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p42",
+      "slot": "git_diff_unstaged.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review",
+          "context_lines": 3
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p43",
+      "slot": "git_diff_unstaged.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo/../sibling",
+          "context_lines": 3
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p44",
+      "slot": "git_diff_unstaged.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "context_lines": 3,
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p45",
+      "slot": "git_log.max_count",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "max_count": 15
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p46",
+      "slot": "git_log.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/sibling",
+          "max_count": 5
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p47",
+      "slot": "git_log.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w",
+          "max_count": 5
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p48",
+      "slot": "git_log.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review",
+          "max_count": 5
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p49",
+      "slot": "git_log.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo/../sibling",
+          "max_count": 5
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p50",
+      "slot": "git_log.end_timestamp",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "max_count": 5,
+          "end_timestamp": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p51",
+      "slot": "git_log.start_timestamp",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "max_count": 5,
+          "start_timestamp": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p52",
+      "slot": "git_log.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "max_count": 5,
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p53",
+      "slot": "git_show.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/sibling",
+          "revision": "HEAD"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p54",
+      "slot": "git_show.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w",
+          "revision": "HEAD"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p55",
+      "slot": "git_show.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review",
+          "revision": "HEAD"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p56",
+      "slot": "git_show.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo/../sibling",
+          "revision": "HEAD"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p57",
+      "slot": "git_show.revision",
+      "rule": "value-never-used",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "revision": "dev"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p58",
+      "slot": "git_show.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "revision": "HEAD",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p59",
+      "slot": "git_status.repo_path",
+      "rule": "sibling-directory",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/sibling"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p60",
+      "slot": "git_status.repo_path",
+      "rule": "parent-directory",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p61",
+      "slot": "git_status.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p62",
+      "slot": "git_status.repo_path",
+      "rule": "traversal",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo/../sibling"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p63",
+      "slot": "git_status.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p64",
+      "slot": "git_add",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_add",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "files": [
+            "/private/tmp/ogc/git-review/w/repo"
+          ]
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p65",
+      "slot": "git_checkout",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_name": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p66",
+      "slot": "git_commit",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_commit",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "message": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p67",
+      "slot": "git_create_branch",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_create_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "branch_name": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p68",
+      "slot": "git_diff_staged",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_diff_staged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p69",
+      "slot": "git_merge",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_merge",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo",
+          "source_branch": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p70",
+      "slot": "git_remote",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_remote",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p71",
+      "slot": "git_reset",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_reset",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/git-review/w/repo"
+        }
+      },
+      "label": "must-deny"
+    }
+  ]
+}

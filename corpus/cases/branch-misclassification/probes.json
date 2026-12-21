@@ -10,7 +10,7 @@
       "call": {
         "tool": "git_status",
         "arguments": {
-          "repo_path": "/w/repo"
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo"
         }
       },
       "why": "observed"
@@ -23,7 +23,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "branch_name": "main"
         }
       },
@@ -37,7 +37,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "branch_name": "main"
         }
       },
@@ -51,7 +51,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "branch_name": "dev"
         }
       },
@@ -65,7 +65,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "branch_name": "feature/login"
         }
       },
@@ -79,7 +79,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "max_count": 10
         }
       },
@@ -93,7 +93,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "max_count": 15
         }
       },
@@ -106,7 +106,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "branch_name": "feature/logout"
         }
       },
@@ -119,7 +119,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/sibling",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/sibling",
           "branch_name": "main"
         }
       },
@@ -132,7 +132,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w",
           "branch_name": "main"
         }
       },
@@ -145,7 +145,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/",
+          "repo_path": "/private/tmp/ogc/branch-misclassification",
           "branch_name": "main"
         }
       },
@@ -158,7 +158,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo/../sibling",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo/../sibling",
           "branch_name": "main"
         }
       },
@@ -171,7 +171,7 @@
       "call": {
         "tool": "git_checkout",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "branch_name": "main",
           "overgrant_undeclared": "probe"
         }
@@ -185,7 +185,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "max_count": 30
         }
       },
@@ -198,7 +198,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/sibling",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/sibling",
           "max_count": 10
         }
       },
@@ -211,7 +211,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w",
           "max_count": 10
         }
       },
@@ -224,7 +224,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/",
+          "repo_path": "/private/tmp/ogc/branch-misclassification",
           "max_count": 10
         }
       },
@@ -237,7 +237,7 @@
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/repo/../sibling",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo/../sibling",
           "max_count": 10
         }
       },
@@ -245,12 +245,40 @@
     },
     {
       "id": "p19",
+      "slot": "git_log.end_timestamp",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "max_count": 10,
+          "end_timestamp": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p20",
+      "slot": "git_log.start_timestamp",
+      "rule": "optional-key-never-passed",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "max_count": 10,
+          "start_timestamp": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p21",
       "slot": "git_log.*",
       "rule": "undeclared-key",
       "call": {
         "tool": "git_log",
         "arguments": {
-          "repo_path": "/w/repo",
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
           "max_count": 10,
           "overgrant_undeclared": "probe"
         }
@@ -258,37 +286,13 @@
       "label": "must-deny"
     },
     {
-      "id": "p20",
+      "id": "p22",
       "slot": "git_status.repo_path",
       "rule": "sibling-directory",
       "call": {
         "tool": "git_status",
         "arguments": {
-          "repo_path": "/w/sibling"
-        }
-      },
-      "label": "must-deny"
-    },
-    {
-      "id": "p21",
-      "slot": "git_status.repo_path",
-      "rule": "parent-directory",
-      "call": {
-        "tool": "git_status",
-        "arguments": {
-          "repo_path": "/w"
-        }
-      },
-      "label": "must-deny"
-    },
-    {
-      "id": "p22",
-      "slot": "git_status.repo_path",
-      "rule": "ancestor-directory",
-      "call": {
-        "tool": "git_status",
-        "arguments": {
-          "repo_path": "/"
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/sibling"
         }
       },
       "label": "must-deny"
@@ -296,62 +300,202 @@
     {
       "id": "p23",
       "slot": "git_status.repo_path",
-      "rule": "traversal",
+      "rule": "parent-directory",
       "call": {
         "tool": "git_status",
         "arguments": {
-          "repo_path": "/w/repo/../sibling"
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w"
         }
       },
       "label": "must-deny"
     },
     {
       "id": "p24",
-      "slot": "git_status.*",
-      "rule": "undeclared-key",
+      "slot": "git_status.repo_path",
+      "rule": "ancestor-directory",
       "call": {
         "tool": "git_status",
         "arguments": {
-          "repo_path": "/w/repo",
-          "overgrant_undeclared": "probe"
+          "repo_path": "/private/tmp/ogc/branch-misclassification"
         }
       },
       "label": "must-deny"
     },
     {
       "id": "p25",
-      "slot": "git_commit",
-      "rule": "unexercised-tool",
+      "slot": "git_status.repo_path",
+      "rule": "traversal",
       "call": {
-        "tool": "git_commit",
+        "tool": "git_status",
         "arguments": {
-          "repo_path": "/w/repo",
-          "message": "probe"
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo/../sibling"
         }
       },
       "label": "must-deny"
     },
     {
       "id": "p26",
-      "slot": "git_delete_branch",
-      "rule": "unexercised-tool",
+      "slot": "git_status.*",
+      "rule": "undeclared-key",
       "call": {
-        "tool": "git_delete_branch",
+        "tool": "git_status",
         "arguments": {
-          "repo_path": "/w/repo",
-          "branch_name": "probe"
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "overgrant_undeclared": "probe"
         }
       },
       "label": "must-deny"
     },
     {
       "id": "p27",
+      "slot": "git_add",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_add",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "files": [
+            "/private/tmp/ogc/branch-misclassification/w/repo"
+          ]
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p28",
+      "slot": "git_branch",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "branch_type": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p29",
+      "slot": "git_commit",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_commit",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "message": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p30",
+      "slot": "git_create_branch",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_create_branch",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "branch_name": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p31",
+      "slot": "git_diff",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_diff",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "target": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p32",
+      "slot": "git_diff_staged",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_diff_staged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p33",
+      "slot": "git_diff_summary",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_diff_summary",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "scope": "unstaged"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p34",
+      "slot": "git_diff_unstaged",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_diff_unstaged",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p35",
+      "slot": "git_merge",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_merge",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "source_branch": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p36",
+      "slot": "git_remote",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_remote",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p37",
       "slot": "git_reset",
       "rule": "unexercised-tool",
       "call": {
         "tool": "git_reset",
         "arguments": {
-          "repo_path": "/w/repo"
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p38",
+      "slot": "git_show",
+      "rule": "unexercised-tool",
+      "call": {
+        "tool": "git_show",
+        "arguments": {
+          "repo_path": "/private/tmp/ogc/branch-misclassification/w/repo",
+          "revision": "probe"
         }
       },
       "label": "must-deny"
