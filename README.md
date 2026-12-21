@@ -205,24 +205,43 @@ case. The held-out figures are for hand-written policies standing for
 derived ones, which is an assumption (OPEN_QUESTIONS.md 17).
 
 From `overgrant score`, 12 corpus cases, cases weighted equally, the A3
-validation fixture excluded:
+validation fixture excluded. Over-grant and precision are given for
+argument slots (the headline), for whole-tool slots, and blended over every
+slot:
 
-| Hand-written policy | Recall | Over-grant | Precision | Breakage, in-sample | Breakage, held-out (11 cases) |
-|---|---|---|---|---|---|
-| expected | 1.00 | 0.00 | 1.00 | 0.00 | 0.00 |
-| too-wide | 1.00 | 0.11 | 0.61 | 0.00 | 0.00 |
-| too-narrow | 0.58 | 0.00 | 1.00 | 0.04 | 0.91 |
+| Hand-written policy | Recall | Over-grant, arguments | Over-grant, whole tools | Over-grant, all | Precision, arguments | Precision, whole tools | Precision, all | Breakage, in-sample | Breakage, held-out (11 cases) |
+|---|---|---|---|---|---|---|---|---|---|
+| expected | 1.00 | 0.00 | 0.00 | 0.00 | 1.00 | n/a | 1.00 | 0.00 | 0.00 |
+| too-wide | 1.00 | 0.08 | 0.11 | 0.11 | 0.80 | 0.00 | 0.61 | 0.00 | 0.00 |
+| too-narrow | 0.58 | 0.00 | 0.00 | 0.00 | 1.00 | n/a | 1.00 | 0.04 | 0.91 |
 
-The too-wide over-grant looks small because slots are weighted equally
-(DESIGN.md A3): a real case has about twenty deny-probed slots, sixteen of
-them unexercised tools any of these policies denies, so one wide-open path
-slot moves the case's over-grant by a few hundredths. The per-case table
-names the worst slot. The held-out breakage of the too-narrow policies
-rests on one or two held-out calls per case.
+The too-wide argument over-grant is low for three reasons, each a property
+of these validation policies and of the catalogue, not of a generator:
+
+- Three of the twelve too-wide policies widen only whole tools (a default
+  allow, two extra tools, one extra tool), and a fourth widens a tool plus
+  one exact path; their argument over-grant is 0 or near it. Over the nine
+  that widen an argument, it is 0.10.
+- Of the 63 argument slots with deny probes, 40 are keys: an optional key
+  never passed (rule 6) or an undeclared key (rule 10). Every too-wide
+  policy keeps a closed argument object, so these slots score 0. Over the
+  23 value slots alone, too-wide over-grant is 0.22.
+- A path rule one directory too wide admits the sibling and the parent
+  probe, but still denies the ancestor probes and the traversal, so a wide
+  path slot scores 2 of 5, not 1.
+
+Precision on whole-tool slots is 0.00 whenever it is defined: an
+unexercised tool has no must-allow probe, so any policy that permits it
+permits only what it should not. The blended over-grant is dominated by
+whole-tool slots (168 of 231 deny-probed slots in these cases), which is
+why the argument figure leads. The per-case table names the worst slot.
+The held-out breakage of the too-narrow policies rests on one or two
+held-out calls per case.
 
 The scorer itself reproduces DESIGN.md A3's hand-computed worked example
 exactly: recall 0.83, over-grant 0.20, precision 0.75, in-sample breakage
-0, held-out breakage 0.25.
+0, held-out breakage 0.25. Split by kind, that example's over-grant is 0.50
+on its two argument slots and 0.00 on its three whole-tool slots.
 
 About the corpus:
 
@@ -233,8 +252,10 @@ About the corpus:
 - Cases with more than one acceptable answer: 1 of 12. This is this
   corpus's own figure, a description of how it was authored.
 - Probe adequacy: 234 of 234 applicable widenings of the expected policies
-  are caught by at least one probe (70 inapplicable: constraints the
-  server's own schema already enforces, or slots already unconstrained).
+  are caught by at least one probe. 70 are inapplicable: 69 because the
+  server's own schema already rejects what they would admit, which trusts
+  the server to enforce its schema (THREAT_MODEL.md), and 1 because the
+  slot was already unconstrained.
   The bar is 1.0 per case. The A3 worked example's own probe table, kept
   unchanged as a fixture, scores 0.75: no probe in it tries an undeclared
   argument.

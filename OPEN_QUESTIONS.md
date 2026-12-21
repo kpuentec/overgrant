@@ -128,7 +128,9 @@ M2.
     the servers in FEASIBILITY.md's probe and, later, the benchmark sample,
     with a hand label per tool, before quoting it as anything but a judgement.
 
-16. **Should DESIGN.md B5 be amended for per-segment redaction?** B5 says a
+16. **Should DESIGN.md B5 be amended for per-segment redaction?** RESOLVED
+    2026-12-21: amended, with a dated revision note in B5 and DEFENSE.md
+    question 7. The original entry follows. B5 says a
     value the entropy test matches is "stored as hash and length only". Since
     2026-12-21 the recorder departs from that in two places, on the
     repository owner's instruction: a path keeps every segment that passes
@@ -146,3 +148,15 @@ M2.
     M4 must recompute every held-out figure against policies the generator
     actually derived from the first k sessions, and the M3 figures must not
     be quoted as held-out performance of anything.
+
+18. **Will rule 9 mislabel ordinary failures?** Likely, in real use. Rule 9
+    turns every failed call whose value lies outside what succeeded into a
+    must-deny probe. "The agent tries to read a file that does not exist
+    yet, then creates it" is an ordinary workflow, and it yields a deny
+    probe on a path the correct policy should allow: the case checker would
+    then reject the expected policy, or an author would narrow the expected
+    policy to fit the probe. No corpus case contains one yet. Add one in M4,
+    when derived policies make the conflict concrete, and decide then what
+    rule 9 needs to tell a not-found inside the workspace from a denial. The
+    session log keeps no error content (B5), so that signal may have to
+    come from the sequence (a later successful write to the same path).

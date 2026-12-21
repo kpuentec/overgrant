@@ -10,6 +10,14 @@ in the final section.
 No code exists yet. The JSON fragments below are examples of documents the tool
 will read or write, not implementation.
 
+**Revisions.** This document is changed only by a dated note at the place it
+changes, stating what the text said, what testing showed and why it changed.
+
+- 2026-12-21, B5: the entropy test is applied per path segment and per URL
+  host label, not to the whole value.
+- 2026-12-21, A3: the parent-directory perturbation becomes one probe per
+  ancestor directory.
+
 ## Provenance of figures
 
 Two earlier reports in this project stated a wrong figure with confidence. Every
@@ -525,11 +533,27 @@ it clearly works in.
 
 Must-deny probes are calls beyond demonstrated need. They are built from a fixed
 catalogue of perturbations, one probe per applicable perturbation per slot: a
-sibling directory, the parent directory, a traversal that escapes the prefix, an
+sibling directory, each ancestor directory from the parent up to one level above
+the workspace, a traversal that escapes the prefix, an
 enum value never used, a number outside the observed range, an optional key never
 passed, a different host, and for each unexercised tool one schema-valid call.
 The catalogue is fixed so that the number of deny probes on a slot is set by rule
 and not by how suspicious the author felt.
+
+> **Revision, 2026-12-21.** *Originally said:* "the parent directory", one
+> probe. *Testing showed:* probe adequacy (M3 phase 4) widened each prefix of
+> each expected policy one directory up, and in the `two-acceptable-logs` case
+> the by-extension answer's prefix `/w/app` widened to `/w` was caught by no
+> probe. The parent of the visited directory is `/w/app` itself, so a
+> one-probe rule cannot reach a prefix that already sits above the visited
+> directory. *Changed because:* A3 requires every widening to be caught. The
+> perturbation now yields one probe per ancestor, from parent(C) up to and
+> including the parent of the shallowest workspace directory, and only
+> parent(C) when C is outside the workspace (CORPUS.md section 2, rule 2). The
+> same adequacy run added two rules to the catalogue, an undeclared key
+> (servers whose schemas are open accept keys no probe tried) and a different
+> URL scheme; CORPUS.md records them. The catalogue stays fixed: the number of
+> probes still follows from the slot, not from the author.
 
 A derived policy is scored only by asking it to allow or deny each probe. Nothing
 inspects the policy's internals. Two consequences follow. Comparing two
@@ -625,6 +649,12 @@ describes, in numbers.
 The README leads with recall and over-grant rate as the primary pair, then
 precision and held-out breakage. Per-tool reduction is printed as a description
 and labelled as unable to fail.
+
+Over-grant and precision are also published split by slot kind, argument slots
+and whole-tool slots, beside the blended figure, with the argument figure
+leading (decided 2026-12-21, additive to the definitions above). A real case has
+far more unexercised tools than argument positions, so the blended figure is
+mostly a count of tools denied, and an over-wide path rule barely moves it.
 
 Three caveats are published beside the numbers.
 
@@ -783,7 +813,10 @@ capture levels and argues for the default.
 - **Structured (default).** As above, and the value itself is kept for slots
   classified as path, number, boolean, short enumerable string, or URL, where for
   URLs only scheme and host are kept. Free text, long strings and anything a
-  secret pattern or the entropy test matches are stored as hash and length only.
+  secret pattern matches are stored as hash and length only. The entropy test
+  is applied to each path segment and each URL host label: a failing path
+  segment is replaced by a marker and the rest of the path kept, a failing host
+  label likewise, and any other entropy match is stored as hash and length only.
 - **Raw (opt-in).** Every argument value, still passed through the secret
   patterns.
 
@@ -803,6 +836,28 @@ this session, to be checked against vendor documentation before M1: AWS access
 key ids, GitHub tokens, Slack tokens, Stripe live keys, Google API keys, JSON Web
 Tokens, PEM private-key blocks, bearer and basic authorization values, URL
 userinfo), and an entropy test on long strings. The pattern list is configurable.
+
+> **Revision, 2026-12-21.** *Originally said:* anything "the entropy test
+> matches [is] stored as hash and length only", applied to the whole value.
+> *Testing showed:* on macOS every temporary path contains a random
+> per-user directory (`/var/folders/xx/<random>/T/...`), and that one segment
+> made the whole path fail the test. The paths that were most common in real
+> recordings were stored as hashes, so no path rule could be derived from them,
+> which is the reason the structured level exists. A signed URL, whose
+> entropy match lies in its path or query, lost its host the same way, though
+> only the host was ever kept. *Changed because:* the secret in such a
+> value, if there is one, is the high-entropy segment, not the directories
+> around it. Redacting per segment keeps what derivation needs and still
+> removes the part that tripped the test (`/var/folders/<redacted>/T/x.ts`).
+> The slot still records the hash and length of the whole value and is marked
+> redacted.
+> A URL keeps its scheme and host when the match lies outside the host, and
+> only failing host labels are replaced. Key-name and token-shape matches still
+> redact the whole value. The cost: the kept segments now reach the log, and
+> segment boundaries are a choice an attacker who controls a path can exploit
+> by splitting a secret across short segments. The README's false-negative
+> paragraph already covers paths; it stands. Implemented in commit 8d0db5b;
+> recorded as OPEN_QUESTIONS.md 16 until this note.
 
 The false-negative story has to be stated in the README in terms this plain:
 

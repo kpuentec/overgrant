@@ -299,7 +299,9 @@ that does not exist) would become a must-deny probe the expected policy
 allows, and the checker would reject the case. No case in the corpus has
 one. When one is needed, rule 9 needs a condition that decides, without the
 author, which failures are beyond need; the session log does not keep
-error content, so that condition does not exist yet.
+error content, so that condition does not exist yet. This is likely to bite
+in real use (OPEN_QUESTIONS.md 18): reading a file that does not exist yet
+and then creating it is an ordinary workflow. A case with one is due in M4.
 
 A call to a tool never offered that only ever **failed** creates no slot and
 no probe. Any deny-by-default policy denies it, so the probe could not fail,
@@ -444,6 +446,15 @@ counted as uncaught, in two situations only:
    the server declares, a `minimum` the server enforces. Such a widening
    grants nothing the server would honour, so no probe should have to
    catch it.
+
+The two grounds are reported apart, because the second rests on an
+assumption the first does not: that the server enforces its own
+`inputSchema`. Server annotations are treated as untrusted claims
+everywhere else in this project, and a server that accepts calls outside
+its declared schema breaks this ground (THREAT_MODEL.md, DEFENSE.md
+question 6). Over the 12 corpus cases: 1 widening is inapplicable as a
+no-op (a free-text slot already unconstrained) and 69 on the server's
+schema (44 `type` removals, 23 `required` drops, 2 `minimum` removals).
 
 Anything else must be caught. The bar is **1.0 per case over applicable
 widenings**, and a case below it fails the case checker; `overgrant score`

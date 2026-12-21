@@ -161,6 +161,25 @@ tests). The recorder writes nothing to stderr, which belongs to the server.
 Enforcing half is M7, and it cannot reuse the forward-first design for the
 frames it gates: see DEFENSE.md question 1.*
 
+**A server that accepts calls outside its declared schema.** Not in D3.
+The project treats server annotations (`destructiveHint`, `readOnlyHint`)
+as untrusted claims: they are shown, never acted on. It does trust server
+schemas in one place. Corpus probe adequacy (CORPUS.md section 5) counts a
+widening of an expected policy as inapplicable when the server's own
+`inputSchema` already rejects everything the widening admits: dropping a
+`required` key the server also requires, removing a `type` the server
+declares. No probe tests those widenings. A server whose handler accepts
+what its schema forbids, a number where it declares a string or a call
+missing a required key, would honour calls that no probe in the corpus
+checks a policy denies. 69 of the 70 inapplicable widenings in the corpus
+rest on this. The asymmetry is deliberate: an annotation is a claim about
+behaviour with no mechanism behind it, while a schema is published for
+clients to validate against and is the server's contract. It is still a
+trust assumption, and a policy derived by this tool repeats the server's
+constraints only where the trace shows them.
+*Accepted for the corpus, counted separately in `overgrant score`. Not yet
+tested against any real server's handler.*
+
 **Recorder denial of service by synchronous work.** Not in D3. A recorder bug
 that loops synchronously would block the event loop and therefore
 forwarding, because both run on one thread. Per-chunk work is bounded

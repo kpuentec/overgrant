@@ -219,6 +219,45 @@ Stub.
 
 Stub. Depends on open question 1 (a week of real traces across two clients).
 
+## 6. Why are server schemas trusted when server annotations are not?
+
+They are trusted in one place, and the count is published. Probe adequacy
+(DEFENSE question 3, CORPUS.md section 5) skips a widening of the expected
+policy when the server's `inputSchema` already rejects everything the
+widening would admit. Of the 70 widenings skipped over the 12 corpus cases,
+69 are skipped on that ground and 1 because the slot was already
+unconstrained; `overgrant score` reports the two separately.
+
+Annotations are untrusted because nothing enforces them: `destructiveHint`
+is a sentence a server says about itself, and a false one costs the server
+nothing. A schema differs in kind. It is the contract clients validate
+against, and a server that breaks it breaks well-behaved clients, so the
+incentive runs toward keeping it. That is why the asymmetry is acceptable,
+not a proof that it is safe. A server that accepts calls outside its
+declared schema, a number for a declared string or a call missing a
+required key, makes those 69 widenings real, and no probe would show it.
+THREAT_MODEL.md records this as a threat against the tool. Closing it means
+one probe per skipped widening that the corpus runs against the real server
+to confirm the rejection; that is not done.
+
+## 7. Where does the implementation depart from DESIGN.md, and why?
+
+Two places, both recorded in DESIGN.md as dated revision notes.
+
+- **B5, redaction (2026-12-21).** DESIGN said a value the entropy test
+  matches is stored as hash and length only. On macOS every temporary path
+  contains a random per-user directory, so whole paths failed the test and
+  no path rule could be derived from them. The test now runs per path
+  segment and per URL host label, and replaces only the failing segment or
+  label. Key-name and token-shape matches still redact the whole value. The
+  cost is that the surrounding segments reach the log.
+- **A3, the probe catalogue (2026-12-21).** DESIGN listed one
+  parent-directory probe. Probe adequacy found a prefix widened one
+  directory above the parent (`/w/app` to `/w`) that no probe caught, so the
+  perturbation now yields one probe per ancestor up to one level above the
+  workspace. Two further rules (an undeclared key, a different URL scheme)
+  were added by the same test. The catalogue is still fixed by rule.
+
 ---
 
 ## Appendix: measurements referenced from code
