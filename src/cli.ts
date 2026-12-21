@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { VERSION } from './version.js';
 import { createRecorder, parseRecordArgs, runRecord, UsageError } from './commands/record.js';
+import { parseReportArgs, runReport } from './commands/report.js';
 
 const USAGE = `overgrant ${VERSION}
 
 usage:
   overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
+  overgrant report [--binding <id>] [--json]
   overgrant --version
 `;
 
@@ -17,6 +19,9 @@ async function main(argv: string[]): Promise<void> {
       const args = parseRecordArgs(rest);
       await runRecord(args, createRecorder(args));
     }
+      return;
+    case 'report':
+      process.exitCode = runReport(parseReportArgs(rest));
       return;
     case '--version':
     case '-v':
