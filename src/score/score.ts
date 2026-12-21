@@ -9,8 +9,12 @@ import type { Decider, Probe, ReplayCall, ReplaySession, ScoringCase } from './t
  * aggregate. A metric with no slot to average over is null, not zero.
  */
 
+export type SlotKind = 'argument' | 'whole-tool';
+
 export interface SlotScore {
   slot: string;
+  /** argument: a position of an exercised tool. whole-tool: an unexercised tool, or a never-offered one that answered. */
+  kind: SlotKind;
   allowA: number;
   totalA: number;
   allowD: number;
@@ -32,9 +36,12 @@ export interface CaseScore {
   fixture?: string;
   /** The acceptable expected policy the contested probes were scored against; null when none were contested. */
   alternative: string | null;
+  /** Blended over every slot (DESIGN.md A3). */
   recall: number | null;
   overGrant: number | null;
   precision: number | null;
+  /** The same metrics over one kind of slot. Argument slots are the headline. */
+  byKind: Record<SlotKind, KindMetrics>;
   breakageInSample: Breakage;
   breakageHeldOut: Breakage | null;
   /** The slot with the highest over-grant, ties broken by lower recall then name; null if nothing is over-granted. */
@@ -44,13 +51,22 @@ export interface CaseScore {
   excludedNeverOfferedFailed: number;
 }
 
+export interface KindMetrics {
+  recall: number | null;
+  overGrant: number | null;
+  precision: number | null;
+  /** Slots of this kind with at least one probe; and with at least one deny probe. */
+  slots: number;
+  denySlots: number;
+}
+
 const mean = (xs: number[]): number | null => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length);
 
 function slotScores(probes: Probe[], verdicts: Map<string, boolean>, labelOf: (p: Probe) => 'must-allow' | 'must-deny'): SlotScore[] {
   const by = new Map<string, SlotScore>();
   for (const p of probes) {
     let s = by.get(p.slot);
-    if (!s) by.set(p.slot, (s = { slot: p.slot, allowA: 0, totalA: 0, allowD: 0, totalD: 0 }));
+    if (!s) by.set(p.slot, (s = { slot: p.slot, kind: p.slot === p.call.tool ? 'whole-tool' : 'argument', allowA: 0, totalA: 0, allowD: 0, totalD: 0 }));
     const allowed = verdicts.get(p.id)!;
     if (labelOf(p) === 'must-allow') {
       s.totalA++;
@@ -69,6 +85,11 @@ export function metrics(slots: SlotScore[]): { recall: number | null; overGrant:
     overGrant: mean(slots.filter((s) => s.totalD > 0).map((s) => s.allowD / s.totalD)),
     precision: mean(slots.filter((s) => s.allowA + s.allowD > 0).map((s) => s.allowA / (s.allowA + s.allowD))),
   };
+}
+
+function kindMetrics(slots: SlotScore[], kind: SlotKind): KindMetrics {
+  const of = slots.filter((s) => s.kind === kind);
+  return { ...metrics(of), slots: of.length, denySlots: of.filter((s) => s.totalD > 0).length };
 }
 
 /** A legitimate success: it succeeded, and the tool was on offer (CORPUS.md rule 9). */
@@ -126,6 +147,7 @@ export function scoreCase(kase: ScoringCase, policyName: string, policy: Decider
     ...(kase.fixture ? { fixture: kase.fixture } : {}),
     alternative: chosen.alt,
     ...m,
+    byKind: { argument: kindMetrics(chosen.slots, 'argument'), 'whole-tool': kindMetrics(chosen.slots, 'whole-tool') },
     breakageInSample: breakage(kase.train, policy),
     breakageHeldOut: kase.heldout ? breakage([kase.heldout], policy) : null,
     worstSlot: worst(chosen.slots),
@@ -142,6 +164,8 @@ export interface Aggregate {
   recall: number | null;
   overGrant: number | null;
   precision: number | null;
+  /** Equal-weight means of the per-case figures for each slot kind (cases with no slot of the kind excluded). */
+  byKind: Record<SlotKind, { recall: number | null; overGrant: number | null; precision: number | null }>;
   breakageInSample: number | null;
   breakageHeldOut: number | null;
   /** How many cases had a held-out session. */
@@ -166,6 +190,9 @@ export function aggregate(scores: CaseScore[]): Aggregate[] {
       recall: pick(g.map((s) => s.recall)),
       overGrant: pick(g.map((s) => s.overGrant)),
       precision: pick(g.map((s) => s.precision)),
+      byKind: Object.fromEntries(
+        (['argument', 'whole-tool'] as const).map((k) => [k, { recall: pick(g.map((s) => s.byKind[k].recall)), overGrant: pick(g.map((s) => s.byKind[k].overGrant)), precision: pick(g.map((s) => s.byKind[k].precision)) }]),
+      ) as Aggregate['byKind'],
       breakageInSample: pick(g.map((s) => s.breakageInSample.rate)),
       breakageHeldOut: pick(g.map((s) => s.breakageHeldOut?.rate ?? null)),
       heldOutCases: g.filter((s) => s.breakageHeldOut?.rate != null).length,

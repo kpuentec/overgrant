@@ -32,6 +32,13 @@ export interface Widening {
   target: string;
   change: string;
   status: 'caught' | 'uncaught' | 'inapplicable';
+  /**
+   * For inapplicable: why. no-op: the slot is already unconstrained, or the
+   * constraint is already as wide as it goes. server-schema: the server's
+   * own inputSchema rejects everything the widening would admit, which
+   * trusts the server schema (THREAT_MODEL.md, DEFENSE.md 6).
+   */
+  ground?: 'no-op' | 'server-schema';
   /** For caught: a probe that the widening newly allows. For inapplicable: why. */
   detail: string;
 }
@@ -41,6 +48,9 @@ export interface Adequacy {
   applicable: number;
   caught: number;
   inapplicable: number;
+  /** Inapplicable, by ground. */
+  inapplicableNoOp: number;
+  inapplicableServerSchema: number;
   /** caught / applicable; null when nothing is applicable. */
   adequacy: number | null;
   widenings: Widening[];
@@ -158,7 +168,7 @@ export function probeAdequacy(c: LoadedCase, docs: Map<string, Schema>, probes: 
       return denied.find((p) => d.decide(p.call) === 'allow')?.id ?? null;
     };
     const record = (target: string, change: string, mutated: Schema | null, inapplicable?: string) => {
-      if (inapplicable) return widened.push({ policy: name, target, change, status: 'inapplicable', detail: inapplicable });
+      if (inapplicable) return widened.push({ policy: name, target, change, status: 'inapplicable', ground: /server schema/.test(inapplicable) ? 'server-schema' : 'no-op', detail: inapplicable });
       const by = caughtBy(mutated!);
       widened.push({ policy: name, target, change, status: by ? 'caught' : 'uncaught', detail: by ? `caught by ${by}` : 'no probe this policy denies becomes allowed' });
     };
@@ -199,6 +209,8 @@ export function probeAdequacy(c: LoadedCase, docs: Map<string, Schema>, probes: 
     applicable: applicable.length,
     caught,
     inapplicable: widened.length - applicable.length,
+    inapplicableNoOp: widened.filter((w) => w.ground === 'no-op').length,
+    inapplicableServerSchema: widened.filter((w) => w.ground === 'server-schema').length,
     adequacy: applicable.length ? caught / applicable.length : null,
     widenings: widened,
   };
