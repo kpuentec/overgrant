@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { VERSION } from './version.js';
-import { parseRecordArgs, runRecord, UsageError } from './commands/record.js';
+import { createRecorder, parseRecordArgs, runRecord, UsageError } from './commands/record.js';
 
 const USAGE = `overgrant ${VERSION}
 
@@ -13,7 +13,10 @@ async function main(argv: string[]): Promise<void> {
   const [cmd, ...rest] = argv;
   switch (cmd) {
     case 'record':
-      await runRecord(parseRecordArgs(rest));
+    {
+      const args = parseRecordArgs(rest);
+      await runRecord(args, createRecorder(args));
+    }
       return;
     case '--version':
     case '-v':

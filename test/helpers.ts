@@ -257,3 +257,70 @@ export function modernMeta(clientName = 'modern-client', version = '1.2.3'): Jso
     'io.modelcontextprotocol/clientInfo': { name: clientName, version },
   };
 }
+
+/**
+ * Fake secrets in the shapes the patterns target. Assembled at runtime so
+ * that secret scanners do not flag this file. None of these is a real key.
+ */
+export const FAKE_SECRETS: Record<string, string> = {
+  'aws-access-key-id': 'AK' + 'IA' + 'Q3EGRZ7XN4KDT2WY',
+  'github-token': 'gh' + 'p_' + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8',
+  'github-fine-grained-pat': 'github' + '_pat_' + '11ABCDEFG0123456789_abcdefghijklmnop',
+  'slack-token': 'xo' + 'xb-' + '123456789012-123456789012-AbCdEfGhIjKl',
+  'stripe-live-key': 'sk' + '_live_' + '4eC39HqLyjWDarjtT1zdp7dc',
+  'google-api-key': 'AI' + 'za' + 'SyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY',
+  jwt: 'ey' + 'JhbGciOiJIUzI1NiJ9.' + 'ey' + 'JzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U',
+  'pem-private-key': '-----BEGIN ' + 'RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----',
+  'bearer-or-basic': 'Bear' + 'er abcdef0123456789.ghijkl',
+  'url-userinfo': 'https://admin:' + 'hunter2pass@db.example.com/x',
+};
+
+// ---------------------------------------------------------------- recording helpers
+import { readdirSync, readFileSync as readFileSyncFs } from 'node:fs';
+
+export interface SessionFile {
+  file: string;
+  raw: string;
+  events: Json[];
+}
+
+export function readSessions(home: string): SessionFile[] {
+  const dir = join(home, 'sessions');
+  let names: string[];
+  try {
+    names = readdirSync(dir).filter((n) => n.endsWith('.jsonl')).sort();
+  } catch {
+    return [];
+  }
+  return names.map((n) => {
+    const raw = readFileSyncFs(join(dir, n), 'utf8');
+    return { file: join(dir, n), raw, events: raw.split('\n').filter(Boolean).map((l) => JSON.parse(l)) };
+  });
+}
+
+export interface RecordWithOptions {
+  home: string;
+  config?: unknown;
+  profile?: string;
+  serverId?: string;
+  /** Extra arguments after the fake server path (they change the launch hash). */
+  serverArgs?: string[];
+}
+
+/** Run the fake server behind `overgrant record`, drive it with `script`, return the exit status. */
+export async function recordWith(
+  opts: RecordWithOptions,
+  script: (c: StdioClient) => Promise<void>,
+): Promise<{ code: number | null; signal: NodeJS.Signals | null; client: StdioClient }> {
+  const flags: string[] = [];
+  if (opts.profile) flags.push('--profile', opts.profile);
+  if (opts.serverId) flags.push('--server-id', opts.serverId);
+  const c = new StdioClient(process.execPath, [CLI, 'record', ...flags, '--', process.execPath, FAKE_SERVER, ...(opts.serverArgs ?? [])], {
+    ...process.env,
+    OVERGRANT_HOME: opts.home,
+    FAKE_MCP_CONFIG: JSON.stringify(opts.config ?? {}),
+  });
+  await script(c);
+  const status = await c.close();
+  return { ...status, client: c };
+}

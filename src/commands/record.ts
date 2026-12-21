@@ -1,5 +1,8 @@
 import { constants } from 'node:os';
 import { startProxy, type ExitStatus, type Observer } from '../proxy.js';
+import { Recorder } from '../record/recorder.js';
+import { SessionLog, ensurePrivateDir, loadOrCreateKey, overgrantHome, sessionDir } from '../record/session.js';
+import { VERSION } from '../version.js';
 
 export interface RecordArgs {
   profile?: string;
@@ -30,6 +33,33 @@ export function parseRecordArgs(argv: string[]): RecordArgs {
     }
   }
   return out;
+}
+
+/**
+ * Set up the session file and recorder. Any failure here (unwritable home,
+ * bad key file) means the session runs unrecorded: recording must never
+ * stop the server from starting.
+ */
+export function createRecorder(a: RecordArgs): Recorder | undefined {
+  try {
+    const home = overgrantHome();
+    ensurePrivateDir(home);
+    const dir = sessionDir(home);
+    ensurePrivateDir(dir);
+    const key = loadOrCreateKey(dir);
+    const log = new SessionLog(dir, new Date());
+    return new Recorder({
+      log,
+      key,
+      command: a.command,
+      args: a.args,
+      profileFlag: a.profile,
+      serverIdFlag: a.serverId,
+      version: VERSION,
+    });
+  } catch {
+    return undefined;
+  }
 }
 
 const FORWARDED: NodeJS.Signals[] = ['SIGTERM', 'SIGINT', 'SIGHUP'];

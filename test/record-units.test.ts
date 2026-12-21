@@ -1,0 +1,201 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { LineFramer, type Frame } from '../src/record/framer.js';
+import { hasDuplicateKeys, parseFrame } from '../src/record/json.js';
+import { highEntropyRun, isSensitiveKey, matchTokenShape, redactArgs, redactionReason, scrubTokens } from '../src/record/redact.js';
+import { Capturer, classifyString } from '../src/record/capture.js';
+import { normalizeLaunch, resolveBinding, launchHash } from '../src/record/identity.js';
+import { FAKE_SECRETS, randomChunks } from './helpers.js';
+
+
+// ---------------------------------------------------------------- framer
+test('framer: frames are identical under any chunking; CRLF, empty lines, trailing partial', () => {
+  const s = Buffer.from('{"a":1}\r\n\n{"b":"é𝄞"}\n{"c":3}');
+  const reference: string[] = [];
+  const f0 = new LineFramer(1024);
+  f0.push(s, (f) => reference.push(f.bytes!.toString('latin1')));
+  f0.end((f) => reference.push(f.bytes!.toString('latin1')));
+  assert.equal(reference.length, 4);
+  for (let seed = 1; seed < 30; seed++) {
+    const got: string[] = [];
+    const f = new LineFramer(1024);
+    for (const c of randomChunks(s, seed, 3)) f.push(c, (fr) => got.push(fr.bytes!.toString('latin1')));
+    f.end((fr) => got.push(fr.bytes!.toString('latin1')));
+    assert.deepEqual(got, reference);
+  }
+});
+
+test('framer: oversized frames are counted, not buffered, and framing resumes', () => {
+  const frames: Frame[] = [];
+  const f = new LineFramer(100);
+  f.push(Buffer.alloc(150, 0x61), (x) => frames.push(x));
+  f.push(Buffer.from('aaa\n{"ok":1}\n'), (x) => frames.push(x));
+  assert.equal(frames.length, 2);
+  assert.equal(frames[0]!.bytes, null);
+  assert.equal(frames[0]!.size, 153);
+  assert.equal(frames[1]!.bytes!.toString(), '{"ok":1}');
+});
+
+// ---------------------------------------------------------------- json
+test('parseFrame: invalid UTF-8, invalid JSON, duplicate keys (including escaped)', () => {
+  assert.deepEqual(parseFrame(Buffer.from([0x7b, 0xff, 0x7d])), { ok: false, reason: 'invalid-utf8' });
+  assert.deepEqual(parseFrame(Buffer.from('{"a":')), { ok: false, reason: 'invalid-json' });
+  assert.deepEqual(parseFrame(Buffer.from('{"a":1,"a":2}')), { ok: false, reason: 'duplicate-keys' });
+  assert.deepEqual(parseFrame(Buffer.from('{"a":1,"\\u0061":2}')), { ok: false, reason: 'duplicate-keys' });
+  assert.deepEqual(parseFrame(Buffer.from('{"x":{"a":1,"a":2}}')), { ok: false, reason: 'duplicate-keys' });
+  assert.equal(parseFrame(Buffer.from('{"a":{"b":1},"b":[{"b":2},"a"],"c":"\\"a\\""}')).ok, true);
+  assert.equal(hasDuplicateKeys('[{},"a",{"a":1}]'), false);
+  assert.equal(hasDuplicateKeys('{"k":{},"k2":"k"}'), false);
+});
+
+// ---------------------------------------------------------------- redaction
+test('redaction: key-name rules, case-insensitive and separator-insensitive', () => {
+  for (const k of ['password', 'PASSWORD', 'db_password', 'client_secret', 'X-Api-Key', 'apikey', 'api_key', 'Authorization', 'cookie', 'Set-Cookie', 'credentials', 'private_key', 'PrivateKey', 'access_token', 'Token']) {
+    assert.ok(isSensitiveKey(k), k);
+  }
+  for (const k of ['path', 'query', 'recursive', 'url', 'name', 'content']) assert.ok(!isSensitiveKey(k), k);
+});
+
+test('redaction: each token shape class is recognised', () => {
+  for (const [name, value] of Object.entries(FAKE_SECRETS)) {
+    assert.equal(matchTokenShape(`prefix ${value} suffix`), name, name);
+    assert.ok(!scrubTokens(`x ${value} y`).includes(value), `scrub ${name}`);
+  }
+});
+
+test('redaction: entropy test flags random tokens and spares identifiers', () => {
+  const b62 = (n: number) => {
+    const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    return [...randomBytes(n)].map((x) => a[x % 62]).join('');
+  };
+  let caught = 0;
+  for (let i = 0; i < 500; i++) if (highEntropyRun(b62(32))) caught++;
+  assert.ok(caught >= 490, `caught ${caught}/500 random 32-char tokens`);
+  let hex = 0;
+  for (let i = 0; i < 200; i++) if (highEntropyRun(randomBytes(20).toString('hex'))) hex++;
+  assert.ok(hex >= 195, `caught ${hex}/200 hex digests`);
+  assert.ok(highEntropyRun(randomUUID()));
+  for (const ident of [
+    'getUserProfileByIdentifier',
+    'configuration_management_service',
+    'the_quick_brown_fox_jumps',
+    'PrimaryDatabaseConnectionPool',
+    'application-settings-production',
+    '/Users/someone/Documents/projects/overgrant/src/components/ButtonGroupWithDropdown.tsx',
+    'where is the retry logic in the http client',
+  ]) {
+    assert.equal(highEntropyRun(ident), null, ident);
+  }
+});
+
+test('redaction: order is key name, then token shape, then entropy', () => {
+  assert.equal(redactionReason('plain', ['config', 'password']), 'key:password');
+  assert.equal(redactionReason(FAKE_SECRETS['github-token']!, ['q']), 'token:github-token');
+  assert.equal(redactionReason('a8F3kQ9zL2mX7vB1nC4pR6tY0wE5', ['q']), 'entropy');
+  assert.equal(redactionReason('/w/app/src/a.ts', ['path']), null);
+});
+
+test('redaction: launch arguments', () => {
+  const out = redactArgs(['--api-key', 'hunter2', '--token=abc', '--root', '/w/app', FAKE_SECRETS['stripe-live-key']!]);
+  assert.deepEqual(out, ['--api-key', '[redacted:key]', '--token=[redacted:key]', '--root', '/w/app', '[redacted:token]']);
+});
+
+// ---------------------------------------------------------------- capture
+test('capture: shape classes', () => {
+  const cases: [string, string][] = [
+    ['/w/app/src/a.ts', 'path'],
+    ['./rel/x', 'path'],
+    ['src/util/c.ts', 'path'],
+    ['https://example.com/a?b=c', 'url'],
+    ['main', 'enum-like'],
+    ['README.md', 'enum-like'],
+    ['fixme auth', 'free-text'],
+    ['2026-12-21', 'iso-date'],
+    ['2026-12-21T14:45:02.123Z', 'iso-date'],
+    ['42', 'numeric-string'],
+    [randomUUID(), 'uuid'],
+    ['deadbeefdeadbeefdeadbeef', 'hex'],
+    ['someone@example.com', 'email'],
+    ['', 'empty'],
+    ['x'.repeat(40), 'long-string'],
+  ];
+  for (const [v, shape] of cases) assert.equal(classifyString(v), shape, v);
+});
+
+test('capture: values kept only for paths, numbers, booleans and short enumerable strings', () => {
+  const c = new Capturer(Buffer.alloc(32, 1));
+  const got = c.capture({
+    path: '/w/app/src/a.ts',
+    n: 3,
+    f: 1.5,
+    b: false,
+    mode: 'utf8',
+    url: 'https://user.example.com:8443/private/path?q=secret',
+    query: 'where is the retry logic',
+    opts: { recursive: true, exclude: ['node_modules', 'dist'] },
+    card: '4111111111111111',
+    empty: {},
+  });
+  const by = Object.fromEntries(got.slots.map((s) => [s.slot, s]));
+  assert.deepEqual(got.keys, ['path', 'n', 'f', 'b', 'mode', 'url', 'query', 'opts', 'card', 'empty']);
+  assert.equal(by.path!.value, '/w/app/src/a.ts');
+  assert.equal(by.n!.value, 3);
+  assert.equal(by.f!.value, 1.5);
+  assert.equal(by.b!.value, false);
+  assert.equal(by.mode!.value, 'utf8');
+  assert.deepEqual(by.url!.url, { scheme: 'https', host: 'user.example.com:8443' });
+  assert.equal(by.url!.value, undefined);
+  assert.equal(by.query!.value, undefined);
+  assert.equal(by.query!.len, 24);
+  assert.match(by.query!.h!, /^[0-9a-f]{32}$/);
+  assert.equal(by['opts.recursive']!.value, true);
+  assert.equal(got.slots.filter((s) => s.slot === 'opts.exclude[]').length, 2);
+  assert.equal(by.card!.value, undefined);
+  assert.equal(by.empty!.shape, 'empty-object');
+  // Same value, same hash; different key, different hash.
+  assert.equal(c.hash('string', 'x'), c.hash('string', 'x'));
+  assert.notEqual(new Capturer(Buffer.alloc(32, 2)).hash('string', 'x'), c.hash('string', 'x'));
+});
+
+test('capture: a sensitive key redacts non-string values and whole subtrees', () => {
+  const c = new Capturer(Buffer.alloc(32, 1));
+  const got = c.capture({ max_tokens: 100, credentials: { user: 'alice', pin: 1234 } });
+  for (const s of got.slots) {
+    assert.equal(s.value, undefined, s.slot);
+    assert.ok(s.redacted?.startsWith('key:'), s.slot);
+  }
+});
+
+// ---------------------------------------------------------------- identity
+test('identity: launch spec normalisation strips versions and environment', () => {
+  assert.deepEqual(normalizeLaunch('npx', ['-y', '@modelcontextprotocol/server-filesystem@1.2.3', '/w/app']), {
+    kind: 'npx',
+    name: '@modelcontextprotocol/server-filesystem',
+    version: '1.2.3',
+    args: ['/w/app'],
+  });
+  assert.equal(launchHash(normalizeLaunch('npx', ['-y', 'pkg@1.0.0', '/a'])), launchHash(normalizeLaunch('/usr/local/bin/npx', ['--yes', 'pkg@2.0.0', '/a'])));
+  assert.notEqual(launchHash(normalizeLaunch('npx', ['-y', 'pkg', '/a'])), launchHash(normalizeLaunch('npx', ['-y', 'pkg', '/b'])));
+  assert.notEqual(launchHash(normalizeLaunch('npx', ['pkg', 'a', 'b'])), launchHash(normalizeLaunch('npx', ['pkg', 'b', 'a'])));
+  assert.deepEqual(normalizeLaunch('uvx', ['mcp-server-git==0.6.2', '--repository', '/r']), {
+    kind: 'uvx',
+    name: 'mcp-server-git',
+    version: '0.6.2',
+    args: ['--repository', '/r'],
+  });
+  const d = normalizeLaunch('docker', ['run', '-i', '--rm', '-e', 'GITHUB_TOKEN=abc', '--env=X=1', '-v', '/h:/c', 'ghcr.io/org/img:1.4', 'serve']);
+  assert.deepEqual(d, { kind: 'docker', name: 'ghcr.io/org/img', version: '1.4', args: ['-i', '--rm', '-v', '/h:/c', 'serve'] });
+  assert.equal(normalizeLaunch('node', ['server.js']).kind, 'exec');
+});
+
+test('identity: binding resolution order', () => {
+  const launch = normalizeLaunch('npx', ['pkg']);
+  assert.equal(resolveBinding({ profileFlag: 'p', serverIdFlag: 's', clientInfoName: 'c', launch }).id, 'p:s');
+  const b = resolveBinding({ clientInfoName: 'claude-ai', launch });
+  assert.equal(b.profile, 'claude-ai');
+  assert.equal(b.profileSource, 'clientInfo');
+  assert.equal(b.serverIdSource, 'launch-hash');
+  assert.equal(resolveBinding({ launch }).profile, 'unknown-client');
+  assert.equal(resolveBinding({ clientInfoName: '\u001b[31m', launch }).profile, 'unknown-client');
+});
