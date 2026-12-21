@@ -84,6 +84,19 @@ This limits the loss. It does not make the directory safe to share or back up
 carelessly.
 *Implemented. The raw capture level does not exist in this version.*
 
+**The log records attempts, not only accesses.** A call's arguments are
+captured when the request passes, before the outcome is known, so the log
+holds the paths and hosts of calls that failed as well as those that
+succeeded: a read of `/etc/hosts` the server refused is in the log as
+`/etc/hosts`. An attacker reading the log learns what the agent tried to
+reach, not only what it reached, and that includes paths an injection
+steered it toward and paths the server's own access controls denied. The
+report excludes failed calls from argument evidence; the log does not.
+*By design: dropping arguments once the outcome is known would need the
+recorder to buffer each call until its response, and the attempt itself is
+evidence (calls to tools not on offer are reported from it). The same file
+modes and the same redaction apply as to every other argument.*
+
 **Policy poisoning during recording.** A malicious server cannot make calls,
 but it can return content that induces the model to make them, and calls made
 during recording become evidence. An injection that causes a destructive call
