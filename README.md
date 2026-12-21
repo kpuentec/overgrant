@@ -75,6 +75,12 @@ server made back to the client. The main output is the list of unexercised
 tools, ranked by a judgement from each tool's name and input schema, with
 the server's own annotations printed beside them as claims.
 
+Above that, at high severity, the report lists calls to tools the server
+never offered: name, call count, outcomes, and whether the name is a near
+miss for a granted tool (suggesting hallucination) or unrelated to all of
+them (suggesting probing). A tool that was offered earlier, is gone from the
+latest list and never succeeded is listed there too, as vanished.
+
 The ranking cannot use annotations. The protocol defaults `destructiveHint`
 to true, so a server that annotates nothing has declared every tool
 destructive, and a server that annotates is grading itself.

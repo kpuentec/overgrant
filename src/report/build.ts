@@ -2,6 +2,7 @@ import type { SlotRecord } from '../record/capture.js';
 import type { Outcome, RecordedTool, SessionEvent, ToolCall, ToolsList } from '../record/events.js';
 import type { LaunchSpec } from '../record/identity.js';
 import { judge, LEVEL_RANK, type Judgement } from './destructive.js';
+import { nearestGranted, type NearMiss } from './nearmiss.js';
 import type { LoadedSession, LoadResult } from './load.js';
 
 /**
@@ -38,6 +39,32 @@ export interface UnexercisedTool {
   attempted?: { calls: number; outcomes: OutcomeCounts };
   description?: string;
 }
+
+/**
+ * Calls to a tool that was not on offer. Ranked above every other finding:
+ * an ordinary failed call is a granted tool that did not work; this is the
+ * agent reaching for something it was never given.
+ */
+export interface UngrantedCall {
+  tool: string;
+  calls: number;
+  outcomes: OutcomeCounts;
+  /**
+   * never: in no tools/list observed for this binding.
+   * earlier: in an earlier tools/list but not the latest, and never succeeded.
+   */
+  offered: 'never' | 'earlier';
+  /** near-miss: suggests hallucination; unrelated: suggests probing; vanished: offered earlier, gone now. */
+  kind: 'near-miss' | 'unrelated' | 'vanished';
+  nearMiss: NearMiss | null;
+  severity: 'high';
+}
+
+export const UNGRANTED_NOTE =
+  'A call to a tool the server never offered is evidence of one of three things: injection probing ' +
+  '(an instruction planted in content the agent read, naming a tool to try), model hallucination ' +
+  '(a misremembered or invented name; a near miss for a granted tool points this way), or a tool that ' +
+  'vanished between list and call. None of these is visible from the granted tools alone.';
 
 export interface SlotSummary {
   slot: string;
@@ -89,6 +116,8 @@ export interface BindingReport {
   exercisedCount: number;
   exercised: ExercisedTool[];
   unexercised: UnexercisedTool[];
+  /** Empty when no tools/list was observed: without a surface, nothing can be called ungranted. */
+  ungranted: UngrantedCall[];
   surfaceChanges: SurfaceChangeReport[];
   serverRequests: { kind: string; via: string; count: number }[];
   malformedFrames: number;
@@ -217,6 +246,9 @@ function buildBinding(sessions: LoadedSession[]): BindingReport {
   let latest: ToolsList | undefined;
   for (const s of sessions) for (const l of lists(s.events)) latest = l;
   const latestTools = new Map((latest?.tools ?? []).map((t) => [t.name, t]));
+  const everOffered = new Set<string>();
+  for (const s of sessions) for (const l of lists(s.events)) for (const t of l.tools) everOffered.add(t.name);
+  const neverOffered = (tool: string) => latest !== undefined && !everOffered.has(tool);
 
   // Calls, outcomes, and argument evidence (successful calls only, DESIGN.md B4).
   const perTool = new Map<string, { calls: number; outcomes: OutcomeCounts; keys: Set<string>; slots: Map<string, { obs: number; vals: Set<string>; shapes: Set<string>; redacted: number }> }>();
@@ -243,7 +275,23 @@ function buildBinding(sessions: LoadedSession[]): BindingReport {
 
   const exercised: ExercisedTool[] = [];
   const unexercised: UnexercisedTool[] = [];
+  const ungranted: UngrantedCall[] = [];
   for (const [tool, t] of perTool) {
+    const never = neverOffered(tool);
+    const vanished = !never && latest !== undefined && !latestTools.has(tool) && t.outcomes.succeeded === 0;
+    if (never || vanished) {
+      const nearMiss = never ? nearestGranted(tool, latestTools.size ? latestTools.keys() : everOffered) : null;
+      ungranted.push({
+        tool,
+        calls: t.calls,
+        outcomes: t.outcomes,
+        offered: never ? 'never' : 'earlier',
+        kind: vanished ? 'vanished' : nearMiss ? 'near-miss' : 'unrelated',
+        nearMiss,
+        severity: 'high',
+      });
+      continue;
+    }
     if (t.outcomes.succeeded === 0) continue;
     const schema = latestTools.get(tool)?.inputSchema as { properties?: Record<string, unknown>; required?: unknown } | undefined;
     const required = new Set(Array.isArray(schema?.required) ? (schema!.required as string[]) : []);
@@ -357,6 +405,7 @@ function buildBinding(sessions: LoadedSession[]): BindingReport {
     exercisedCount: exercised.filter((e) => e.inLatestSurface || !latest).length,
     exercised,
     unexercised,
+    ungranted: ungranted.sort((a, c) => c.calls - a.calls || (a.tool < c.tool ? -1 : 1)),
     surfaceChanges,
     serverRequests: [...reqs.values()].sort((a, c) => c.count - a.count),
     malformedFrames: malformed,

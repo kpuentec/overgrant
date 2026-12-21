@@ -1,5 +1,5 @@
 import { sanitize } from '../text.js';
-import type { BindingReport, DeclaredHint, ExercisedTool, Report, UnexercisedTool } from './build.js';
+import { UNGRANTED_NOTE, type BindingReport, type DeclaredHint, type ExercisedTool, type Report, type UngrantedCall, type UnexercisedTool } from './build.js';
 
 /**
  * Human-readable rendering. Every string that came from a server, a client
@@ -60,7 +60,20 @@ function renderBinding(b: BindingReport, st: ReturnType<typeof styles>, width: n
       ? `  granted     unknown (no complete tools/list was observed); exercised ${b.exercisedCount}`
       : `  granted     ${b.granted} tools; exercised ${b.exercisedCount} (at least one successful call)`,
   );
+  if (b.ungranted.length) {
+    const n = b.ungranted.reduce((m, u) => m + u.calls, 0);
+    out.push(`  ${st.red(`ungranted   ${n} call${n === 1 ? '' : 's'} to ${b.ungranted.length} tool${b.ungranted.length === 1 ? '' : 's'} not on offer (high)`)}`);
+  }
   out.push('');
+
+  // Calls to tools not on offer come first: they outrank every other finding.
+  if (b.ungranted.length) {
+    out.push(st.bold(st.red(`  CALLS TO TOOLS NOT OFFERED (${b.ungranted.length})`)) + st.dim('  severity high, above any failed call to a granted tool'));
+    const nameW = Math.min(36, Math.max(8, ...b.ungranted.map((u) => [...s(u.tool)].length)));
+    for (const u of b.ungranted) out.push(...renderUngranted(u, nameW, st));
+    for (const line of wrap(UNGRANTED_NOTE, Math.max(40, width - 4))) out.push(`    ${st.dim(line)}`);
+    out.push('');
+  }
 
   // Unexercised: the primary output.
   out.push(st.bold(`  UNEXERCISED (${b.unexercised.length})`) + st.dim('  ranked by a judgement from tool name and schema'));
@@ -106,6 +119,36 @@ function renderBinding(b: BindingReport, st: ReturnType<typeof styles>, width: n
   if (b.unresolvedCalls) extra.push(`${b.unresolvedCalls} call${b.unresolvedCalls === 1 ? '' : 's'} with no recorded result`);
   if (extra.length) out.push(`  ${st.dim(extra.join('; '))}`, '');
   return out;
+}
+
+function wrap(text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const w of text.split(' ')) {
+    if (line && line.length + 1 + w.length > width) {
+      lines.push(line);
+      line = w;
+    } else line = line ? `${line} ${w}` : w;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function renderUngranted(u: UngrantedCall, nameW: number, st: ReturnType<typeof styles>): string[] {
+  const name = pad(truncate(s(u.tool), nameW), nameW);
+  const indent = ' '.repeat(4 + 8 + nameW + 2);
+  let why: string;
+  if (u.kind === 'vanished') why = 'offered in an earlier tools/list, absent from the latest: the tool vanished between list and call';
+  else if (u.kind === 'near-miss') {
+    const nm = u.nearMiss!;
+    const how = nm.via === 'prefixed' ? 'a granted name with a prefix' : nm.distance === 0 ? 'differs only in case or separators' : `${nm.distance} edit${nm.distance === 1 ? '' : 's'} away`;
+    why = `near miss for granted ${s(nm.tool)} (${how}): suggests hallucination`;
+  } else why = 'unrelated to every granted name: suggests probing';
+  const lines = [`    ${st.red(pad('high', 7))} ${name}  ${u.calls} call${u.calls === 1 ? '' : 's'}: ${outcomes(u.outcomes)}`];
+  if (s(u.tool) !== u.tool) lines.push(`${indent}${st.red('tool name contained control characters or escape sequences (removed for display)')}`);
+  lines.push(`${indent}${st.yellow(why)}`);
+  if (u.outcomes.succeeded > 0) lines.push(`${indent}${st.red('the server answered a call to a tool it never listed')}`);
+  return lines;
 }
 
 function renderUnexercised(u: UnexercisedTool, nameW: number, st: ReturnType<typeof styles>, width: number): string[] {

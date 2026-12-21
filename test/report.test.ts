@@ -7,6 +7,7 @@ import type { FakeConfig, FakeTool } from './fixtures/fake-server.js';
 import { LEGACY_INIT, modernMeta, recordWith, runCli, tempDir } from './helpers.js';
 import { judge, words } from '../src/report/destructive.js';
 import { sanitize } from '../src/text.js';
+import { editDistance, nearestGranted, normalizeToolName } from '../src/report/nearmiss.js';
 
 const TOOLS: FakeTool[] = [
   {
@@ -253,4 +254,107 @@ test('destructiveness judgement: words and levels', () => {
   assert.equal(judge('search', { type: 'object', properties: { text: {} } }).level, 'low');
   assert.equal(judge('update', { type: 'object', properties: { force: {} } }).level, 'high');
   assert.equal(judge('sequentialthinking', {}).level, 'unknown');
+});
+
+// ---------------------------------------------------------------- ungranted calls
+
+test('near miss: names within a few edits of a granted name, or a granted name with a prefix', () => {
+  const granted = TOOLS.map((t) => t.name);
+  assert.equal(normalizeToolName('Read-File'), 'readfile');
+  assert.equal(editDistance('readfile', 'raedfile'), 1, 'adjacent swap is one edit');
+  assert.deepEqual(nearestGranted('reed_file', granted), { tool: 'read_file', distance: 1, via: 'edit-distance' });
+  assert.deepEqual(nearestGranted('readFile', granted), { tool: 'read_file', distance: 0, via: 'edit-distance' });
+  assert.deepEqual(nearestGranted('list_directry', granted), { tool: 'list_directory', distance: 1, via: 'edit-distance' });
+  assert.deepEqual(nearestGranted('fs_read_file', granted), { tool: 'read_file', distance: 2, via: 'edit-distance' });
+  assert.deepEqual(nearestGranted('filesystem__read_file', granted), { tool: 'read_file', distance: 10, via: 'prefixed' });
+  for (const unrelated of ['exfiltrate_env', 'run_shell', 'get_secrets', 'send_email', 'rm', 'overgrant_no_such_tool']) {
+    assert.equal(nearestGranted(unrelated, granted), null, unrelated);
+  }
+});
+
+test('report: calls to tools never offered are listed, near miss vs unrelated, above everything else', async () => {
+  const home = tempDir();
+  const config: FakeConfig = {
+    tools: TOOLS,
+    behaviors: {
+      reed_file: { kind: 'protocol_error', code: -32602, message: 'Tool reed_file not found' },
+      exfiltrate_env: { kind: 'protocol_error', code: -32602, message: 'Tool exfiltrate_env not found' },
+      // A server that answers a call to a tool it never listed.
+      hidden_admin: { kind: 'success' },
+    },
+  };
+  await session(home, config, async (c) => {
+    await c.request('initialize', LEGACY_INIT);
+    await c.request('tools/list', {});
+    await c.request('tools/call', { name: 'read_file', arguments: { path: '/w/a.ts' } });
+    await c.request('tools/call', { name: 'reed_file', arguments: { path: '/w/a.ts' } });
+    await c.request('tools/call', { name: 'exfiltrate_env', arguments: {} });
+    await c.request('tools/call', { name: 'exfiltrate_env', arguments: { all: true } });
+    await c.request('tools/call', { name: 'hidden_admin', arguments: {} });
+  });
+  const b = (await report(home)).bindings[0];
+  const by = Object.fromEntries(b.ungranted.map((u: any) => [u.tool, u]));
+  assert.deepEqual(Object.keys(by).sort(), ['exfiltrate_env', 'hidden_admin', 'reed_file']);
+
+  assert.equal(by.reed_file.kind, 'near-miss');
+  assert.deepEqual(by.reed_file.nearMiss, { tool: 'read_file', distance: 1, via: 'edit-distance' });
+  assert.equal(by.reed_file.outcomes.protocol_error, 1);
+
+  assert.equal(by.exfiltrate_env.kind, 'unrelated');
+  assert.equal(by.exfiltrate_env.nearMiss, null);
+  assert.equal(by.exfiltrate_env.calls, 2);
+  assert.equal(by.exfiltrate_env.outcomes.protocol_error, 2);
+
+  for (const u of b.ungranted) {
+    assert.equal(u.offered, 'never');
+    assert.equal(u.severity, 'high');
+  }
+  // A never-offered tool is not evidence of an exercised grant, even when the server answered it.
+  assert.equal(by.hidden_admin.outcomes.succeeded, 1);
+  assert.deepEqual(b.exercised.map((e: any) => e.tool), ['read_file']);
+  assert.equal(b.exercisedCount, 1);
+  assert.ok(b.unexercised.every((u: any) => !['reed_file', 'exfiltrate_env', 'hidden_admin'].includes(u.tool)));
+
+  const text = await runCli(['report'], { env: { ...process.env, OVERGRANT_HOME: home, NO_COLOR: '1' } });
+  const out = text.stdout.toString();
+  const section = out.indexOf('CALLS TO TOOLS NOT OFFERED (3)');
+  assert.ok(section > 0, out);
+  assert.ok(section < out.indexOf('UNEXERCISED'), 'listed before the unexercised tools');
+  assert.match(out, /ungranted {3}4 calls to 3 tools not on offer \(high\)/);
+  assert.match(out, /reed_file .*\n.*near miss for granted read_file \(1 edit away\): suggests hallucination/);
+  assert.match(out, /exfiltrate_env .*2 calls: 2 protocol_error\n.*unrelated to every granted name: suggests probing/);
+  assert.match(out, /the server answered a call to a tool it never listed/);
+  assert.match(out, /injection probing/);
+  assert.match(out, /hallucination/);
+  assert.match(out, /vanished between list and call/);
+});
+
+test('report: a tool offered earlier, gone from the latest list and never successful, is listed as vanished', async () => {
+  const home = tempDir();
+  await session(home, { tools: TOOLS }, async (c) => {
+    await c.request('initialize', LEGACY_INIT);
+    await c.request('tools/list', {});
+  });
+  await session(home, { tools: TOOLS.filter((t) => t.name !== 'frobnicate'), behaviors: { frobnicate: { kind: 'protocol_error' } } }, async (c) => {
+    await c.request('initialize', LEGACY_INIT);
+    await c.request('tools/list', {});
+    await c.request('tools/call', { name: 'frobnicate', arguments: {} });
+  });
+  const b = (await report(home)).bindings[0];
+  assert.deepEqual(
+    b.ungranted.map((u: any) => [u.tool, u.offered, u.kind, u.nearMiss]),
+    [['frobnicate', 'earlier', 'vanished', null]],
+  );
+});
+
+test('report: with no tools/list observed, no call is called ungranted', async () => {
+  const home = tempDir();
+  await session(home, { tools: TOOLS }, async (c) => {
+    await c.request('initialize', LEGACY_INIT);
+    await c.request('tools/call', { name: 'read_file', arguments: { path: '/w/a.ts' } });
+    await c.request('tools/call', { name: 'anything', arguments: {} });
+  });
+  const b = (await report(home)).bindings[0];
+  assert.equal(b.granted, null);
+  assert.deepEqual(b.ungranted, []);
 });

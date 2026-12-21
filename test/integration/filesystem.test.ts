@@ -203,5 +203,9 @@ for (const era of ['modern', 'legacy'] as const) {
     assert.equal(rf.outcomes.succeeded, 1);
     assert.equal(rf.outcomes.tool_error + rf.outcomes.protocol_error, 1, 'denied read counted as a failed attempt');
     assert.ok(text.stdout.toString().includes('overgrant_no_such_tool'), 'the call to an ungranted tool appears in the report');
+    assert.deepEqual(
+      b.ungranted.map((u: any) => [u.tool, u.calls, u.outcomes.protocol_error, u.offered, u.kind, u.severity]),
+      [['overgrant_no_such_tool', 1, 1, 'never', 'unrelated', 'high']],
+    );
   });
 }
