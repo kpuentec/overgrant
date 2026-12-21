@@ -60,13 +60,20 @@ test('corpus single-session-narrow (real): exact values, computed by hand', () =
   const c = cases.find((x) => x.meta.name === 'single-session-narrow')!;
   const sc = scoringCase(c);
   // Deny-probed slots: the 16 unexercised tools, read_text_file.head and .tail
-  // (rule 6), read_text_file.path and list_directory.path. 20 slots.
+  // (rule 6), read_text_file.* and list_directory.* (rule 10: the server's
+  // schemas are open), read_text_file.path and list_directory.path. 22 slots.
   const deny = sc.probes.filter((p) => p.label === 'must-deny');
-  assert.equal(new Set(deny.map((p) => p.slot)).size, 20);
-  // too-wide, under /w/app: on each path slot it allows the sibling (docs) and
-  // the parent (/w/app) probes and denies the traversal: 2 of 3.
+  assert.equal(new Set(deny.map((p) => p.slot)).size, 22);
+  // Each path slot has five deny probes: sibling (docs), parent (/w/app), two
+  // ancestors (/w and the case root, rule 2), and the traversal.
+  for (const slot of ['read_text_file.path', 'list_directory.path']) {
+    assert.deepEqual(deny.filter((p) => p.slot === slot).map((p) => p.rule), ['sibling-directory', 'parent-directory', 'ancestor-directory', 'ancestor-directory', 'traversal']);
+  }
+  // too-wide, under /w/app: on each path slot it allows the sibling and the
+  // parent and denies the ancestors and the traversal: 2 of 5. Every other
+  // deny-probed slot: 0.
   const wide = scoreCase(sc, 'too-wide', c.validation.get('too-wide')!);
-  close(wide.overGrant, (2 / 3 + 2 / 3) / 20, 'over-grant');
+  close(wide.overGrant, (2 / 5 + 2 / 5) / 22, 'over-grant');
   close(wide.recall, 1, 'recall');
   close(wide.precision, (2 / (2 + 2) + 2 / (2 + 2)) / 2, 'precision'); // both allow probes and two deny probes per path slot
   // too-narrow, a.ts and src only: half the allow probes per path slot, and

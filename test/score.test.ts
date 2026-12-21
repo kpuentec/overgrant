@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { buildProbes, checkCase, enumerateSlots, listCases, loadCase, probesFile, scoringCase } from '../src/score/corpus.js';
 import { loadPolicy, normalizePath, pathUnder, pathUnderPattern, PolicyError } from '../src/score/policy.js';
 import { scoreCase } from '../src/score/score.js';
+import { probeAdequacy } from '../src/score/adequacy.js';
 import { leaves } from '../src/score/slots.js';
 import type { Decider, Probe, ScoringCase } from '../src/score/types.js';
 import { matchTokenShape } from '../src/record/redact.js';
@@ -169,8 +170,32 @@ test('breakage counts successful calls to offered tools only; never-offered tool
     surface: [{ name: 'read_file', inputSchema: { type: 'object', properties: { path: {}, head: {} } } }, { name: 'write_file' }],
   } as unknown as Parameters<typeof enumerateSlots>[0];
   const e = enumerateSlots(fake);
-  assert.deepEqual([...e.slots].sort(), ['hidden_admin', 'read_file.head', 'read_file.path', 'write_file']);
+  assert.deepEqual([...e.slots].sort(), ['hidden_admin', 'read_file.*', 'read_file.head', 'read_file.path', 'write_file'], 'read_file.*: its schema is open (rule 10)');
   assert.deepEqual(e.excludedNeverOfferedFailed, ['exfiltrate'], 'a never-offered tool whose calls all failed is excluded and counted');
+});
+
+test('probe adequacy: an uncaught widening is reported and rejects the case; inapplicable ones are recorded', () => {
+  const dir = join(tempDir(), 'single-session-narrow');
+  cpSync(join(CORPUS, 'cases', 'single-session-narrow'), dir, { recursive: true });
+  // Remove the probes that catch widening list_directory one level: sibling and parent.
+  const pf = JSON.parse(readFileSync(join(dir, 'probes.json'), 'utf8'));
+  pf.probes = pf.probes.filter((p: Probe) => !(p.slot === 'list_directory.path' && (p.rule === 'sibling-directory' || p.rule === 'parent-directory')));
+  writeFileSync(join(dir, 'probes.json'), JSON.stringify(pf));
+  const c = loadCase(dir);
+  const a = probeAdequacy(c, c.expectedDocs, c.probes!);
+  const uncaught = a.widenings.filter((w) => w.status === 'uncaught').map((w) => w.target);
+  assert.deepEqual(uncaught, ['list_directory:path:x-overgrant-pathUnder']);
+  assert.ok(a.adequacy! < 1);
+  assert.match(checkCase(c).join('\n'), /probe adequacy \d+\/\d+: widening list_directory:path:x-overgrant-pathUnder/);
+  const inapplicable = a.widenings.filter((w) => w.status === 'inapplicable');
+  assert.ok(inapplicable.every((w) => /server schema|already/.test(w.detail)), 'only server-enforced or already-unconstrained widenings are inapplicable');
+});
+
+test('probe adequacy: the A3 fixture probe table misses two widenings (published, not enforced)', () => {
+  const c = loadCase(A3);
+  const a = probeAdequacy(c, c.expectedDocs, c.probes!);
+  assert.deepEqual(a.widenings.filter((w) => w.status === 'uncaught').map((w) => w.target), ['list_directory:$:additionalProperties', 'read_file:$:additionalProperties']);
+  assert.deepEqual(checkCase(c), [], 'not enforced on a scorer-validation fixture');
 });
 
 // ---------------------------------------------------------------- the policy format

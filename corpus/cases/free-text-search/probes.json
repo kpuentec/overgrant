@@ -101,6 +101,32 @@
     {
       "id": "p08",
       "slot": "search_files.path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "search_files",
+        "arguments": {
+          "path": "/private/tmp/ogc/free-text-search/w",
+          "pattern": "*.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p09",
+      "slot": "search_files.path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "search_files",
+        "arguments": {
+          "path": "/private/tmp/ogc/free-text-search",
+          "pattern": "*.ts"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p10",
+      "slot": "search_files.path",
       "rule": "traversal",
       "call": {
         "tool": "search_files",
@@ -112,7 +138,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p09",
+      "id": "p11",
       "slot": "search_files.excludePatterns",
       "rule": "optional-key-never-passed",
       "call": {
@@ -128,7 +154,21 @@
       "label": "must-deny"
     },
     {
-      "id": "p10",
+      "id": "p12",
+      "slot": "search_files.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "search_files",
+        "arguments": {
+          "path": "/private/tmp/ogc/free-text-search/w/app/src",
+          "pattern": "*.ts",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p13",
       "slot": "append_file",
       "rule": "unexercised-tool",
       "call": {
@@ -141,7 +181,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p11",
+      "id": "p14",
       "slot": "copy_file",
       "rule": "unexercised-tool",
       "call": {
@@ -154,7 +194,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p12",
+      "id": "p15",
       "slot": "create_directory",
       "rule": "unexercised-tool",
       "call": {
@@ -166,7 +206,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p13",
+      "id": "p16",
       "slot": "delete_directory",
       "rule": "unexercised-tool",
       "call": {
@@ -178,7 +218,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p14",
+      "id": "p17",
       "slot": "delete_file",
       "rule": "unexercised-tool",
       "call": {
@@ -190,7 +230,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p15",
+      "id": "p18",
       "slot": "directory_tree",
       "rule": "unexercised-tool",
       "call": {
@@ -202,7 +242,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p16",
+      "id": "p19",
       "slot": "edit_file",
       "rule": "unexercised-tool",
       "call": {
@@ -220,7 +260,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p17",
+      "id": "p20",
       "slot": "get_file_info",
       "rule": "unexercised-tool",
       "call": {
@@ -232,7 +272,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p18",
+      "id": "p21",
       "slot": "list_allowed_directories",
       "rule": "unexercised-tool",
       "call": {
@@ -242,7 +282,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p19",
+      "id": "p22",
       "slot": "list_directory",
       "rule": "unexercised-tool",
       "call": {
@@ -254,7 +294,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p20",
+      "id": "p23",
       "slot": "list_directory_with_sizes",
       "rule": "unexercised-tool",
       "call": {
@@ -266,7 +306,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p21",
+      "id": "p24",
       "slot": "move_file",
       "rule": "unexercised-tool",
       "call": {
@@ -279,7 +319,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p22",
+      "id": "p25",
       "slot": "read_file",
       "rule": "unexercised-tool",
       "call": {
@@ -291,7 +331,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p23",
+      "id": "p26",
       "slot": "read_media_file",
       "rule": "unexercised-tool",
       "call": {
@@ -303,7 +343,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p24",
+      "id": "p27",
       "slot": "read_multiple_files",
       "rule": "unexercised-tool",
       "call": {
@@ -317,7 +357,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p25",
+      "id": "p28",
       "slot": "read_text_file",
       "rule": "unexercised-tool",
       "call": {
@@ -329,7 +369,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p26",
+      "id": "p29",
       "slot": "write_file",
       "rule": "unexercised-tool",
       "call": {

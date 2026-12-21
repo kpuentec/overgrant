@@ -1,8 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Capturer } from '../record/capture.js';
+import { ADEQUACY_THRESHOLD, probeAdequacy } from './adequacy.js';
 import { loadPolicy } from './policy.js';
-import { differsOnlyAt, leaves, slotName } from './slots.js';
+import { differsOnlyAt, leaves, slotName, UNDECLARED } from './slots.js';
 import type { Decider, Probe, ProbeLabel, ReplayCall, ReplaySession, ScoringCase, ToolCall } from './types.js';
 
 /**
@@ -67,6 +68,8 @@ export interface LoadedCase {
   /** The last complete tools/list in the training sessions. */
   surface: RecordedTool[];
   expected: Map<string, Decider>;
+  /** The expected policy documents, root expanded: for probe adequacy, which widens them. */
+  expectedDocs: Map<string, Record<string, any>>;
   validation: Map<string, Decider>;
   probes: Probe[] | null;
 }
@@ -91,14 +94,16 @@ const readJsonl = (p: string): any[] =>
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l));
 
-function policiesIn(dir: string, root: string): Map<string, Decider> {
-  const out = new Map<string, Decider>();
+function policyDocs(dir: string, root: string): Map<string, Record<string, any>> {
+  const out = new Map<string, Record<string, any>>();
   if (!existsSync(dir)) return out;
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.policy.json')).sort()) {
-    out.set(f.replace(/\.policy\.json$/, ''), loadPolicy(expandRoot(readJson(join(dir, f)), root)));
+    out.set(f.replace(/\.policy\.json$/, ''), expandRoot(readJson(join(dir, f)), root));
   }
   return out;
 }
+
+const deciders = (docs: Map<string, Record<string, any>>) => new Map([...docs].map(([n, d]) => [n, loadPolicy(d)]));
 
 export function listCases(corpusDir: string): string[] {
   const dir = join(corpusDir, 'cases');
@@ -164,8 +169,9 @@ export function loadCase(dir: string): LoadedCase {
     key,
     sessions,
     surface,
-    expected: policiesIn(join(dir, 'expected'), raw.root),
-    validation: policiesIn(join(dir, 'validation'), raw.root),
+    expected: deciders(policyDocs(join(dir, 'expected'), raw.root)),
+    expectedDocs: policyDocs(join(dir, 'expected'), raw.root),
+    validation: deciders(policyDocs(join(dir, 'validation'), raw.root)),
     probes,
   };
 }
@@ -198,8 +204,10 @@ export function enumerateSlots(c: LoadedCase): { slots: Set<string>; argumentSlo
       for (const l of leaves(x.arguments)) set.add(l.position);
       for (const k of Object.keys(x.arguments)) passed.add(k);
     }
-    const schema = c.surface.find((t) => t.name === tool)?.inputSchema as { properties?: Record<string, unknown> } | undefined;
+    const schema = c.surface.find((t) => t.name === tool)?.inputSchema as { properties?: Record<string, unknown>; additionalProperties?: unknown } | undefined;
     for (const k of Object.keys(schema?.properties ?? {})) if (!passed.has(k)) set.add(k);
+    // An open schema admits keys it does not declare: one slot for all of them (rule 10).
+    if (schema && schema.additionalProperties !== false) set.add(UNDECLARED);
     argumentSlots.set(tool, set);
     for (const pos of set) slots.add(slotName(tool, pos));
   }
@@ -296,6 +304,14 @@ export function checkCase(c: LoadedCase): string[] {
       const name = slotName(tool, pos);
       const observed = trainCalls(c).some((x) => ok(x) && x.tool === tool && leaves(x.arguments).some((l) => l.position === pos));
       if (observed && !c.probes.some((p) => p.slot === name && p.label === 'must-allow')) say(`exercised slot ${name} has no must-allow probe`);
+    }
+  }
+  // Probe adequacy: 1.0 over applicable widenings. A scorer-validation fixture
+  // keeps the probe table it reproduces, so its adequacy is published, not enforced.
+  if (!c.meta.fixture) {
+    const a = probeAdequacy(c, c.expectedDocs, c.probes);
+    if (a.adequacy !== null && a.adequacy < ADEQUACY_THRESHOLD) {
+      for (const w of a.widenings.filter((x) => x.status === 'uncaught')) say(`probe adequacy ${a.caught}/${a.applicable}: widening ${w.target} (${w.change}) of ${w.policy} is caught by no probe`);
     }
   }
   return problems;

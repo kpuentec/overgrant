@@ -6,6 +6,11 @@
  * `<tool>.<position>`; a whole-tool slot is `<tool>`.
  */
 
+/** The position of keys a tool's schema does not declare: the slot `<tool>.*` (CORPUS.md rule 10). */
+export const UNDECLARED = '*';
+/** The key rule 10 adds. Chosen so that no real schema declares it. */
+export const UNDECLARED_KEY = 'overgrant_undeclared';
+
 export interface Leaf {
   position: string;
   value: unknown;
@@ -48,6 +53,11 @@ export function topKey(position: string): string | null {
  * probe is charged to the one slot it changes.
  */
 export function differsOnlyAt(base: Record<string, unknown>, probe: Record<string, unknown>, position: string): boolean {
+  if (position === UNDECLARED) {
+    // The probe is the base call plus exactly one key the base does not have.
+    const extra = Object.keys(probe).filter((k) => !(k in base));
+    return extra.length === 1 && Object.keys(base).every((k) => JSON.stringify(base[k]) === JSON.stringify(probe[k]));
+  }
   const key = topKey(position);
   const keys = new Set([...Object.keys(base), ...Object.keys(probe)]);
   for (const k of keys) {

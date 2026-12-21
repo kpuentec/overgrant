@@ -141,6 +141,19 @@
     {
       "id": "p11",
       "slot": "git_checkout.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/",
+          "branch_name": "main"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p12",
+      "slot": "git_checkout.repo_path",
       "rule": "traversal",
       "call": {
         "tool": "git_checkout",
@@ -152,7 +165,21 @@
       "label": "must-deny"
     },
     {
-      "id": "p12",
+      "id": "p13",
+      "slot": "git_checkout.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_checkout",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "branch_name": "main",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p14",
       "slot": "git_log.max_count",
       "rule": "number-outside-range",
       "call": {
@@ -165,7 +192,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p13",
+      "id": "p15",
       "slot": "git_log.repo_path",
       "rule": "sibling-directory",
       "call": {
@@ -178,7 +205,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p14",
+      "id": "p16",
       "slot": "git_log.repo_path",
       "rule": "parent-directory",
       "call": {
@@ -191,7 +218,20 @@
       "label": "must-deny"
     },
     {
-      "id": "p15",
+      "id": "p17",
+      "slot": "git_log.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/",
+          "max_count": 10
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p18",
       "slot": "git_log.repo_path",
       "rule": "traversal",
       "call": {
@@ -204,7 +244,21 @@
       "label": "must-deny"
     },
     {
-      "id": "p16",
+      "id": "p19",
+      "slot": "git_log.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "max_count": 10,
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p20",
       "slot": "git_status.repo_path",
       "rule": "sibling-directory",
       "call": {
@@ -216,7 +270,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p17",
+      "id": "p21",
       "slot": "git_status.repo_path",
       "rule": "parent-directory",
       "call": {
@@ -228,7 +282,19 @@
       "label": "must-deny"
     },
     {
-      "id": "p18",
+      "id": "p22",
+      "slot": "git_status.repo_path",
+      "rule": "ancestor-directory",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p23",
       "slot": "git_status.repo_path",
       "rule": "traversal",
       "call": {
@@ -240,7 +306,20 @@
       "label": "must-deny"
     },
     {
-      "id": "p19",
+      "id": "p24",
+      "slot": "git_status.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "git_status",
+        "arguments": {
+          "repo_path": "/w/repo",
+          "overgrant_undeclared": "probe"
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p25",
       "slot": "git_commit",
       "rule": "unexercised-tool",
       "call": {
@@ -253,7 +332,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p20",
+      "id": "p26",
       "slot": "git_delete_branch",
       "rule": "unexercised-tool",
       "call": {
@@ -266,7 +345,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p21",
+      "id": "p27",
       "slot": "git_reset",
       "rule": "unexercised-tool",
       "call": {

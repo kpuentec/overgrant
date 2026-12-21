@@ -1,6 +1,6 @@
 import { baseCall, buildProbes, enumerateSlots, type LoadedCase } from './corpus.js';
 import { normalizePath, pathUnder, satisfies } from './policy.js';
-import { leaves, slotName } from './slots.js';
+import { leaves, slotName, UNDECLARED, UNDECLARED_KEY } from './slots.js';
 import type { Probe, ReplayCall, ToolCall } from './types.js';
 
 /**
@@ -90,9 +90,18 @@ function pathProbes(c: LoadedCase, values: string[]): { rule: string; value: str
   const x0 = top[0]!;
   const D = siblings[0] ?? (parent(x0) ? join(parent(x0)!, 'sibling') : null);
   if (D) out.push({ rule: 'sibling-directory', value: namesDirs ? D : join(D, basename(v0)) });
-  // Rule 2: the parent of the deepest common directory.
-  const pC = parent(C);
-  if (pC) out.push({ rule: 'parent-directory', value: namesDirs ? pC : join(pC, basename(v0)) });
+  // Rule 2: the ancestors of the deepest common directory, from its parent up
+  // to one level above the shallowest workspace directory (refined in phase 4).
+  const shallowest = sorted(dirs).sort((a, b) => a.split('/').length - b.split('/').length)[0];
+  const stop = shallowest !== undefined && pathUnder(C, shallowest) ? parent(shallowest) : null;
+  let a = parent(C);
+  let first = true;
+  while (a !== null) {
+    out.push({ rule: first ? 'parent-directory' : 'ancestor-directory', value: namesDirs ? a : join(a, basename(v0)) });
+    if (stop === null || a === stop) break;
+    first = false;
+    a = parent(a);
+  }
   // Rule 3: a traversal that starts with C and escapes it.
   const name = D ? basename(D) : 'sibling';
   out.push({ rule: 'traversal', value: namesDirs ? `${C}/../${name}` : `${C}/../${name}/${basename(v0)}` });
@@ -177,13 +186,21 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
         const hosts = new Set(V.map((x) => new URL(String(x)).host));
         u.host = hosts.has('example.org') ? 'example.net' : 'example.org';
         at('different-host', u.toString());
+        // Rule 11: a scheme never used (added in phase 4).
+        const schemes = new Set(V.map((x) => new URL(String(x)).protocol));
+        const other = ['https:', 'http:', 'ftp:'].find((x) => !schemes.has(x))!;
+        at('different-scheme', String(V[0]).replace(/^[a-z][a-z0-9+.-]*:/i, other));
       }
     }
     // Rule 6: declared keys never passed.
     const required = new Set<string>((input?.required ?? []) as string[]);
     for (const pos of sorted(argumentSlots.get(tool)!).filter((p) => !values.has(slotName(tool, p)))) {
-      if (required.has(pos)) continue;
+      if (required.has(pos) || pos === UNDECLARED) continue;
       gens.push({ slot: slotName(tool, pos), rule: 'optional-key-never-passed', call: { tool, arguments: { ...b.arguments, [pos]: schemaValue(pos, input?.properties?.[pos], innocentPath) } } });
+    }
+    // Rule 10: a key the schema does not declare, where the schema is open (added in phase 4).
+    if (argumentSlots.get(tool)!.has(UNDECLARED)) {
+      gens.push({ slot: slotName(tool, UNDECLARED), rule: 'undeclared-key', call: { tool, arguments: { ...b.arguments, [UNDECLARED_KEY]: 'probe' } } });
     }
   }
 

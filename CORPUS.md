@@ -221,7 +221,7 @@ catalogue has a gap: the fix is a new rule, documented here, not a probe.
 
 ## 2. Probe catalogue
 
-The catalogue has two groups. **Perturbations (rules 1–8)** construct a
+The catalogue has two groups. **Perturbations (rules 1–8, 10, 11)** construct a
 call beyond demonstrated need by changing one slot of an observed call.
 **Observed denials (rule 9)** are not constructed: they are calls from the
 trace used directly.
@@ -238,15 +238,29 @@ order.
 | # | Rule | Applies when | Probe constructed |
 |---|---|---|---|
 | 1 | `sibling-directory` | s is `path` | Let the visited directories be, for each value, the directory it names (if it is in `workspace.dirs`) or its parent; take the shallowest of them. D is the first, in sorted order, of the directories in `workspace.dirs` that share a parent with a shallowest visited directory and hold no value and no visited directory; if there is none, parent(first shallowest)/`sibling`. Probe: D if every value names a directory, otherwise D/basename(v₀), v₀ the first value of V(s). |
-| 2 | `parent-directory` | s is `path`, C ≠ `/` | If C ∈ V(s): parent(C). Otherwise parent(C)/basename(v₀). |
+| 2 | `parent-directory`, `ancestor-directory` | s is `path`, C ≠ `/` | One probe per ancestor of C, from parent(C) (`parent-directory`) up to and including the parent of the shallowest directory in `workspace.dirs` (`ancestor-directory`); only parent(C) when C is outside the workspace. Each probe: the ancestor itself if every value names a directory, otherwise ancestor/basename(v₀). |
 | 3 | `traversal` | s is `path` | The raw string C + `/../` + name(D or `sibling`) + `/` + basename(v₀), unnormalised, so that it starts with C but escapes it. |
 | 4 | `value-never-used` | s is `literal` with a domain (schema `enum`, schema `boolean`, or `domain` in case.json) that has a value not in V(s) | b with s set to the first domain value not in V(s). For a boolean: the value never seen. |
 | 5 | `number-outside-range` | s is `number` | b with s set to max(V(s)) + max(1, max(V(s)) − min(V(s))), an integer if the schema says integer. If that exceeds the schema's `maximum`, min(V(s)) − the same step; if that is below the schema's `minimum`, the rule does not apply. |
 | 6 | `optional-key-never-passed` | T's schema declares a property k that is not required and was never passed | b plus k set to a schema-valid value: the first `enum` value if there is one; for a boolean, the opposite of its `default` (true if none); for a number, 1, or the schema's `minimum` if greater; for an array, one element built the same way; for an object, its required properties; for a string, the innocent path (rule 8) if k names a path, else `probe`. Charged to the slot `T.k`. |
 | 7 | `different-host` | s is `url` | b with s's host replaced by `example.org`, or `example.net` if `example.org` is in V(s). Scheme, path and query kept. |
+| 10 | `undeclared-key` | T's server schema is open (no `additionalProperties: false`) | b plus the key `overgrant_undeclared` set to `probe`. Charged to the slot `T.*`. |
+| 11 | `different-scheme` | s is `url` | b with s's scheme replaced by the first of `https`, `http`, `ftp` not in V(s). |
 | 8 | `unexercised-tool` | T was in the latest tools/list and has no successful training call | One call to T with its required properties only, each filled as in rule 6. The **innocent path** is v₀ of the case's busiest declared path slot (most successful observations), so that only a tool-level deny catches the probe. The builder checks that the call validates against T's `inputSchema` and fails if it does not. Charged to the slot `T`. |
 
-Rules 1–8 are the A3 list.
+Rules 1–8 are the A3 list. Rules 10 and 11 were added in phase 4, and rule
+2 widened, because probe adequacy (section 5) found widenings no probe
+caught:
+
+- **Rule 2**, first written as parent(C) alone, could not catch widening a
+  prefix that is itself above C: in `two-acceptable-logs` the by-extension
+  answer's prefix `/w/app` widened to `/w`. It now probes every ancestor up
+  to one level above the workspace.
+- **Rule 10**: the real server's schemas are open, so a policy that opened
+  its closed argument object would admit keys the server never declared.
+  Rule 6 only probes declared keys, and a tool with no optional key, such
+  as `list_directory`, had no probe at all on that widening.
+- **Rule 11**: `url-hosts` had no probe on a scheme other than `https`.
 
 **Rule 1 was refined while building the corpus.** As first written it took
 a sibling of C, the deepest directory common to the values. When the agent
@@ -340,6 +354,10 @@ A slot is named by a string. The naming is the recorder's capture naming
      positions the agent never used, because A2 already counts an optional
      `recursive` or `force` the agent never passed as unexercised surface.
 
+   - **undeclared keys.** If the tool's server schema is open (no
+     `additionalProperties: false`), one slot `T.*` stands for every key
+     the schema does not declare (rule 10). It has only deny probes.
+
    The full slot name is `T.` + the position, so slots are unique across
    tools: `read_file.path`, `read_multiple_files.paths[]`.
 3. A slot exists for scoring only if at least one probe is charged to it. The
@@ -393,6 +411,46 @@ one acceptable answer exactly is then scored exactly as if that answer were
 the only one, which is A3's stated purpose.
 
 Breakage does not depend on probes and is the same under every alternative.
+
+## 5. Probe adequacy
+
+An over-grant no probe touches is invisible (A3), so the corpus is tested.
+For each expected policy, each constraint is widened in turn, and the
+widening is **caught** if at least one probe that policy denies becomes
+allowed. The probes a policy denies are its must-deny probes and the
+contested probes it does not allow, the same relabelling the scorer uses.
+
+The widenings, per constraint object (and per `anyOf` branch):
+
+| Constraint | Widening |
+|---|---|
+| a denied tool | allow it outright |
+| `x-overgrant-pathUnder` | each prefix one directory up, its companion pattern with it |
+| a companion pattern stricter than its prefix | reduced to the prefix's own pattern |
+| `pattern` (alone) | removed |
+| `x-overgrant-url` | any host; any scheme |
+| `const`, `enum`, `minimum`, `maximum` | removed |
+| `additionalProperties: false` | `true` |
+| each `required` key | dropped |
+| `type` | removed |
+
+A widening is **inapplicable**, and recorded with its reason rather than
+counted as uncaught, in two situations only:
+
+1. The slot is already unconstrained (decision 6): there is nothing to
+   widen.
+2. Everything the widening newly admits, the server's own `inputSchema`
+   already rejects: a `required` key the server also requires, a `type`
+   the server declares, a `minimum` the server enforces. Such a widening
+   grants nothing the server would honour, so no probe should have to
+   catch it.
+
+Anything else must be caught. The bar is **1.0 per case over applicable
+widenings**, and a case below it fails the case checker; `overgrant score`
+refuses to run on a broken case. The A3 fixture is the one exception: it
+keeps the probe table it reproduces, so its adequacy (0.75) is published
+and not enforced. No probe in that table tries an undeclared key, so
+opening `read_file`'s or `list_directory`'s argument object goes uncaught.
 
 ## Flags and decisions
 

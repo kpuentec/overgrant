@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { checkCase, listCases, loadCase, scoringCase } from '../score/corpus.js';
 import { aggregate, scoreCase, type CaseScore } from '../score/score.js';
+import { ADEQUACY_THRESHOLD, probeAdequacy } from '../score/adequacy.js';
 import { UsageError } from './record.js';
 
 /**
@@ -49,6 +50,12 @@ export interface ScoreRun {
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
   aggregate: ReturnType<typeof aggregate>;
   excludedNeverOfferedFailed: number;
+  /** Probe adequacy per case; the aggregate is pooled over non-fixture cases (widenings caught / applicable). */
+  adequacy: {
+    threshold: number;
+    cases: { case: string; fixture?: string; caught: number; applicable: number; inapplicable: number; adequacy: number | null }[];
+    aggregate: { caught: number; applicable: number; inapplicable: number; adequacy: number | null };
+  };
 }
 
 export function runScoring(a: ScoreArgs): ScoreRun {
@@ -58,6 +65,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const cases: ScoreRun['cases'] = [];
   const forAggregate: CaseScore[] = [];
   let excluded = 0;
+  const adequacy: ScoreRun['adequacy']['cases'] = [];
   for (const name of names) {
     const c = loadCase(join(a.corpus, 'cases', name));
     const problems = checkCase(c);
@@ -65,6 +73,8 @@ export function runScoring(a: ScoreArgs): ScoreRun {
     const sc = scoringCase(c);
     cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), provenance: c.meta.provenance, unique: sc.unique, alternatives: sc.alternatives });
     excluded += sc.fixture ? 0 : sc.excludedNeverOfferedFailed;
+    const ad = probeAdequacy(c, c.expectedDocs, sc.probes);
+    adequacy.push({ case: name, ...(sc.fixture ? { fixture: sc.fixture } : {}), caught: ad.caught, applicable: ad.applicable, inapplicable: ad.inapplicable, adequacy: ad.adequacy });
     const policies = [...[...c.expected].map(([n, d]) => [`expected:${n}`, d] as const), ...[...c.validation]];
     policies.forEach(([pname, d], i) => {
       if (a.policy !== undefined && pname !== a.policy && !(a.policy === 'expected' && pname.startsWith('expected:'))) return;
@@ -80,7 +90,18 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
   const nonUnique = corpusCases.filter((c) => !c.unique).length;
   const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance };
-  return { corpus: a.corpus, cases, composition, scores, aggregate: aggregate(forAggregate), excludedNeverOfferedFailed: excluded };
+  const pool = adequacy.filter((x) => !x.fixture);
+  const sum = (k: 'caught' | 'applicable' | 'inapplicable') => pool.reduce((m, x) => m + x[k], 0);
+  const adequacyAggregate = { caught: sum('caught'), applicable: sum('applicable'), inapplicable: sum('inapplicable'), adequacy: sum('applicable') ? sum('caught') / sum('applicable') : null };
+  return {
+    corpus: a.corpus,
+    cases,
+    composition,
+    scores,
+    aggregate: aggregate(forAggregate),
+    excludedNeverOfferedFailed: excluded,
+    adequacy: { threshold: ADEQUACY_THRESHOLD, cases: adequacy, aggregate: adequacyAggregate },
+  };
 }
 
 const num = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2));
@@ -115,6 +136,14 @@ export function renderScore(r: ScoreRun): string {
     ...table([
       ['policy', 'cases', 'recall', 'over-grant', 'precision', 'breakage-in', 'breakage-held-out', 'held-out-cases'],
       ...r.aggregate.map((g) => [g.policy, String(g.cases), num(g.recall), num(g.overGrant), num(g.precision), num(g.breakageInSample), num(g.breakageHeldOut), String(g.heldOutCases)]),
+    ]),
+  );
+  out.push('', `probe adequacy (widenings caught / applicable; threshold ${r.adequacy.threshold.toFixed(2)}, enforced except on scorer-validation fixtures)`);
+  out.push(
+    ...table([
+      ['case', 'caught', 'applicable', 'inapplicable', 'adequacy'],
+      ...r.adequacy.cases.map((x) => [x.fixture ? `${x.case} [${x.fixture}]` : x.case, String(x.caught), String(x.applicable), String(x.inapplicable), num(x.adequacy)]),
+      ['aggregate (pooled, fixtures excluded)', String(r.adequacy.aggregate.caught), String(r.adequacy.aggregate.applicable), String(r.adequacy.aggregate.inapplicable), num(r.adequacy.aggregate.adequacy)],
     ]),
   );
   const k = r.composition;

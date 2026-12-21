@@ -86,6 +86,19 @@
     },
     {
       "id": "p07",
+      "slot": "fetch.url",
+      "rule": "different-scheme",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "http://docs.example.com/guide",
+          "max_length": 5000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p08",
       "slot": "fetch.raw",
       "rule": "optional-key-never-passed",
       "call": {
@@ -94,6 +107,20 @@
           "url": "https://docs.example.com/guide",
           "max_length": 5000,
           "raw": true
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p09",
+      "slot": "fetch.*",
+      "rule": "undeclared-key",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://docs.example.com/guide",
+          "max_length": 5000,
+          "overgrant_undeclared": "probe"
         }
       },
       "label": "must-deny"
