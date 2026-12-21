@@ -204,63 +204,76 @@ unchanged, and raise breakage for the too-narrow one. It does, in every
 case. The held-out figures are for hand-written policies standing for
 derived ones, which is an assumption (OPEN_QUESTIONS.md 17).
 
-From `overgrant score`, 12 corpus cases, cases weighted equally, the A3
-validation fixture excluded. Over-grant and precision are given for
-argument slots (the headline), for whole-tool slots, and blended over every
-slot:
+**Value-slot over-grant is the headline.** A value slot is an argument the
+agent actually passed: a path, a branch name, a URL, a page size. That is
+where policies differ. The other slots are a correctness check, not a
+result. A key slot is an optional key never passed or a key the server
+does not declare, and a whole-tool slot is a tool never used. Any closed,
+deny-by-default policy denies those, so their over-grant is near zero for
+every sane policy. Blending them in mostly counts how many unused tools the
+server has: a filesystem case has sixteen of them beside two or three value
+slots.
 
-| Hand-written policy | Recall | Over-grant, arguments | Over-grant, whole tools | Over-grant, all | Precision, arguments | Precision, whole tools | Precision, all | Breakage, in-sample | Breakage, held-out (11 cases) |
-|---|---|---|---|---|---|---|---|---|---|
-| expected | 1.00 | 0.00 | 0.00 | 0.00 | 1.00 | n/a | 1.00 | 0.00 | 0.00 |
-| too-wide | 1.00 | 0.08 | 0.11 | 0.11 | 0.80 | 0.00 | 0.61 | 0.00 | 0.00 |
-| too-narrow | 0.58 | 0.00 | 0.00 | 0.00 | 1.00 | n/a | 1.00 | 0.04 | 0.91 |
+From `overgrant score`, 16 corpus cases, cases weighted equally, the A3
+validation fixture excluded:
 
-The too-wide argument over-grant is low for three reasons, each a property
-of these validation policies and of the catalogue, not of a generator:
+| Hand-written policy | Recall | **Over-grant, value** | Over-grant, key | Over-grant, whole tool | Over-grant, all | **Precision, value** | Precision, key | Precision, whole tool | Precision, all | Breakage, in-sample | Breakage, held-out (15 cases) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| expected | 1.00 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.00 | 0.00 |
+| too-wide | 1.00 | **0.29** | 0.00 | 0.09 | 0.14 | **0.79** | n/a | 0.00 | 0.66 | 0.00 | 0.00 |
+| too-narrow | 0.62 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.03 | 0.88 |
 
-- Three of the twelve too-wide policies widen only whole tools (a default
-  allow, two extra tools, one extra tool), and a fourth widens a tool plus
-  one exact path; their argument over-grant is 0 or near it. Over the nine
-  that widen an argument, it is 0.10.
-- Of the 63 argument slots with deny probes, 40 are keys: an optional key
-  never passed (rule 6) or an undeclared key (rule 10). Every too-wide
-  policy keeps a closed argument object, so these slots score 0. Over the
-  23 value slots alone, too-wide over-grant is 0.22.
-- A path rule one directory too wide admits the sibling and the parent
-  probe, but still denies the ancestor probes and the traversal, so a wide
-  path slot scores 2 of 5, not 1.
+The denominators, summed over the 16 cases: 53 value slots, 71 key slots
+and 210 whole-tool slots carry deny probes.
 
-Precision on whole-tool slots is 0.00 whenever it is defined: an
+Three things keep the too-wide value figure well below 1:
+
+- Three of the sixteen too-wide policies widen only whole tools (a default
+  allow, two extra tools, one extra tool). Their value over-grant is 0. That
+  is by design: they exist to test the whole-tool column.
+- A too-wide policy widens one or two slots of a case and leaves the rest
+  exact.
+- A path rule one directory too wide admits the sibling and parent probes
+  but still denies the ancestor probes and the traversal. A wide path slot
+  scores 2 of 5, not 1.
+
+Precision on whole-tool slots is 0.00 wherever it is defined: an
 unexercised tool has no must-allow probe, so any policy that permits it
-permits only what it should not. The blended over-grant is dominated by
-whole-tool slots (168 of 231 deny-probed slots in these cases), which is
-why the argument figure leads. The per-case table names the worst slot.
-The held-out breakage of the too-narrow policies rests on one or two
-held-out calls per case.
+permits only what it should not. Precision on key slots is undefined for
+all three policies, because none of them permits an unpassed key. The
+per-case table names the worst slot. The held-out breakage of the
+too-narrow policies rests on one to four held-out calls per case.
 
 The scorer itself reproduces DESIGN.md A3's hand-computed worked example
 exactly: recall 0.83, over-grant 0.20, precision 0.75, in-sample breakage
 0, held-out breakage 0.25. Split by kind, that example's over-grant is 0.50
-on its two argument slots and 0.00 on its three whole-tool slots.
+on its two value slots and 0.00 on its three whole-tool slots.
 
 About the corpus:
 
-- 12 cases: 8 recorded against the real
-  `@modelcontextprotocol/server-filesystem` 2.5.0 (18 tools, its own
-  schemas and annotations), 2 against a fake server serving that server's
-  captured tool list, 2 synthetic. CORPUS.md lists them.
-- Cases with more than one acceptable answer: 1 of 12. This is this
-  corpus's own figure, a description of how it was authored.
-- Probe adequacy: 234 of 234 applicable widenings of the expected policies
-  are caught by at least one probe. 70 are inapplicable: 69 because the
+- 16 cases, 14 of them recorded against real servers:
+  `@modelcontextprotocol/server-filesystem` 2.5.0 (18 tools), and from
+  PyPI via `uvx` `mcp-server-git` 2026.12.18 (15 tools) and
+  `mcp-server-fetch` 2026.12.18. Each was recorded with its own schemas and
+  annotations. The other 2 cases ran a fake server serving the filesystem
+  server's captured tool list. CORPUS.md lists them.
+- Cases with more than one acceptable answer: 1 of 16. This figure describes
+  how this corpus was authored.
+- Probe adequacy: 323 of 323 applicable widenings of the expected policies
+  are caught by at least one probe. 130 are inapplicable: 129 because the
   server's own schema already rejects what they would admit, which trusts
   the server to enforce its schema (THREAT_MODEL.md), and 1 because the
-  slot was already unconstrained.
-  The bar is 1.0 per case. The A3 worked example's own probe table, kept
-  unchanged as a fixture, scores 0.75: no probe in it tries an undeclared
-  argument.
+  slot was already unconstrained. The bar is 1.0 per case. The A3 worked
+  example's own probe table, kept unchanged as a fixture, scores 0.75: no
+  probe in it tries an undeclared argument.
+- One failed call in the corpus, a read of a file the agent created
+  next, is labelled must-allow by the author instead of must-deny by the
+  catalogue (CORPUS.md, rule 9). The count is published.
 - Every must-deny probe is generated by a fixed catalogue (CORPUS.md
-  section 2), so the number of deny probes on a slot is set by rule.
+  section 2), so the number of deny probes on a slot is set by rule. Which
+  value a literal slot's probe tries is not wholly set by rule: it is the
+  first value of the author's declared domain not in the trace, so the
+  author's ordering of the domain chooses it.
 
 ## Limitations
 

@@ -171,7 +171,7 @@ widening of an expected policy as inapplicable when the server's own
 declares. No probe tests those widenings. A server whose handler accepts
 what its schema forbids, a number where it declares a string or a call
 missing a required key, would honour calls that no probe in the corpus
-checks a policy denies. 69 of the 70 inapplicable widenings in the corpus
+checks a policy denies. 129 of the 130 inapplicable widenings in the corpus
 rest on this. The asymmetry is deliberate: an annotation is a claim about
 behaviour with no mechanism behind it, while a schema is published for
 clients to validate against and is the server's contract. It is still a

@@ -103,6 +103,11 @@ M2.
     synthetic samples (DEFENSE.md appendix). Measure the false-positive rate
     on real argument values from dogfooding, by shape class, and the
     false-negative rate on a set of real-format test credentials.
+    Evidence, 2026-12-21: recording the PyPI servers, the entropy layer
+    redacted the argument `mcp-server-git==2026.12.18` in the logged launch
+    command (`[redacted:entropy]`). A pinned package spec is not a secret.
+    The parsed `launch` field kept the name and version, so identity was
+    not lost, but the raw command was. Not fixed in M4 phase 0.
 
 14. **Are the client configuration paths `wedge` looks in correct?** PARTLY
     RESOLVED 2026-12-21. Checked against official documentation:
@@ -149,7 +154,13 @@ M2.
     actually derived from the first k sessions, and the M3 figures must not
     be quoted as held-out performance of anything.
 
-18. **Will rule 9 mislabel ordinary failures?** Likely, in real use. Rule 9
+18. **Will rule 9 mislabel ordinary failures?** CASE ADDED, 2026-12-21
+    (`read-then-create`). The conflict is real: without intervention the
+    checker rejects the case. Resolved for the corpus by an authored
+    must-allow on the identical call, which rule 9 then skips, with the
+    count published (CORPUS.md, rule 9). Still open for real use: the
+    generator has no author, and the log keeps no error content. The
+    original entry follows. Likely, in real use. Rule 9
     turns every failed call whose value lies outside what succeeded into a
     must-deny probe. "The agent tries to read a file that does not exist
     yet, then creates it" is an ordinary workflow, and it yields a deny

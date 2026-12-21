@@ -127,7 +127,7 @@ Stub. To be answered with M4, against DESIGN.md D2 and MCPProxy issue #1700.
 
 Because the scorer is built so that each way it could flatter a policy is
 either closed or published. That is a claim about the method. The corpus is
-small (twelve cases), and no generator exists yet, so there are no accuracy
+small (sixteen cases), and no generator exists yet, so there are no accuracy
 numbers for overgrant's own policies to trust or distrust.
 
 ### What the scorer sees
@@ -147,7 +147,13 @@ numbers for overgrant's own policies to trust or distrust.
   side of every case is set by rule and not by how suspicious the author
   felt. When a case seemed to need an authored deny probe, the catalogue
   gained a rule instead (four refinements and additions so far, each
-  recorded with the case that exposed it).
+  recorded with the case that exposed it). Two exceptions are published.
+  For a literal slot, the probe tries the first value of the author's
+  domain not in the trace, so the author's order chooses the value. And
+  one failed call, a read of a file the agent then created, is labelled
+  must-allow by the author where rule 9 would make it must-deny. The log
+  cannot tell "not found" from "denied" (CORPUS.md, rule 9), and the count
+  is in the output.
 - **The recorder's own output.** Breakage replays the successful calls of
   the recorded sessions, where "successful" is the recorder's
   classification in the session log. The client transcript supplies the
@@ -160,11 +166,10 @@ numbers for overgrant's own policies to trust or distrust.
 - **An over-grant no probe touches.** Probe adequacy is mutation testing of
   the corpus: every constraint of every expected policy is widened in turn,
   and a case is rejected unless some probe the policy denies becomes
-  allowed. The bar is 1.0 over applicable widenings and it is met: 234 of
-  234. A widening is inapplicable only when the server's own schema already
-  rejects everything it would admit, or the slot is already unconstrained;
-  the 70 inapplicable widenings are listed with their reasons by the test
-  suite. Running adequacy found three gaps in the catalogue as first
+  allowed. The bar is 1.0 over applicable widenings and it is met: 323 of
+  323. A widening is inapplicable only when the server's own schema already
+  rejects everything it would admit (129), or the slot is already
+  unconstrained (1); each is listed with its reason (question 6). Running adequacy found three gaps in the catalogue as first
   written, all now rules.
 - **A probe that cannot fail.** A call to a tool the server never offered,
   which only ever failed, would be denied by any deny-by-default policy.
@@ -191,19 +196,22 @@ numbers for overgrant's own policies to trust or distrust.
   sequence case yet.
 - **Whether the expected answer is right.** Must-allow probes and expected
   policies encode the author's judgement of need. The corpus records that
-  judgement; it does not validate it. One case in twelve admits more than
+  judgement; it does not validate it. One case in sixteen admits more than
   one answer; others could reasonably be argued to.
 - **Severity.** Slots are weighted equally, so a wide-open slot on a
-  deletion tool costs the same as one on a read tool, and one wide path
-  slot among twenty is a few hundredths of over-grant. The per-case table
+  deletion tool costs the same as one on a read tool. Blended over every
+  slot, one wide path slot among twenty is a few hundredths of over-grant.
+  That is why value-slot over-grant leads: over the slots where policies
+  differ, the same wide slot costs a third or a half. The per-case table
   names the worst slot as the substitute for weighting (A3).
 - **Filesystem truth and results.** Path checks are lexical, and a policy
   is a function of the request (A2). Nothing here measures what a permitted
   call returns.
-- **Generality.** Eight cases are real recordings, but all against one
-  server. Two cases are synthetic because the real git and fetch servers
-  were not available. The cases were written by the same person who wrote
-  the scorer.
+- **Generality.** Fourteen cases are real recordings against three
+  servers (filesystem, git, fetch); two ran a fake server serving the
+  filesystem server's tool list. That is three servers, all reference
+  implementations. The cases were written by the same person who wrote the
+  scorer.
 
 Known limitation, recorded now: in M3 there is no generator, so a held-out
 breakage figure is computed for a hand-written policy that stands for a
@@ -224,8 +232,8 @@ Stub. Depends on open question 1 (a week of real traces across two clients).
 They are trusted in one place, and the count is published. Probe adequacy
 (DEFENSE question 3, CORPUS.md section 5) skips a widening of the expected
 policy when the server's `inputSchema` already rejects everything the
-widening would admit. Of the 70 widenings skipped over the 12 corpus cases,
-69 are skipped on that ground and 1 because the slot was already
+widening would admit. Of the 130 widenings skipped over the 16 corpus cases,
+129 are skipped on that ground and 1 because the slot was already
 unconstrained; `overgrant score` reports the two separately.
 
 Annotations are untrusted because nothing enforces them: `destructiveHint`
@@ -235,7 +243,7 @@ against, and a server that breaks it breaks well-behaved clients, so the
 incentive runs toward keeping it. That is why the asymmetry is acceptable,
 not a proof that it is safe. A server that accepts calls outside its
 declared schema, a number for a declared string or a call missing a
-required key, makes those 69 widenings real, and no probe would show it.
+required key, makes those 129 widenings real, and no probe would show it.
 THREAT_MODEL.md records this as a threat against the tool. Closing it means
 one probe per skipped widening that the corpus runs against the real server
 to confirm the rejection; that is not done.

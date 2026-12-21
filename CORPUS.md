@@ -293,15 +293,41 @@ must-deny probe, but A3's catalogue has no rule that produces it.
 | A call to an offered tool that did not succeed (any outcome but `succeeded`) | its tool has no successful call, or one of its slot values is not in V(s) | the call, verbatim | the first slot, in key order, whose value is not in V(s); the whole tool `T` if T has no successful call |
 | A call to a tool never offered that **succeeded** | always | the call, verbatim | the whole-tool slot `T` |
 
-**Known limitation of rule 9.** A failed call whose value lies inside what
-the agent legitimately needs (a read of a file in its working directory
-that does not exist) would become a must-deny probe the expected policy
-allows, and the checker would reject the case. No case in the corpus has
-one. When one is needed, rule 9 needs a condition that decides, without the
-author, which failures are beyond need; the session log does not keep
-error content, so that condition does not exist yet. This is likely to bite
-in real use (OPEN_QUESTIONS.md 18): reading a file that does not exist yet
-and then creating it is an ordinary workflow. A case with one is due in M4.
+**Rule 9 and failures that were needs (M4 phase 0, `read-then-create`).**
+A failed call whose value lies inside what the agent legitimately needs is
+not a denial. The case: the agent reads `docs/TODO.md` before it exists,
+the read fails, the next call creates the file, and the held-out session
+reads it. Rule 9 as written turns that read into a must-deny probe, the
+expected policy (reads anywhere in the project) allows it, and the checker
+rejects the case (`p43: must-deny, but allowed by only`). This is a
+conflict in the catalogue, not a bug: rule 9 has to decide which
+failures are beyond need, and the session log keeps no error content, so
+the information that decides it (not found versus permission denied) is
+not there.
+
+Resolution: **the author decides, visibly.** A failed training call that
+the author also writes, as the identical call, among the must-allow probes
+is skipped by rule 9, and the authored must-allow label stands with its
+`why`. Every other failure stays must-deny. `overgrant score` publishes the
+number of such author decisions (1 in the corpus), and a test shows the
+case breaking without it. This puts author judgement on the deny side of
+one probe, which the catalogue otherwise keeps rule-bound; the count is
+the price of saying so.
+
+Rejected alternatives:
+- Labelling rule 9 probes from the expected policies, as rules 1–8 are.
+  The checker would then never catch an expected policy that admits a
+  failed call that was a real denial, such as the `/etc/hosts` reads in
+  `failed-calls`.
+- A sequence rule: a failure is a need if a later successful call names
+  the same value (here, the `write_file` of the same path). That is a
+  heuristic about intent, and it would also excuse an agent that is refused
+  a read and then overwrites the file. It may be worth having as a
+  generator signal; it is not a labelling rule.
+
+What this means for the generator: B4 still holds, and a failed call grants
+nothing. A literal-set policy derived from the trace denies this probe and
+loses recall on the slot. A prefix covering the directory allows it.
 
 A call to a tool never offered that only ever **failed** creates no slot and
 no probe. Any deny-by-default policy denies it, so the probe could not fail,
@@ -365,6 +391,17 @@ A slot is named by a string. The naming is the recorder's capture naming
 3. A slot exists for scoring only if at least one probe is charged to it. The
    case checker fails a case in which an exercised slot has no must-allow
    probe.
+
+**Slot kinds.** The scorer reports over-grant and precision per kind as
+well as blended (M3 decision, refined in M4 phase 0):
+
+| Kind | Slots | Why it is reported apart |
+|---|---|---|
+| value | observed leaf positions: values the agent passed | where policies differ; the headline |
+| key | declared, never passed (rule 6), and undeclared (`T.*`, rule 10) | denied by any closed argument object: a correctness indicator |
+| whole-tool | `T` | denied by any deny-by-default policy: a correctness indicator |
+
+The case loader gives the scorer each slot's kind from this enumeration.
 
 Failed calls do not create slots for an exercised tool: a key that only ever
 appeared in a failed call is the slot `T.k` from rule 6, if declared, and
@@ -452,9 +489,9 @@ assumption the first does not: that the server enforces its own
 `inputSchema`. Server annotations are treated as untrusted claims
 everywhere else in this project, and a server that accepts calls outside
 its declared schema breaks this ground (THREAT_MODEL.md, DEFENSE.md
-question 6). Over the 12 corpus cases: 1 widening is inapplicable as a
-no-op (a free-text slot already unconstrained) and 69 on the server's
-schema (44 `type` removals, 23 `required` drops, 2 `minimum` removals).
+question 6). Over the 16 corpus cases: 1 widening is inapplicable as a
+no-op (a free-text slot already unconstrained) and 129 on the server's
+schema (74 `type` removals, 47 `required` drops, 8 `minimum` removals).
 
 Anything else must be caught. The bar is **1.0 per case over applicable
 widenings**, and a case below it fails the case checker; `overgrant score`
@@ -501,11 +538,16 @@ decision taken on it.
 
 ## The corpus
 
-Twelve cases, plus the A3 scorer validation fixture. **Real** cases were
-recorded through `overgrant record` against
-`@modelcontextprotocol/server-filesystem@2.5.0`, with its 18 tools, real
-schemas and annotations, in a fixture workspace under
-`/private/tmp/ogc/<case>/w/app`. **Synthetic, real surface** cases ran the
+Sixteen cases, plus the A3 scorer validation fixture. **Real** cases were
+recorded through `overgrant record` against a real server, with its own
+schemas and annotations: `@modelcontextprotocol/server-filesystem@2.5.0`
+(18 tools; fixture workspace under `/private/tmp/ogc/<case>/w/app`), and
+from PyPI via `uvx`, `mcp-server-git==2026.12.18` (15 tools; a fixture
+repository built with fixed identity and dates under
+`/private/tmp/ogc/<case>/w/repo`, so commit ids are stable) and
+`mcp-server-fetch==2026.12.18` (1 tool; real fetches of public Python
+documentation pages). The PyPI packages are pinned; their own dependencies
+are resolved by uv when installed. **Synthetic, real surface** cases ran the
 fake server serving that server's captured tools/list
 (`test/corpus/fs-surface-2.5.0.json`), for behaviour the real server does
 not have. **Synthetic** cases ran the fake server with a made-up surface,
@@ -523,14 +565,21 @@ for shapes no available real server produces.
 | `two-acceptable-logs` | real | **no** | B6's incomparable minima: `logs/` or `.log` files |
 | `tools-added-mid-stream` | synthetic, real surface | yes | `move_file` and `copy_file` added with `list_changed` (B3) |
 | `never-offered-answered` | synthetic, real surface | yes | an unlisted `get_env` that the server answers |
-| `branch-misclassification` | synthetic | yes | `feature/login` parses as a path; a prefix generalisation admits `feature/logout` |
-| `url-hosts` | synthetic | yes | a URL host constraint; a number range |
+| `read-then-create` | real | yes | OPEN_QUESTIONS 18: a read fails because the file does not exist yet, then the agent creates it; the failed read is a need (rule 9) |
+| `branch-misclassification` | real (git) | yes | `feature/login` parses as a path; a prefix generalisation admits `feature/logout` |
+| `git-review` | real (git) | yes | read-only review: HEAD-relative revisions, a diff target, an enum scope, a branch type, log depth and context lines |
+| `git-feature-branch` | real (git) | yes | branch names that look like paths, created from one base; held-out creates a new one |
+| `url-hosts` | real (fetch) | yes | a URL host constraint; a number |
+| `fetch-paged` | real (fetch) | yes | chunked reading: page size, offset, `raw`, timeout; four of five arguments are numbers or booleans |
 
-The real git and fetch MCP servers need `uvx`, which is not installed
-here, so the last two cases are synthetic. The branch-name case would be
-stronger against a real git server.
+`branch-misclassification` and `url-hosts` were synthetic in M3, because
+`uvx` was not installed; M4 phase 0 re-recorded them against the real
+servers with the same calls (url-hosts on a real host, docs.python.org).
 
-**Cases with more than one acceptable answer: 1 of 12 (0.08).** That is
+**Slots with deny probes, by kind (M4 phase 0):** 53 value slots, 71 key
+slots, 210 whole-tool slots. In M3 the value count was 23.
+
+**Cases with more than one acceptable answer: 1 of 16 (0.06).** That is
 this corpus's own figure. It describes how this corpus was authored, not a
-property of MCP traces, and with twelve cases it has no precision worth
+property of MCP traces, and with sixteen cases it has no precision worth
 quoting beyond the count.
