@@ -24,3 +24,23 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node --test --test-concurrency=1 dist/test/*.test.js
+
+  # Against the real filesystem MCP server, fetched with npx at test time.
+  # Non-blocking: a failed npx fetch must not fail the build. A real
+  # regression still shows as a failed job on the run.
+  integration:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node --test --test-concurrency=1 dist/test/integration/*.test.js
