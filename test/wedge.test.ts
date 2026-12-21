@@ -83,7 +83,7 @@ test('wedge: unreadable JSON is reported without echoing the file', async () => 
   writeFileSync(p, '{"mcpServers": {"x": {"env": {"T": "leaky-token"}} ');
   const r = await runCli(['wedge', '--config', p]);
   assert.ok(!r.stdout.toString().includes('leaky-token'));
-  assert.match(r.stdout.toString(), /cannot read as JSON/);
+  assert.match(r.stdout.toString(), /present, not valid JSON; skipped/);
 });
 
 test('wedge: unknown client is a usage error', async () => {
@@ -109,4 +109,38 @@ test('wedge --local: the printed line actually runs and records', async () => {
   assert.equal(files.length, 1);
   const end = readFileSync(join(home, 'sessions', files[0]!), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
   assert.equal(end.binding.id, 'cursor:fake');
+});
+
+test('wedge: lists every location it checked, with status', async () => {
+  const home = tempDir();
+  const project = tempDir();
+  const r = await runCli(['wedge', '--client', 'cursor'], { env: { ...process.env, HOME: home, USERPROFILE: home }, cwd: project });
+  assert.equal(r.code, 1);
+  const out = r.stdout.toString();
+  assert.match(out, /cursor project: .*\.cursor\/mcp\.json - not present/);
+  assert.match(out, /cursor global: .*\.cursor\/mcp\.json - not present/);
+});
+
+test('wedge: claude-code reads project .mcp.json and local scope under projects[cwd]; user scope is flagged as undocumented', async () => {
+  const home = tempDir();
+  const project = (await import('node:fs')).realpathSync(tempDir());
+  writeFileSync(join(project, '.mcp.json'), JSON.stringify({ mcpServers: { proj: { command: 'npx', args: ['proj-server'] } } }));
+  writeFileSync(
+    join(home, '.claude.json'),
+    JSON.stringify({
+      mcpServers: { usr: { command: 'uvx', args: ['user-server'] } },
+      projects: { [project]: { mcpServers: { loc: { command: 'node', args: ['local.js'], env: { K: 'hidden-env' } } } }, '/other': { mcpServers: { nope: { command: 'x' } } } },
+    }),
+  );
+  const r = await runCli(['wedge', '--client', 'claude-code'], { env: { ...process.env, HOME: home, USERPROFILE: home }, cwd: project });
+  assert.equal(r.code, 0, r.stderr.toString());
+  const out = r.stdout.toString();
+  assert.match(out, /server "proj"/);
+  assert.match(out, /server "loc"/);
+  assert.match(out, /server "usr"/);
+  assert.doesNotMatch(out, /server "nope"/, 'other projects are not touched');
+  assert.ok(!out.includes('hidden-env'));
+  assert.match(out, /claude-code user: .* \[location not documented by the client; assumed\]/);
+  assert.match(out, /source: https:\/\/code\.claude\.com\/docs\/en\/mcp, checked 2026-12-21/);
+  assert.ok(out.includes('"--profile","claude-code","--server-id","loc"'));
 });

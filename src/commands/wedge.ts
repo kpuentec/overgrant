@@ -15,30 +15,87 @@ import { UsageError } from './record.js';
  * Environment blocks are never echoed: only the number of variables.
  */
 
-export interface ClientDef {
-  id: string;
-  /** Candidate config paths, first existing wins. */
-  paths: () => string[];
+type Servers = Record<string, Entry>;
+
+function mcpServersAt(doc: unknown, ...path: string[]): Servers | null {
+  let cur: unknown = doc;
+  for (const k of path) {
+    if (!cur || typeof cur !== 'object') return null;
+    cur = (cur as Record<string, unknown>)[k];
+  }
+  return cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as Servers) : null;
 }
 
+export interface ConfigLocation {
+  path: string;
+  /** Which of the client's configuration scopes this is. */
+  scope: string;
+  /** Where in the document the server map lives, for display. */
+  key: string;
+  select: (doc: unknown) => Servers | null;
+  /** Documentation source and date checked, or null if the location is not documented. */
+  source: string | null;
+}
+
+export interface ClientDef {
+  id: string;
+  locations: () => ConfigLocation[];
+}
+
+const CHECKED = '2026-12-21';
+const MCP_LOCAL_SERVERS = 'https://modelcontextprotocol.io/docs/develop/connect-local-servers';
+const CURSOR_MCP = 'https://cursor.com/docs/context/mcp (redirects to https://docs.grok.com/build/agents-window/mcp)';
+const CLAUDE_CODE_MCP = 'https://code.claude.com/docs/en/mcp';
+
 /**
- * Config locations as commonly documented by each client. Written from
- * memory, not verified against each client's current documentation; use
- * --config to point at a file directly. Tracked in OPEN_QUESTIONS.md.
+ * Client configuration locations, each checked against the client's
+ * documentation on the date given. A location with source null is not
+ * documented: wedge still reads it if the file exists, and says so.
  */
 export const CLIENTS: ClientDef[] = [
   {
     id: 'claude-desktop',
-    paths: () => {
+    locations: () => {
       const home = homedir();
-      if (process.platform === 'darwin') return [join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')];
-      if (process.platform === 'win32') return [join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'Claude', 'claude_desktop_config.json')];
-      return [join(process.env.XDG_CONFIG_HOME ?? join(home, '.config'), 'Claude', 'claude_desktop_config.json')];
+      const path =
+        process.platform === 'darwin'
+          ? join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
+          : process.platform === 'win32'
+            ? join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'Claude', 'claude_desktop_config.json')
+            : join(home, '.config', 'Claude', 'claude_desktop_config.json');
+      // Same page lists all three OS paths; Linux is a beta platform
+      // (https://support.claude.com/en/articles/10065433-installing-claude-desktop).
+      return [{ path, scope: 'app', key: 'mcpServers', select: (d) => mcpServersAt(d, 'mcpServers'), source: `${MCP_LOCAL_SERVERS}, checked ${CHECKED}` }];
     },
   },
-  { id: 'claude-code', paths: () => [join(process.cwd(), '.mcp.json'), join(homedir(), '.claude.json')] },
-  { id: 'cursor', paths: () => [join(process.cwd(), '.cursor', 'mcp.json'), join(homedir(), '.cursor', 'mcp.json')] },
-  { id: 'windsurf', paths: () => [join(homedir(), '.codeium', 'windsurf', 'mcp_config.json')] },
+  {
+    id: 'claude-code',
+    locations: () => {
+      const cwd = process.cwd();
+      const user = join(homedir(), '.claude.json');
+      return [
+        { path: join(cwd, '.mcp.json'), scope: 'project', key: 'mcpServers', select: (d) => mcpServersAt(d, 'mcpServers'), source: `${CLAUDE_CODE_MCP}, checked ${CHECKED}` },
+        {
+          path: user,
+          scope: `local (this directory)`,
+          key: `projects[${JSON.stringify(cwd)}].mcpServers`,
+          select: (d) => mcpServersAt(d, 'projects', cwd, 'mcpServers'),
+          source: `${CLAUDE_CODE_MCP}, checked ${CHECKED}`,
+        },
+        // The docs say user-scope servers are "stored in ~/.claude.json" but
+        // give no example of where in the file. A top-level mcpServers key is
+        // an assumption, and wedge says so when it uses it.
+        { path: user, scope: 'user', key: 'mcpServers', select: (d) => mcpServersAt(d, 'mcpServers'), source: null },
+      ];
+    },
+  },
+  {
+    id: 'cursor',
+    locations: () => [
+      { path: join(process.cwd(), '.cursor', 'mcp.json'), scope: 'project', key: 'mcpServers', select: (d) => mcpServersAt(d, 'mcpServers'), source: `${CURSOR_MCP}, checked ${CHECKED}` },
+      { path: join(homedir(), '.cursor', 'mcp.json'), scope: 'global', key: 'mcpServers', select: (d) => mcpServersAt(d, 'mcpServers'), source: `${CURSOR_MCP}, checked ${CHECKED}` },
+    ],
+  },
 ];
 
 export interface WedgeArgs {
@@ -145,63 +202,73 @@ export function wedgeEntry(name: string, e: Entry, profile: string, local: boole
   return out;
 }
 
-function serversOf(doc: unknown): Record<string, Entry> | null {
-  if (!doc || typeof doc !== 'object') return null;
-  const d = doc as Record<string, unknown>;
-  const s = d.mcpServers ?? d.servers;
-  return s && typeof s === 'object' ? (s as Record<string, Entry>) : null;
+function readJson(path: string): { ok: true; doc: unknown } | { ok: false; why: string } | null {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' ? null : { ok: false, why: code ?? 'unreadable' };
+  }
+  try {
+    return { ok: true, doc: JSON.parse(text) };
+  } catch {
+    // Never echo the file or the parser's message: either may quote a token.
+    return { ok: false, why: 'not valid JSON' };
+  }
 }
 
 export function runWedge(a: WedgeArgs): number {
-  const targets: { client: string; path: string }[] = [];
+  const locations: { client: string; loc: ConfigLocation }[] = [];
   if (a.config) {
-    targets.push({ client: a.client ?? 'custom', path: a.config });
+    locations.push({
+      client: a.client ?? 'custom',
+      loc: { path: a.config, scope: 'named with --config', key: 'mcpServers', select: (d) => mcpServersAt(d, 'mcpServers') ?? mcpServersAt(d, 'servers'), source: 'named with --config' },
+    });
   } else {
-    for (const c of CLIENTS) {
-      if (a.client && c.id !== a.client) continue;
-      for (const p of c.paths()) {
-        try {
-          readFileSync(p);
-          targets.push({ client: c.id, path: p });
-          break;
-        } catch {
-          // not present
-        }
-      }
-    }
-  }
-  if (targets.length === 0) {
-    const where = a.client ? CLIENTS.find((c) => c.id === a.client)!.paths() : CLIENTS.flatMap((c) => c.paths());
-    process.stderr.write(`overgrant: no client configuration found. Looked in:\n${where.map((p) => `  ${p}`).join('\n')}\nPass --config <path> to name one.\n`);
-    return 1;
+    for (const c of CLIENTS) if (!a.client || c.id === a.client) for (const loc of c.locations()) locations.push({ client: c.id, loc });
   }
 
-  const out: string[] = [];
+  const out: string[] = ['Checked:'];
+  const found: { client: string; loc: ConfigLocation; servers: Servers }[] = [];
+  for (const { client, loc } of locations) {
+    const r = readJson(loc.path);
+    let status: string;
+    if (r === null) status = 'not present';
+    else if (!r.ok) status = `present, ${r.why}; skipped`;
+    else {
+      const servers = loc.select(r.doc);
+      if (!servers) status = `present, no ${loc.key}`;
+      else {
+        status = `${Object.keys(servers).length} server(s) under ${loc.key}`;
+        found.push({ client, loc, servers });
+      }
+    }
+    const unverified = loc.source === null ? '  [location not documented by the client; assumed]' : '';
+    out.push(`  ${client} ${loc.scope}: ${loc.path} - ${status}${unverified}`);
+  }
+  out.push('');
+
   let matched = 0;
-  for (const t of targets) {
-    let doc: unknown;
-    try {
-      doc = JSON.parse(readFileSync(t.path, 'utf8'));
-    } catch (err) {
-      // Never echo the file: it may hold tokens.
-      out.push(`${t.client}  ${t.path}`, `  cannot read as JSON (${(err as NodeJS.ErrnoException).code ?? 'parse error'}); skipped.`, '');
-      continue;
-    }
-    const servers = serversOf(doc);
-    out.push(`${t.client}  ${t.path}`);
-    if (!servers || Object.keys(servers).length === 0) {
-      out.push('  no MCP servers configured.', '');
-      continue;
-    }
+  for (const { client, loc, servers } of found) {
+    out.push(`${client} (${loc.scope})  ${loc.path}  ${loc.key}`);
+    out.push(loc.source === null ? '  note: this location is not in the client\'s documentation. Check that the client reads it before editing.' : `  source: ${loc.source}`);
     out.push('');
     for (const [name, entry] of Object.entries(servers)) {
       if (a.server && name !== a.server) continue;
       matched++;
-      out.push(...wedgeEntry(name, entry ?? {}, a.profile ?? t.client, a.local));
+      out.push(...wedgeEntry(name, entry ?? {}, a.profile ?? client, a.local));
     }
   }
+
+  if (found.length === 0) {
+    process.stdout.write(out.join('\n') + '\n');
+    process.stderr.write('overgrant: no client configuration with MCP servers found. Pass --config <path> to name one.\n');
+    return 1;
+  }
   if (a.server && matched === 0) {
-    process.stderr.write(`overgrant: no server named ${q(a.server)} in ${targets.map((t) => t.path).join(', ')}\n`);
+    process.stdout.write(out.join('\n') + '\n');
+    process.stderr.write(`overgrant: no server named ${q(a.server)} in the configurations above\n`);
     return 1;
   }
   out.push('Nothing was changed. Edit the file yourself, then restart the client.');

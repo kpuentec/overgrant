@@ -102,6 +102,7 @@ export interface RunOptions {
   separateWrites?: boolean;
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
+  cwd?: string;
 }
 
 export function collect(child: ChildProcess, timeoutMs = 60_000): Promise<RunResult> {
@@ -135,7 +136,7 @@ export async function writeAll(child: ChildProcess, input: Buffer | Buffer[] | u
 }
 
 export function run(cmd: string, args: string[], opts: RunOptions = {}): Promise<RunResult> {
-  const child = spawn(cmd, args, { env: opts.env ?? process.env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(cmd, args, { env: opts.env ?? process.env, stdio: ['pipe', 'pipe', 'pipe'], ...(opts.cwd ? { cwd: opts.cwd } : {}) });
   const done = collect(child, opts.timeoutMs);
   void writeAll(child, opts.input, opts.separateWrites ?? false);
   return done;

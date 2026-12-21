@@ -208,8 +208,10 @@ measurement until then.
 - A frame with a duplicate JSON key is forwarded but not interpreted, because
   different parsers read it differently.
 - Path values are kept as given; nothing resolves symbolic links.
-- Client configuration locations used by `wedge` are from memory. Use
-  `--config` if yours is elsewhere.
+- `wedge` knows Claude Desktop, Claude Code and Cursor. Their config
+  locations were checked against each client's documentation on 2026-12-21;
+  the one exception, Claude Code's user scope in `~/.claude.json`, is not
+  documented and is flagged when used. Use `--config` for anything else.
 
 ## Status
 

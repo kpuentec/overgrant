@@ -85,10 +85,24 @@ M2.
     on real argument values from dogfooding, by shape class, and the
     false-negative rate on a set of real-format test credentials.
 
-14. **Are the client configuration paths `wedge` looks in correct?** They were
-    written from memory for Claude Desktop, Claude Code, Cursor and Windsurf on
-    macOS, Linux and Windows. Check each against the client's documentation.
-    `--config` works regardless.
+14. **Are the client configuration paths `wedge` looks in correct?** PARTLY
+    RESOLVED 2026-12-21. Checked against official documentation:
+
+    | Client | Location | Status | Source |
+    |---|---|---|---|
+    | Claude Desktop, macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` | confirmed | https://modelcontextprotocol.io/docs/develop/connect-local-servers |
+    | Claude Desktop, Windows | `%APPDATA%\Claude\claude_desktop_config.json` | confirmed | same |
+    | Claude Desktop, Linux (beta) | `~/.config/Claude/claude_desktop_config.json` | confirmed | same; Linux support: https://support.claude.com/en/articles/10065433-installing-claude-desktop |
+    | Cursor, project | `.cursor/mcp.json` | confirmed | https://cursor.com/docs/context/mcp (now redirects to https://docs.grok.com/build/agents-window/mcp) |
+    | Cursor, global | `~/.cursor/mcp.json` | confirmed | same |
+    | Claude Code, project | `.mcp.json`, key `mcpServers` | confirmed | https://code.claude.com/docs/en/mcp |
+    | Claude Code, local | `~/.claude.json`, key `projects[<project path>].mcpServers` | confirmed | same |
+    | Claude Code, user | `~/.claude.json`, key `mcpServers` | **not documented**: the docs name the file but not the key | same |
+    | Windsurf | `~/.codeium/windsurf/mcp_config.json` | **not confirmed**: the docs URL now redirects to Devin documentation, which does not mention it. Removed from `wedge` | https://docs.windsurf.com/windsurf/cascade/mcp |
+
+    Open: the Claude Code user-scope key. `wedge` still reads it if present and
+    labels it as an assumption. It also prints every location it checked and
+    what it found there.
 
 15. **Is the destructiveness word list any good?** The unexercised ranking is a
     heuristic over tool names and schema keys. Measure it against the tools of
