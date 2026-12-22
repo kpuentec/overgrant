@@ -14,7 +14,7 @@
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { USER_AGENT } from './crawl.js';
+import { REQUEST_TIMEOUT_MS, USER_AGENT } from './crawl.js';
 import { credentialFree, DATA, launchPackage, locallyLaunchable, readSnapshot } from './classify.js';
 
 const API = 'https://pypistats.org/api/packages';
@@ -36,7 +36,7 @@ async function fetchOne(name: string, state: { last: number }): Promise<{ status
     if (wait > 0) await sleep(wait);
     state.last = Date.now();
     try {
-      const r = await fetch(`${API}/${encodeURIComponent(name)}/overall?mirrors=false`, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' } });
+      const r = await fetch(`${API}/${encodeURIComponent(name)}/overall?mirrors=false`, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       const remaining = Number(r.headers.get('x-ratelimit-remaining'));
       const reset = Number(r.headers.get('x-ratelimit-reset'));
       if (r.status === 429) {

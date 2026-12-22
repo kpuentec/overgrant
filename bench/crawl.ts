@@ -15,6 +15,12 @@ const BASE = 'https://registry.modelcontextprotocol.io/v0/servers';
 const DATA = fileURLToPath(new URL('../../bench/data/', import.meta.url));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * A request that has not finished in this time is abandoned and retried. Without
+ * a limit, a connection that died while the host slept hangs the crawl forever.
+ */
+export const REQUEST_TIMEOUT_MS = 60_000;
+
 /** GET with the published conduct: one user agent, at most three retries with a growing pause. */
 export async function get(url: string, minGapMs: number, state: { last: number }): Promise<{ status: number; body: unknown }> {
   for (let attempt = 0; ; attempt++) {
@@ -22,7 +28,7 @@ export async function get(url: string, minGapMs: number, state: { last: number }
     if (wait > 0) await sleep(wait);
     state.last = Date.now();
     try {
-      const r = await fetch(url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' } });
+      const r = await fetch(url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
       return { status: r.status, body: r.status === 200 ? await r.json() : await r.text() };
     } catch (e) {
