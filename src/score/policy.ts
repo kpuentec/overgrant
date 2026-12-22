@@ -32,7 +32,7 @@ const RESTRICTING = new Set([
   'x-overgrant-url',
 ]);
 /** Keywords that restrict nothing; allowed and ignored. */
-const ANNOTATIONS = new Set(['x-overgrant-unconstrained', 'description', 'title', '$comment']);
+const ANNOTATIONS = new Set(['x-overgrant-unconstrained', 'x-overgrant-derivation', 'description', 'title', '$comment']);
 
 export class PolicyError extends Error {}
 

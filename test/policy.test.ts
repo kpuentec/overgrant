@@ -158,3 +158,62 @@ test('overgrant policy: one binding derives without --binding; several need it; 
   const none = await runCli(['policy', '--binding', 'nope'], { env });
   assert.equal(none.code, 1);
 });
+
+// ---------------------------------------------------------------- phase 2: path prefixes, evidence-gated
+const reads = (day: string, paths: string[], outcome?: string) => session(day, ['read'], paths.map((p) => ['read', { path: p }, outcome] as [string, Record<string, unknown>, string?]));
+const prefixPolicy = (ss: SessionInput[]) => {
+  const d = derive(ss, { phase: 'prefix' });
+  const p = loadPolicy(d.policy);
+  return { d, ok: (path: string) => p.decide({ tool: 'read', arguments: { path } }) === 'allow' };
+};
+
+test('prefix: two distinct children of a directory across two session-days earn the directory, trace-only', () => {
+  const { d, ok } = prefixPolicy([reads('2026-12-01', ['/w/app/src/a.ts']), reads('2026-12-02', ['/w/app/src/b.ts'])]);
+  assert.ok(ok('/w/app/src/new.ts') && ok('/w/app/src/util/deep.ts'), 'new places inside the directory');
+  assert.ok(!ok('/w/app/tests/a.ts') && !ok('/w/app/a.ts') && !ok('/w/app/srcx/a.ts'), 'never above it, whole segments only');
+  assert.ok(!ok('/w/app/src/../secrets/.env'), 'a traversal is denied');
+  const slot = d.tools.find((t) => t.tool === 'read')!.slots[0]!;
+  assert.deepEqual(slot.prefixes, [{ prefix: '/w/app/src', knowledge: 'trace-only', children: ['/w/app/src/a.ts', '/w/app/src/b.ts'], sessionDays: 2 }]);
+  const schema = (d.policy.tools as any).read.arguments.properties.path;
+  assert.equal(schema['x-overgrant-derivation'].knowledge, 'trace-only', 'the emitted rule records its knowledge source');
+});
+
+test('prefix gate 1: evidence from one session-day stays a literal set, however many children', () => {
+  const { ok } = prefixPolicy([reads('2026-12-01', ['/w/app/src/a.ts', '/w/app/src/b.ts', '/w/app/src/c.ts'])]);
+  assert.ok(ok('/w/app/src/a.ts') && !ok('/w/app/src/d.ts'));
+});
+
+test('prefix: one child across two session-days is not evidence of going to new places', () => {
+  const { ok } = prefixPolicy([reads('2026-12-01', ['/w/app/src/a.ts']), reads('2026-12-02', ['/w/app/src/a.ts'])]);
+  assert.ok(!ok('/w/app/src/b.ts'));
+});
+
+test('prefix gate 2: a failed call never contributes', () => {
+  const { ok } = prefixPolicy([reads('2026-12-01', ['/w/app/src/a.ts']), reads('2026-12-02', ['/w/app/src/b.ts'], 'tool_error')]);
+  assert.ok(ok('/w/app/src/a.ts') && !ok('/w/app/src/b.ts') && !ok('/w/app/src/c.ts'));
+});
+
+test('prefix: a parent whose only visited child is a directory is not generalised; values outside a prefix stay literal', () => {
+  const { ok } = prefixPolicy([
+    reads('2026-12-01', ['/w/app/src/a.ts', '/w/app/README.md']),
+    reads('2026-12-02', ['/w/app/src/b.ts']),
+  ]);
+  assert.ok(ok('/w/app/src/c.ts'), 'src earned');
+  assert.ok(ok('/w/app/README.md') && !ok('/w/app/package.json'), '/w/app has children src (a directory) and README.md, but on one session-day');
+});
+
+test('prefix: relative path-like values (branch names) are never generalised', () => {
+  const d = derive([
+    session('2026-12-01', ['checkout'], [['checkout', { branch: 'feature/login' }]]),
+    session('2026-12-02', ['checkout'], [['checkout', { branch: 'feature/search' }]]),
+  ], { phase: 'prefix' });
+  const p = loadPolicy(d.policy);
+  assert.equal(p.decide({ tool: 'checkout', arguments: { branch: 'feature/logout' } }), 'deny');
+});
+
+test('prefix on the corpus: in-sample breakage stays zero', () => {
+  for (const c of corpusCases) {
+    const d = derive(c.meta.sessions.train.map((n) => ({ events: c.sessions.get(n)!.events })), { phase: 'prefix' });
+    assert.equal(scoreCase(scoringCase(c), 'derived:prefix', loadPolicy(d.policy)).breakageInSample.rate, 0, c.meta.name);
+  }
+});

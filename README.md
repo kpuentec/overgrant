@@ -91,14 +91,14 @@ destructive, and a server that annotates is grading itself.
 overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
 overgrant report [--binding <id>] [--json]
 overgrant wedge  [--client <name>] [--server <name>] [--config <path>] [--profile <label>] [--local]
-overgrant policy [--binding <id>] [--json]
+overgrant policy [--binding <id>] [--phase literal|prefix] [--json]
 overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--json]
 ```
 
 `policy` derives a policy for one binding from its recorded sessions and
 prints it; `--json` prints the policy document. It writes nothing and
-enforces nothing. In this version it emits literal sets only (the floor,
-below).
+enforces nothing. `--phase literal` gives the floor; the default, `prefix`,
+adds evidence-gated path prefixes (Metrics, below).
 
 `score` scores policies against the corpus in `corpus/` and prints a
 per-case table, the aggregate, probe adequacy and the corpus composition.
@@ -237,6 +237,42 @@ classifier did not recognise. One remains in the corpus: a search pattern
 `*.ts`, which is a glob and stays hashed (DEFENSE.md appendix explains
 why), in a free-text slot with no deny probe.
 
+### Path prefixes, evidence-gated (M4 phase 2)
+
+The second version adds path prefixes per DESIGN.md A2, trace-only. A
+directory becomes a prefix when successful calls touched at least two
+distinct direct children of it across at least two session-days. The
+prefix is the directory itself, never above it. Failed calls never
+contribute, and every prefix records its knowledge source and its
+evidence. Everything else stays as in the floor.
+
+| Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | **Breakage, held-out** |
+|---|---|---|---|---|---|---|
+| derived: literal (the floor) | 0.64 | **0.00** | 0.00 | **1.00** | 0.00 | **0.68** |
+| derived: prefix | 0.79 | **0.00** | 0.00 | **1.00** | 0.00 | **0.28** |
+| delta | +0.14 | 0.00 | 0.00 | 0.00 | 0.00 | **-0.40** |
+
+Prefixes earn their place on held-out breakage. They were earned in 8 of
+the 16 cases. Held-out breakage falls in 7 of them and reaches zero in 6.
+It is unchanged in `read-then-create` (2 of 2), where the earned prefix is
+on writes and the held-out calls are reads. It rises in no case.
+
+**The zero over-grant does not show that prefixes are free.** In every
+case where a prefix was earned, the expected answer is that same prefix,
+so the catalogue's path probes (sibling directory, ancestors, traversal)
+are all outside it. And the catalogue has no probe for an unvisited file
+inside a visited directory. A case whose right answer is a literal set of
+paths, such as an agent that reads two named config files on two days,
+would therefore not register the over-grant of a prefix that the gate
+grants it. The corpus cannot yet price a wrong prefix. That is the next
+thing to measure (OPEN_QUESTIONS.md 21).
+
+What still breaks held-out sessions after phase 2 (0.28): numbers outside
+the observed set (`max_count` 15 and 8, `context_lines` 1), new branch
+names and revisions (`feature/import`, `HEAD~2`), reads in a slot with no
+earned prefix (`read-then-create`), and one-session training where gate 1
+holds everything literal (`tools-added-mid-stream`).
+
 ### Scorer validation
 
 **These numbers validate the scorer, not the generator.** Each corpus case carries three
@@ -343,7 +379,8 @@ About the corpus:
 
 Milestones M0 (byte-transparent passthrough), M1 (recording), M2 (report)
 and M3 (corpus and scorer) are implemented. The policy generator (M4) is
-in progress: phase 1, the literal floor, is implemented. The design for the rest, and the reasoning behind
+in progress: phase 1, the literal floor, and phase 2, evidence-gated path
+prefixes, are implemented. The design for the rest, and the reasoning behind
 every choice above, is in [DESIGN.md](DESIGN.md). Questions that need data
 are in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 

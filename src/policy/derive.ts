@@ -1,7 +1,7 @@
 import type { SlotRecord } from '../record/capture.js';
 import type { SessionEvent, ToolCall as LoggedCall, ToolResult, ToolsList } from '../record/events.js';
 import { VERSION } from '../version.js';
-import { POLICY_FORMAT } from '../score/policy.js';
+import { normalizePath, pathUnder, pathUnderPattern, POLICY_FORMAT } from '../score/policy.js';
 
 /**
  * The policy generator (M4). It reads session logs, the recorder's own
@@ -21,9 +21,26 @@ import { POLICY_FORMAT } from '../score/policy.js';
  *     the CAPTURE-LIMITED reason `value-not-kept` and its cause: another
  *     capture level would constrain it (DESIGN.md A2, revision 2026-12-21).
  * No prefixes, ranges or format classes.
+ *
+ * Phase 2 (`prefix`): the floor, plus path prefixes per DESIGN.md A2,
+ * trace-only (the default knowledge source; the filesystem check is not
+ * implemented). For a slot whose values are all absolute paths, a directory
+ * D becomes a prefix when the successful calls touched at least
+ * PREFIX_MIN_CHILDREN distinct direct children of D across at least
+ * PREFIX_MIN_SESSION_DAYS session-days. That is the evidence that the agent
+ * keeps going to new places inside D. The prefix is D itself, so it never
+ * rises above the deepest directory common to the observations at that
+ * level: a parent whose only visited child is a directory is not
+ * generalised. Values under no prefix stay literal. Failed calls never
+ * contribute, because only granting calls reach a slot. Each prefix records
+ * its knowledge source and its evidence.
  */
 
-export const GENERATOR_PHASES = ['literal'] as const;
+export const GENERATOR_PHASES = ['literal', 'prefix'] as const;
+/** Gate 1 (DESIGN.md A2): no generalisation beyond a literal set on evidence from fewer than two session-days. */
+export const PREFIX_MIN_SESSION_DAYS = 2;
+/** A directory is generalised only when the agent touched several distinct children of it (A2): here, two. */
+export const PREFIX_MIN_CHILDREN = 2;
 export type GeneratorPhase = (typeof GENERATOR_PHASES)[number];
 
 /** DESIGN.md A2: nothing about the data lets any policy constrain the slot. */
@@ -77,8 +94,18 @@ export interface DerivedSlot {
   /** For a literal on a URL: the captured fields the sets are over. */
   over?: 'value' | 'scheme-and-host';
   values?: unknown[];
+  /** Phase 2: directories generalised to prefixes, with their evidence; `values` then lists what stays literal. */
+  prefixes?: PathPrefix[];
   unconstrained?: Unconstrained;
   evidence: SlotEvidence;
+}
+
+export interface PathPrefix {
+  prefix: string;
+  /** Where the knowledge that justified the prefix came from (DESIGN.md A2). */
+  knowledge: 'trace-only';
+  children: string[];
+  sessionDays: number;
 }
 
 export interface DerivedTool {
@@ -167,7 +194,29 @@ function steps(slot: string): string[] {
 type Node = { leaf?: Leaf; children: Map<string, Node> };
 const node = (): Node => ({ children: new Map() });
 
-function constrain(leaf: Leaf): { schema: Schema; slot: Omit<DerivedSlot, 'slot' | 'evidence'> } {
+const parentOf = (p: string) => (p === '/' ? null : p.slice(0, p.lastIndexOf('/')) || '/');
+
+/** Phase 2: which directories of a path slot earn a prefix. */
+function prefixesFor(leaf: Leaf): PathPrefix[] {
+  const byDir = new Map<string, { children: Set<string>; calls: Observed[] }>();
+  for (const { r, call } of leaf.records) {
+    const v = typeof r.value === 'string' ? normalizePath(r.value) : null;
+    const d = v === null ? null : parentOf(v);
+    if (v === null || d === null) continue;
+    const g = byDir.get(d) ?? { children: new Set(), calls: [] };
+    g.children.add(v);
+    g.calls.push(call);
+    byDir.set(d, g);
+  }
+  const earned = [...byDir.entries()]
+    .filter(([, g]) => g.children.size >= PREFIX_MIN_CHILDREN && days(g.calls) >= PREFIX_MIN_SESSION_DAYS)
+    .map(([prefix, g]) => ({ prefix, knowledge: 'trace-only' as const, children: [...g.children].sort(), sessionDays: days(g.calls) }))
+    .sort((a, b) => (a.prefix < b.prefix ? -1 : 1));
+  // A prefix under another earned prefix adds nothing.
+  return earned.filter((p) => !earned.some((o) => o !== p && pathUnder(p.prefix, o.prefix)));
+}
+
+function constrain(leaf: Leaf, phase: GeneratorPhase): { schema: Schema; slot: Omit<DerivedSlot, 'slot' | 'evidence'> } {
   const rs = leaf.records.map((x) => x.r);
   const types = [...new Set(rs.map((r) => r.type))].sort();
   const typeOf = types.length === 1 ? types[0]! : types;
@@ -203,6 +252,20 @@ function constrain(leaf: Leaf): { schema: Schema; slot: Omit<DerivedSlot, 'slot'
   const values: unknown[] = [];
   for (const r of rs) if (!values.some((v) => key(v) === key(r.value))) values.push(r.value);
   sortValues(values);
+  if (phase === 'prefix' && rs.every((r) => r.shape === 'path')) {
+    const prefixes = prefixesFor(leaf);
+    if (prefixes.length) {
+      const rest = values.filter((v) => !prefixes.some((p) => typeof v === 'string' && pathUnder(v, p.prefix)));
+      const branches: Schema[] = prefixes.map((p) => ({
+        type: 'string',
+        'x-overgrant-pathUnder': [p.prefix],
+        pattern: pathUnderPattern(p.prefix),
+        'x-overgrant-derivation': { knowledge: p.knowledge, children: p.children.length, sessionDays: p.sessionDays },
+      }));
+      if (rest.length) branches.push({ enum: rest });
+      return { schema: branches.length === 1 ? branches[0]! : { anyOf: branches }, slot: { constraint: 'literal', over: 'value', values: rest, prefixes } };
+    }
+  }
   return { schema: { enum: values }, slot: { constraint: 'literal', over: 'value', values } };
 }
 
@@ -213,28 +276,29 @@ function evidence(leaf: Leaf): SlotEvidence {
 }
 
 /** Build the schema of one node; collect the slot entries on the way. */
-function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[]): Schema {
+function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[], phase: GeneratorPhase): Schema {
   const name = (p: string[]) => `${tool}.${p.join('.').replace(/\.\[\]/g, '[]')}`;
   const arr = n.children.get('[]');
   const props = [...n.children.entries()].filter(([k]) => k !== '[]');
   if (props.length > 0) {
     const properties: Record<string, Schema> = {};
-    for (const [k, child] of props.sort(([a], [b]) => (a < b ? -1 : 1))) properties[k] = schemaOf(child, [...path, k], tool, out);
+    for (const [k, child] of props.sort(([a], [b]) => (a < b ? -1 : 1))) properties[k] = schemaOf(child, [...path, k], tool, out, phase);
     return { type: 'object', properties, additionalProperties: false };
   }
-  if (arr) return { type: 'array', items: schemaOf(arr, [...path, '[]'], tool, out) };
+  if (arr) return { type: 'array', items: schemaOf(arr, [...path, '[]'], tool, out, phase) };
   if (n.leaf) {
     const shapes = new Set(n.leaf.records.map((x) => x.r.shape));
     if (shapes.size === 1 && shapes.has('empty-object')) return { type: 'object', additionalProperties: false };
     if (shapes.size === 1 && shapes.has('empty-array')) return { type: 'array', items: { enum: [] } };
-    const { schema, slot } = constrain(n.leaf);
+    const { schema, slot } = constrain(n.leaf, phase);
     out.push({ slot: name(path), ...slot, evidence: evidence(n.leaf) });
     return schema;
   }
   return { type: 'object', additionalProperties: false };
 }
 
-export function derive(sessions: SessionInput[], opts: { binding?: Record<string, unknown> } = {}): Derivation {
+export function derive(sessions: SessionInput[], opts: { binding?: Record<string, unknown>; phase?: GeneratorPhase } = {}): Derivation {
+  const phase = opts.phase ?? 'literal';
   const { calls, surface, surfaceFingerprint } = observe(sessions);
   const granting = calls.filter((c) => c.ok && c.offered);
   const toolNames = [...new Set([...surface, ...calls.filter((c) => c.offered).map((c) => c.tool)])].sort();
@@ -276,7 +340,7 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
       }
     }
     const slots: DerivedSlot[] = [];
-    const args = schemaOf(root, [], tool, slots);
+    const args = schemaOf(root, [], tool, slots, phase);
     // Keys present in every granting call are required; the rest are optional, but still the only keys allowed.
     const required = [...new Set(mine.flatMap((c) => c.args.keys))].filter((k) => mine.every((c) => c.args.keys.includes(k))).sort();
     if (required.length) args.required = required;
@@ -294,12 +358,15 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
   const ungranted = [...new Set(calls.filter((c) => !c.offered && c.ok).map((c) => c.tool))].sort().map((tool) => ({ tool, calls: calls.filter((c) => c.tool === tool && c.ok && !c.offered).length }));
   const policy = {
     format: POLICY_FORMAT,
-    description: 'Derived by overgrant from recorded sessions: literal sets only (M4 phase 1, the floor).',
+    description:
+      phase === 'literal'
+        ? 'Derived by overgrant from recorded sessions: literal sets only (M4 phase 1, the floor).'
+        : 'Derived by overgrant from recorded sessions: literal sets, and path prefixes where two session-days of evidence show the agent going to new places in a directory (M4 phase 2, trace-only).',
     default: 'deny',
-    generator: { name: 'overgrant', version: VERSION, phase: 'literal' },
+    generator: { name: 'overgrant', version: VERSION, phase },
     ...(opts.binding ? { binding: opts.binding } : {}),
     derivedFrom: { sessions: sessions.length, sessionDays: days(calls), surfaceFingerprint },
     tools: policyTools,
   };
-  return { phase: 'literal', policy, tools, ungranted, sessions: sessions.length, sessionDays: days(calls), intrinsic, captureLimited };
+  return { phase, policy, tools, ungranted, sessions: sessions.length, sessionDays: days(calls), intrinsic, captureLimited };
 }

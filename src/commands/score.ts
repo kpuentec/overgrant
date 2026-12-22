@@ -114,7 +114,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
       adequacy: ad.adequacy,
     });
     // The generator sees the training session logs and nothing else; the scorer sees only its Decider.
-    const derivations = GENERATOR_PHASES.map((phase) => [phase, derive(c.meta.sessions.train.map((n) => ({ name: n, events: c.sessions.get(n)!.events })))] as const);
+    const derivations = GENERATOR_PHASES.map((phase) => [phase, derive(c.meta.sessions.train.map((n) => ({ name: n, events: c.sessions.get(n)!.events })), { phase })] as const);
     if (!sc.fixture) for (const x of derivations[0]![1].captureLimited) captureLimited.push({ case: name, ...x });
     const derived = derivations.map(([phase, d]) => [`derived:${phase}`, loadPolicy(d.policy)] as const);
     const policies = [...[...c.expected].map(([n, d]) => [`expected:${n}`, d] as const), ...[...c.validation], ...derived];

@@ -215,3 +215,17 @@ M2.
     uses `~`, outside the recorder's short-enumerable-string class, so it
     is hashed. Options: admit `~` and `^` to that class, or accept it.
 
+21. **What does a wrong prefix cost?** Not measured yet. M4 phase 2's path
+    prefixes show zero value over-grant on the corpus, but in every case
+    that earned a prefix the expected answer is that prefix. The catalogue
+    probes paths only outward (sibling directory, ancestors, traversal);
+    it has no probe for an unvisited file inside a visited directory. That
+    probe is beyond need when the right answer is a literal set of paths,
+    and within need when it is a prefix, so it cannot simply be added as a
+    must-deny rule: it would break every prefix case. Needed: a case whose
+    right answer is a literal path set and whose trace passes the gate (two
+    named files read in one directory on two session-days), and a way for
+    the catalogue to probe inward only where the expected answer is a
+    literal set. Until then the prefix phase's over-grant figure is a lower
+    bound.
+
