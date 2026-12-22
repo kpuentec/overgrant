@@ -19,6 +19,7 @@
   },
   "unique": false,
   "ambiguity": "The agent read three .log files in logs/. Its need is either the logs/ directory or .log files in the workspace; the trace does not say which.",
+  "derivationAmbiguity": "Trained on two session-days: a.log on the first, b.log and a.log again on the second. logs/ as a directory, .log files anywhere, and exactly the two files read are all consistent with that.",
   "slots": {
     "read_text_file.path": {
       "type": "path"

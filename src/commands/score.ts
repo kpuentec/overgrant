@@ -50,12 +50,15 @@ export function parseScoreArgs(argv: string[]): ScoreArgs {
 
 export interface ScoreRun {
   corpus: string;
-  cases: { name: string; fixture?: string; provenance: string; unique: boolean; alternatives: string[] }[];
+  cases: { name: string; fixture?: string; provenance: string; unique: boolean; uniqueAtDerivation: boolean; alternatives: string[] }[];
   /** Over non-fixture cases. */
   composition: {
     cases: number;
     nonUnique: number;
     nonUniqueFraction: number | null;
+    /** The primary figure (B6, at derivation time): cases whose training sessions alone support more than one policy. */
+    nonUniqueAtDerivation: number;
+    nonUniqueAtDerivationFraction: number | null;
     provenance: Record<string, number>;
     /** Slots with at least one deny probe, by kind, summed over corpus cases: the denominators behind the over-grant figures. */
     denySlots: Record<SlotKind, number>;
@@ -98,7 +101,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
     const problems = checkCase(c);
     if (problems.length) throw new Error(`case ${name} is broken:\n  ${problems.join('\n  ')}`);
     const sc = scoringCase(c);
-    cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), provenance: c.meta.provenance, unique: sc.unique, alternatives: sc.alternatives });
+    cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), provenance: c.meta.provenance, unique: sc.unique, uniqueAtDerivation: !c.meta.derivationAmbiguity, alternatives: sc.alternatives });
     excluded += sc.fixture ? 0 : sc.excludedNeverOfferedFailed;
     if (!sc.fixture) {
       for (const x of neededFailures(c)) {
@@ -139,7 +142,9 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const provenance: Record<string, number> = {};
   for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
   const nonUnique = corpusCases.filter((c) => !c.unique).length;
-  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots, captureLimited, neededFailures: needed, outOfScope };
+  const nonUniqueAtDerivation = corpusCases.filter((c) => !c.uniqueAtDerivation).length;
+  const frac = (n: number) => (corpusCases.length ? n / corpusCases.length : null);
+  const composition = { cases: corpusCases.length, nonUniqueAtDerivation, nonUniqueAtDerivationFraction: frac(nonUniqueAtDerivation), nonUnique, nonUniqueFraction: frac(nonUnique), provenance, denySlots, captureLimited, neededFailures: needed, outOfScope };
   const pool = adequacy.filter((x) => !x.fixture);
   const sum = (k: 'caught' | 'applicable' | 'inapplicable' | 'inapplicableNoOp' | 'inapplicableServerSchema') => pool.reduce((m, x) => m + x[k], 0);
   const adequacyAggregate = {
@@ -232,7 +237,8 @@ export function renderScore(r: ScoreRun): string {
   );
   const k = r.composition;
   out.push('', `corpus cases: ${k.cases}; ${Object.entries(k.provenance).sort().map(([p, n]) => `${p} ${n}`).join(', ')}`);
-  out.push(`cases with more than one acceptable answer: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)})`);
+  out.push(`cases with more than one acceptable answer at derivation time (training sessions only): ${k.nonUniqueAtDerivation} of ${k.cases} (${num(k.nonUniqueAtDerivationFraction)})`);
+  out.push(`  of those, answers that survive contact with the held-out session: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)}); scoring uses these`);
   out.push(`capture-limited slots in the derived floor (the recorder kept no value to list): ${k.captureLimited.length}`);
   for (const c of k.captureLimited) out.push(`  ${c.case} ${c.slot}: ${c.causes.join(', ')} (${c.shapes.join(', ')})`);
   out.push(`slots with deny probes: value ${k.denySlots.value}, key ${k.denySlots.key}, whole-tool ${k.denySlots['whole-tool']}`);

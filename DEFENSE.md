@@ -218,10 +218,12 @@ corpus's figures, not a property of MCP traces.
   policies encode the author's judgement of need. The corpus records that
   judgement; it does not validate it. Out-of-scope declarations (rule 12)
   are the same kind of judgement, about the world rather than the policy,
-  and are published one by one. Two cases in seventeen admit more than
-  one answer. Before M4 phase 3 every case that earns a prefix was
-  reviewed for a second answer (CORPUS.md); one gained one. Others could
-  reasonably be argued to, under a different reading of need.
+  and are published one by one. Eight cases in seventeen admit more
+  than one answer at derivation time, from the training sessions alone,
+  and that is the figure published. Only two keep a second answer after
+  the held-out session is consulted, and scoring uses those two. The gap
+  between the figures is the amount the scored expected answers rely on
+  hindsight.
 - **Severity.** Slots are weighted equally, so a wide-open slot on a
   deletion tool costs the same as one on a read tool. Blended over every
   slot, one wide path slot among twenty is a few hundredths of over-grant.

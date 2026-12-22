@@ -18,6 +18,7 @@
   },
   "unique": true,
   "ambiguity": null,
+  "derivationAmbiguity": "Trained on two session-days, on each of which the agent read a file of src/ it had not read before (a.ts, then b.ts). Both src/ as a directory and exactly the files read are consistent with that; only the held-out session, which the generator does not have, shows it going on to src/util/.",
   "slots": {
     "read_text_file.path": {
       "type": "path"

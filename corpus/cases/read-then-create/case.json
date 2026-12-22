@@ -19,6 +19,7 @@
   },
   "unique": false,
   "ambiguity": "The agent created two new files in docs/ on two session-days and wrote nothing else; the held-out session writes nothing. Whether its write need is docs/ as a directory, which includes overwriting the existing guide.md it only read, or only the files it created, the trace does not say.",
+  "derivationAmbiguity": "Trained on two session-days, on each of which the agent created one new file in docs/. Whether its write need is docs/ as a directory or only the files it created, the training sessions do not say.",
   "slots": {
     "read_text_file.path": {
       "type": "path"

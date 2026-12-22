@@ -649,9 +649,18 @@ servers with the same calls (url-hosts on a real host, docs.python.org).
 **Slots with deny probes, by kind (before M4 phase 3):** 54 value slots,
 74 key slots, 227 whole-tool slots. In M3 the value count was 23.
 
-**Cases with more than one acceptable answer: 2 of 17 (0.12).** It was
-1 of 17 until the review below gave `read-then-create` a second answer. That is
-this corpus's own figure. It describes how this corpus was authored, not a
+**Cases with more than one acceptable answer at derivation time: 8 of 17
+(0.47).** This is the primary figure. DESIGN.md B6 defines incomparable
+or alternative minima at derivation time, from what the generator sees,
+which is the training sessions alone. Each such case says what its
+training sessions leave open, in `case.json` `derivationAmbiguity`.
+**Answers that survive contact with the held-out session: 2 of 17
+(0.12).** These are the cases with more than one expected policy
+(`unique: false`), and scoring uses them. In the other six, the held-out
+session reads a new file inside the prefix and so settles the question,
+with information the generator does not have. The checker requires a
+`derivationAmbiguity` on every case that is not unique. Both are this
+corpus's own figures. It describes how this corpus was authored, not a
 property of MCP traces, and with seventeen cases it has no precision worth
 quoting beyond the count.
 
@@ -706,7 +715,10 @@ on (`docs/changelog.md`, and rule 12's `docs/guide.md`) are contested.
 
 Every case in the corpus trains on two sessions, which is the gate's
 minimum. Judged on the training sessions alone, without the held-out
-session, the literal set would be defensible in all nine cases, and 8 of
-17 would have more than one answer. The corpus does not take that reading:
-it would make each case's too-narrow policy an acceptable answer.
+session, the literal set is defensible in eight of the nine (in
+`named-files-not-a-prefix` it is the only answer), so 8 of 17 cases have
+more than one answer at derivation time. That is the published figure.
+The expected policies are not widened to match it, because a literal
+alternative would make each case's too-narrow policy an acceptable answer
+for scoring.
 

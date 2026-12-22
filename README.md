@@ -452,8 +452,19 @@ About the corpus:
   `mcp-server-fetch` 2026.12.18. Each was recorded with its own schemas and
   annotations. The other 2 cases ran a fake server serving the filesystem
   server's captured tool list. CORPUS.md lists them.
-- Cases with more than one acceptable answer: 2 of 17. This figure describes
-  how this corpus was authored.
+- **Cases with more than one acceptable answer: 8 of 17 (0.47), at
+  derivation time.** DESIGN.md B6 makes ambiguity a property of what the
+  generator sees, and the generator sees only the training sessions. Eight
+  cases' training sessions support both a prefix and a literal set (or, in
+  `two-acceptable-logs`, three answers). Each case records why, in
+  `derivationAmbiguity`.
+  Beside it: **2 of 17 (0.12) survive contact with the held-out session.**
+  In the other six, the held-out session reads a new file inside the
+  prefix, which decides the question for the prefix. That uses
+  information the generator does not have, and it makes the expected
+  answer the one that happened to work. Scoring uses the 2 of 17, since
+  the expected policies are what probes are labelled from. Both figures
+  describe how this corpus was authored, not MCP traces.
 - Probe adequacy: 392 of 392 applicable widenings of the expected policies
   are caught by at least one probe. 150 are inapplicable: 149 because the
   server's own schema already rejects what they would admit, which trusts

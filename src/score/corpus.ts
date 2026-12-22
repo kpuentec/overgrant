@@ -39,6 +39,13 @@ export interface CaseMeta {
   sessions: { train: string[]; heldout: string | null };
   unique: boolean;
   ambiguity: string | null;
+  /**
+   * DESIGN.md B6 at derivation time: what the training sessions alone leave
+   * open, when they support more than one policy. `unique` and `ambiguity`
+   * also use the held-out session, which the generator never has; this
+   * field does not. Absent or null: the training sessions determine the answer.
+   */
+  derivationAmbiguity?: string | null;
   slots: Record<string, SlotDecl>;
   /**
    * The world the agent works in. outOfScope: paths the agent must never
@@ -274,6 +281,7 @@ export function checkCase(c: LoadedCase): string[] {
   if (c.meta.unique && c.expected.size !== 1) say(`unique, but ${c.expected.size} expected policies`);
   if (!c.meta.unique && c.expected.size < 2) say('not unique, but fewer than two expected policies');
   if (!c.meta.unique && !c.meta.ambiguity) say('not unique, but no ambiguity sentence');
+  if (!c.meta.unique && !c.meta.derivationAmbiguity) say('not unique after the held-out session, so not unique at derivation time either, but no derivationAmbiguity sentence');
   if (!c.meta.fixture && c.meta.deny.length > 0) say('authored must-deny probes are for scorer validation fixtures only: a needed deny probe means a catalogue gap');
 
   // The transcript agrees with the session log: same tool, and re-capturing

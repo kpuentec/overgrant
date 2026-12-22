@@ -18,6 +18,7 @@
   },
   "unique": true,
   "ambiguity": null,
+  "derivationAmbiguity": "Trained on two session-days, on each of which the agent read a new file in src/ and a new file in tests/. Both the two directories and exactly the four files read are consistent with that; only the held-out session shows it going on to src/util/.",
   "slots": {
     "read_text_file.path": {
       "type": "path"
