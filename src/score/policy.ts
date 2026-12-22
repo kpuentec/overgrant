@@ -202,7 +202,8 @@ export const overgrantAdapter: PolicyAdapter = {
   load(doc: unknown): Decider {
     if (!this.accepts(doc)) fail('policy', `not an ${POLICY_FORMAT} document`);
     const d = doc as { default?: unknown; tools?: unknown };
-    for (const k of Object.keys(d)) if (!['format', 'default', 'tools', 'description'].includes(k)) fail('policy', `unknown field ${JSON.stringify(k)}`);
+    // Envelope fields that restrict nothing: what the policy was derived from and by what (DESIGN.md A2).
+    for (const k of Object.keys(d)) if (!['format', 'default', 'tools', 'description', 'generator', 'binding', 'derivedFrom'].includes(k)) fail('policy', `unknown field ${JSON.stringify(k)}`);
     const dflt = d.default ?? 'deny';
     if (dflt !== 'allow' && dflt !== 'deny') fail('policy.default', 'must be "allow" or "deny"');
     if (typeof d.tools !== 'object' || d.tools === null || Array.isArray(d.tools)) fail('policy.tools', 'must be an object');
@@ -211,7 +212,7 @@ export const overgrantAdapter: PolicyAdapter = {
       const where = `policy.tools.${name}`;
       if (typeof r !== 'object' || r === null) fail(where, 'must be an object');
       const rule = r as { decision?: unknown; arguments?: unknown };
-      for (const k of Object.keys(rule)) if (!['decision', 'arguments', 'description'].includes(k)) fail(where, `unknown field ${JSON.stringify(k)}`);
+      for (const k of Object.keys(rule)) if (!['decision', 'arguments', 'description', 'evidence'].includes(k)) fail(where, `unknown field ${JSON.stringify(k)}`);
       if (rule.decision !== 'allow' && rule.decision !== 'deny') fail(`${where}.decision`, 'must be "allow" or "deny"');
       if (rule.arguments !== undefined) checkSchema(rule.arguments, `${where}.arguments`, false);
       rules.set(name, { decision: rule.decision, ...(rule.arguments !== undefined ? { arguments: rule.arguments as Schema } : {}) });

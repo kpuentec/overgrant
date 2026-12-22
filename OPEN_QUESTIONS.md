@@ -148,7 +148,11 @@ M2.
     redact the whole value. DESIGN.md has not been changed; the conflict is
     open until it is.
 
-17. **Do the M3 held-out figures survive a real generator?** In M3 there is
+17. **Do the M3 held-out figures survive a real generator?** PARTLY
+    ANSWERED, M4 phase 1: `derived:literal` is derived from each case's
+    training sessions by the generator, and its held-out breakage (0.67)
+    is a measurement, not an assumption. The hand-written figures below
+    remain what they were. In M3 there is
     no generator. Each case's held-out breakage is computed for a
     hand-written policy that stands for "the policy derived from the
     training sessions". That is an assumption, not a measurement: nothing
@@ -190,4 +194,19 @@ M2.
     and whether it would be stable across server versions. Raise it if the
     count of author-labelled failures grows past a handful (`overgrant
     score` says so above 5).
+
+20. **What should the generator do with a value the recorder did not
+    keep?** Flagged, M4 phase 1. A literal set needs the value; the
+    recorder keeps none for hashed strings, only scheme and host for a URL,
+    and a marker for a redacted path segment. The floor marks such a slot
+    unconstrained with reason `value-not-kept`. DESIGN.md A2 lists four
+    reasons (`free-text`, `insufficient-observations`,
+    `high-cardinality-no-structure`, `opaque-identifier`) and this is not
+    one of them, so it is a fifth, pending a decision. Three corpus slots
+    have it, and they carry all of the floor's value over-grant (0.05 of
+    it; 0.005 if a URL slot listed its observed scheme and host, which is
+    a URL constraint and not built in phase 1). One of the three is a
+    capture gap rather than a design limit: git revision syntax (`HEAD~1`)
+    uses `~`, outside the recorder's short-enumerable-string class, so it
+    is hashed. Options: admit `~` and `^` to that class, or accept it.
 

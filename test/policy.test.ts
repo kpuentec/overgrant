@@ -1,0 +1,142 @@
+/**
+ * M4 phase 1: the minimal generator. Deny by default, tools only from
+ * successful calls, closed argument objects, literal sets, no generalisation.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Capturer } from '../src/record/capture.js';
+import { derive, type SessionInput } from '../src/policy/derive.js';
+import { loadPolicy } from '../src/score/policy.js';
+import { listCases, loadCase, scoringCase } from '../src/score/corpus.js';
+import { scoreCase } from '../src/score/score.js';
+import { runCli, tempDir } from './helpers.js';
+
+const CORPUS = fileURLToPath(new URL('../../corpus', import.meta.url));
+const cap = new Capturer(Buffer.alloc(32, 7));
+const schema = (props: Record<string, unknown>) => ({ type: 'object', properties: props });
+
+/** One session's events: a tools/list, then each call with its outcome. */
+function session(day: string, tools: string[], calls: [string, Record<string, unknown>, string?][], opts: { listAfter?: number } = {}): SessionInput {
+  const ts = (i: number) => `${day}T10:00:${String(i).padStart(2, '0')}.000Z`;
+  const list = { ts: ts(0), type: 'tools_list', direction: 'server->client', id: 50, tools: tools.map((name) => ({ name, inputSchema: schema({}), fingerprint: name })), serverOrder: tools, fingerprint: tools.join(','), pages: 1 };
+  const events: any[] = [{ ts: ts(0), type: 'session_start' }];
+  if (opts.listAfter === undefined) events.push(list);
+  calls.forEach(([tool, args, outcome], i) => {
+    if (opts.listAfter === i) events.push(list);
+    events.push({ ts: ts(i + 1), type: 'tool_call', direction: 'client->server', id: 100 + i, tool, arguments: cap.capture(args) });
+    events.push({ ts: ts(i + 1), type: 'tool_result', direction: 'server->client', id: 100 + i, tool, final: true, outcome: outcome ?? 'succeeded' });
+  });
+  return { events };
+}
+
+test('generator: deny by default; a tool is allowed only from a successful call while offered', () => {
+  const d = derive([
+    session('2026-12-01', ['read', 'write', 'delete'], [
+      ['read', { path: '/w/a.ts' }],
+      ['write', { path: '/w/a.ts', content: 'x' }, 'tool_error'],
+      ['shell', { command: 'id' }],
+    ]),
+  ]);
+  const p = loadPolicy(d.policy);
+  assert.equal(p.decide({ tool: 'read', arguments: { path: '/w/a.ts' } }), 'allow');
+  assert.equal(p.decide({ tool: 'write', arguments: { path: '/w/a.ts', content: 'x' } }), 'deny', 'a failed call grants nothing (B4)');
+  assert.equal(p.decide({ tool: 'delete', arguments: { path: '/w/a.ts' } }), 'deny', 'never called');
+  assert.equal(p.decide({ tool: 'shell', arguments: { command: 'id' } }), 'deny', 'never offered, even though it answered');
+  assert.equal(p.decide({ tool: 'anything-else', arguments: {} }), 'deny');
+  assert.deepEqual(d.ungranted, [{ tool: 'shell', calls: 1 }]);
+  assert.equal(d.tools.find((t) => t.tool === 'write')!.evidence.notGranting, 1);
+});
+
+test('generator: a call made before the tool was listed grants nothing', () => {
+  const d = derive([session('2026-12-01', ['read'], [['read', { path: '/w/a.ts' }], ['read', { path: '/w/b.ts' }]], { listAfter: 1 })]);
+  const p = loadPolicy(d.policy);
+  assert.equal(p.decide({ tool: 'read', arguments: { path: '/w/a.ts' } }), 'deny');
+  assert.equal(p.decide({ tool: 'read', arguments: { path: '/w/b.ts' } }), 'allow');
+});
+
+test('generator: literal sets over observed values; the object is closed; keys in every call are required', () => {
+  const d = derive([
+    session('2026-12-01', ['log'], [['log', { repo: '/w/r', max_count: 10 }], ['log', { repo: '/w/r', max_count: 5, all: false }]]),
+    session('2026-12-02', ['log'], [['log', { repo: '/w/r', max_count: 20 }]]),
+  ]);
+  const args = (d.policy.tools as any).log.arguments;
+  assert.deepEqual(args.properties.max_count, { enum: [5, 10, 20] }, 'numbers sorted numerically, no range');
+  assert.deepEqual(args.properties.all, { enum: [false] }, 'a boolean seen only as false is false');
+  assert.deepEqual(args.required, ['max_count', 'repo']);
+  assert.equal(args.additionalProperties, false);
+  const p = loadPolicy(d.policy);
+  assert.equal(p.decide({ tool: 'log', arguments: { repo: '/w/r', max_count: 10 } }), 'allow');
+  assert.equal(p.decide({ tool: 'log', arguments: { repo: '/w/r', max_count: 15 } }), 'deny', 'inside the observed range, but not observed: no generalisation');
+  assert.equal(p.decide({ tool: 'log', arguments: { repo: '/w/r/sub', max_count: 10 } }), 'deny', 'a path is a literal too in phase 1');
+  assert.equal(p.decide({ tool: 'log', arguments: { repo: '/w/r', max_count: 10, all: true } }), 'deny');
+  assert.equal(p.decide({ tool: 'log', arguments: { repo: '/w/r', max_count: 10, extra: 1 } }), 'deny', 'closed over observed keys');
+  assert.equal(p.decide({ tool: 'log', arguments: { repo: '/w/r' } }), 'deny', 'max_count was passed every time');
+  const ev = d.tools.find((t) => t.tool === 'log')!.evidence;
+  assert.deepEqual([ev.calls, ev.sessions, ev.sessionDays], [3, 2, 2]);
+});
+
+test('generator: free text is unconstrained with a reason; a value the recorder did not keep cannot be listed', () => {
+  const d = derive([
+    session('2026-12-01', ['search', 'fetch'], [
+      ['search', { path: '/w', query: 'where is the retry logic' }],
+      ['fetch', { url: 'https://docs.example.com/a?x=1' }],
+    ]),
+  ]);
+  const t = d.policy.tools as any;
+  assert.deepEqual(t.search.arguments.properties.query, { type: 'string', 'x-overgrant-unconstrained': { reason: 'free-text' } });
+  assert.deepEqual(t.fetch.arguments.properties.url, { type: 'string', 'x-overgrant-unconstrained': { reason: 'value-not-kept' } }, 'a URL keeps only scheme and host');
+  assert.deepEqual(d.unconstrained, { 'free-text': 1, 'value-not-kept': 1 });
+});
+
+test('generator: arrays take the element constraint; nested objects are closed too', () => {
+  const d = derive([session('2026-12-01', ['add', 'edit'], [
+    ['add', { files: ['a.py', 'b.py'] }],
+    ['edit', { edits: [{ old: 'x', new: 'y' }], options: {} }],
+  ])]);
+  const p = loadPolicy(d.policy);
+  assert.equal(p.decide({ tool: 'add', arguments: { files: ['b.py'] } }), 'allow');
+  assert.equal(p.decide({ tool: 'add', arguments: { files: ['c.py'] } }), 'deny');
+  assert.equal(p.decide({ tool: 'edit', arguments: { edits: [{ old: 'x', new: 'y' }], options: {} } }), 'allow');
+  assert.equal(p.decide({ tool: 'edit', arguments: { edits: [{ old: 'x', new: 'y', extra: 1 }], options: {} } }), 'deny');
+  assert.equal(p.decide({ tool: 'edit', arguments: { edits: [{ old: 'x', new: 'y' }], options: { force: true } } }), 'deny');
+});
+
+const corpusCases = listCases(CORPUS).map((n) => loadCase(join(CORPUS, 'cases', n))).filter((c) => !c.meta.fixture);
+const floor = (c: (typeof corpusCases)[number]) => derive(c.meta.sessions.train.map((n) => ({ events: c.sessions.get(n)!.events })));
+
+test('generator on the corpus: the floor admits every training call, and over-grants only where it holds no value to list', () => {
+  for (const c of corpusCases) {
+    const d = floor(c);
+    const s = scoreCase(scoringCase(c), 'derived:literal', loadPolicy(d.policy));
+    assert.equal(s.breakageInSample.rate, 0, `${c.meta.name}: in-sample breakage must be zero for a literal floor`);
+    const unconstrained = new Set(d.tools.flatMap((t) => t.slots.filter((x) => x.constraint === 'unconstrained').map((x) => x.slot)));
+    for (const slot of s.slots.filter((x) => x.allowD > 0)) assert.ok(unconstrained.has(slot.slot), `${c.meta.name}: ${slot.slot} over-granted but constrained`);
+  }
+});
+
+test('overgrant policy: one binding derives without --binding; several need it; --json is a loadable policy', async () => {
+  const home = tempDir('overgrant-policy-');
+  mkdirSync(join(home, 'sessions'), { recursive: true });
+  for (const n of ['1', '2']) cpSync(join(CORPUS, 'cases', 'git-review', 'sessions', `${n}.jsonl`), join(home, 'sessions', `git-${n}.jsonl`));
+  const env = { OVERGRANT_HOME: home };
+  const t = await runCli(['policy'], { env });
+  assert.equal(t.code, 0, t.stderr.toString());
+  assert.match(t.stdout.toString(), /allow {2}7 of 15 tools/);
+  assert.match(t.stdout.toString(), /revision {2}any value: unconstrained \(value-not-kept\)/);
+  const j = await runCli(['policy', '--json'], { env });
+  const p = loadPolicy(JSON.parse(j.stdout.toString()));
+  assert.equal(p.decide({ tool: 'git_status', arguments: { repo_path: '/private/tmp/ogc/git-review/w/repo' } }), 'allow');
+  assert.equal(p.decide({ tool: 'git_reset', arguments: { repo_path: '/private/tmp/ogc/git-review/w/repo' } }), 'deny');
+  cpSync(join(CORPUS, 'cases', 'url-hosts', 'sessions', '1.jsonl'), join(home, 'sessions', 'fetch-1.jsonl'));
+  const two = await runCli(['policy'], { env });
+  assert.equal(two.code, 1);
+  assert.match(two.stderr.toString(), /needs --binding[\s\S]*corpus:git-review[\s\S]*corpus:url-hosts/);
+  const one = await runCli(['policy', '--binding', 'corpus:url-hosts'], { env });
+  assert.equal(one.code, 0);
+  assert.match(one.stdout.toString(), /fetch .*\n {4}max_length {2}one of 1: 5000\n {4}url {2}any value/);
+  const none = await runCli(['policy', '--binding', 'nope'], { env });
+  assert.equal(none.code, 1);
+});

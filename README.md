@@ -91,8 +91,14 @@ destructive, and a server that annotates is grading itself.
 overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
 overgrant report [--binding <id>] [--json]
 overgrant wedge  [--client <name>] [--server <name>] [--config <path>] [--profile <label>] [--local]
+overgrant policy [--binding <id>] [--json]
 overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--json]
 ```
+
+`policy` derives a policy for one binding from its recorded sessions and
+prints it; `--json` prints the policy document. It writes nothing and
+enforces nothing. In this version it emits literal sets only (the floor,
+below).
 
 `score` scores policies against the corpus in `corpus/` and prints a
 per-case table, the aggregate, probe adequacy and the corpus composition.
@@ -195,8 +201,46 @@ DESIGN.md and CORPUS.md.
 
 ## Metrics
 
-**These numbers validate the scorer. They are not generator performance:
-there is no generator yet (M4).** Each corpus case carries three
+### The generator: the floor (M4 phase 1)
+
+`overgrant policy` derives a policy from the recorded session logs alone.
+The first version is the floor: deny by default, a tool allowed only after
+a successful call while it was on offer, the argument object closed over
+the observed keys, and every value slot a literal set of the observed
+values. Free text is unconstrained. No prefixes, ranges, format classes
+or URL constraints. It is maximally safe and maximally brittle, and every
+later phase is measured as a trade against it. The scorer receives only
+the policy's decisions.
+
+From `overgrant score`, 16 corpus cases, the policy derived from each
+case's training sessions and scored on its probes and its held-out session:
+
+| Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | Breakage, held-out (15 cases) |
+|---|---|---|---|---|---|---|
+| derived: literal (the floor) | 0.65 | **0.05** | 0.02 | **0.98** | 0.00 | **0.67** |
+
+Held-out breakage is the figure a user would feel: two thirds of the
+held-out sessions' successful calls are denied by a policy built from the
+sessions before them. In-sample breakage is zero, as it must be for a
+literal floor.
+
+The floor's value over-grant is not zero, and all of it sits in three
+slots whose values the recorder does not keep, so no literal set can be
+written. They are unconstrained with the reason `value-not-kept`:
+
+- two URL slots (`url-hosts`, `fetch-paged`): the recorder keeps a URL's
+  scheme and host only (DESIGN.md B5). Listing the observed scheme and host
+  would make the floor's value over-grant 0.005, but that is a URL
+  constraint, which this phase does not build;
+- `git_show.revision` (`git-review`): `HEAD~1` contains `~`, which the
+  recorder's short-enumerable-string class does not admit, so the value
+  is stored as a hash.
+
+Every slot the floor constrains has zero over-grant; a test asserts it.
+
+### Scorer validation
+
+**These numbers validate the scorer, not the generator.** Each corpus case carries three
 hand-written policies: the expected answer, a deliberately too-wide one and
 a deliberately too-narrow one. A correct scorer must give the expected
 policy perfect scores, raise over-grant for the too-wide one with recall
@@ -300,7 +344,7 @@ About the corpus:
 
 Milestones M0 (byte-transparent passthrough), M1 (recording), M2 (report)
 and M3 (corpus and scorer) are implemented. The policy generator (M4) is
-not. The design for the rest, and the reasoning behind
+in progress: phase 1, the literal floor, is implemented. The design for the rest, and the reasoning behind
 every choice above, is in [DESIGN.md](DESIGN.md). Questions that need data
 are in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 

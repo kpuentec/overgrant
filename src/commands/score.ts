@@ -4,6 +4,8 @@ import { checkCase, listCases, loadCase, scoringCase } from '../score/corpus.js'
 import { aggregate, scoreCase, SLOT_KINDS, type CaseScore, type SlotKind } from '../score/score.js';
 import { ADEQUACY_THRESHOLD, probeAdequacy } from '../score/adequacy.js';
 import { neededFailures } from '../score/catalogue.js';
+import { derive, GENERATOR_PHASES } from '../policy/derive.js';
+import { loadPolicy } from '../score/policy.js';
 import { UsageError } from './record.js';
 
 /**
@@ -108,7 +110,9 @@ export function runScoring(a: ScoreArgs): ScoreRun {
       inapplicableServerSchema: ad.inapplicableServerSchema,
       adequacy: ad.adequacy,
     });
-    const policies = [...[...c.expected].map(([n, d]) => [`expected:${n}`, d] as const), ...[...c.validation]];
+    // The generator sees the training session logs and nothing else; the scorer sees only its Decider.
+    const derived = GENERATOR_PHASES.map((phase) => [`derived:${phase}`, loadPolicy(derive(c.meta.sessions.train.map((n) => ({ name: n, events: c.sessions.get(n)!.events }))).policy)] as const);
+    const policies = [...[...c.expected].map(([n, d]) => [`expected:${n}`, d] as const), ...[...c.validation], ...derived];
     policies.forEach(([pname, d], i) => {
       if (a.policy !== undefined && pname !== a.policy && !(a.policy === 'expected' && pname.startsWith('expected:'))) return;
       const s = scoreCase(sc, pname, d);

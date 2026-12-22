@@ -4,12 +4,14 @@ import { createRecorder, parseRecordArgs, runRecord, UsageError } from './comman
 import { parseReportArgs, runReport } from './commands/report.js';
 import { parseWedgeArgs, runWedge } from './commands/wedge.js';
 import { parseScoreArgs, runScore } from './commands/score.js';
+import { parsePolicyArgs, runPolicy } from './commands/policy.js';
 
 const USAGE = `overgrant ${VERSION}
 
 usage:
   overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
   overgrant report [--binding <id>] [--json]
+  overgrant policy [--binding <id>] [--json]
   overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--json]
   overgrant wedge  [--client <name>] [--server <name>] [--config <path>] [--profile <label>] [--local]
   overgrant --version
@@ -29,6 +31,9 @@ async function main(argv: string[]): Promise<void> {
       return;
     case 'score':
       process.exitCode = runScore(parseScoreArgs(rest));
+      return;
+    case 'policy':
+      process.exitCode = runPolicy(parsePolicyArgs(rest));
       return;
     case 'wedge':
       process.exitCode = runWedge(parseWedgeArgs(rest));
