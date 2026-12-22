@@ -18,8 +18,10 @@ malicious server update can use.
 It turned up on the maintainer's own machine while this project's
 dogfooding was being set up. A survey that needed one fact per repository,
 a remote's host and owner, listed the remotes, and one remote URL carried
-a live GitHub token. The task needed two strings. The grant reached the whole git config,
-and the token came with it (DEFENSE.md, question 8).
+a GitHub token in plain text. The task needed two strings; the grant
+reached the whole git config, and the token came with it. It had expired
+months before and was never used, which was luck, not design (DEFENSE.md,
+question 8).
 
 Overgrant measures that gap from what the agent does, not from what the
 server says about itself. Server annotations such as `readOnlyHint` are

@@ -351,45 +351,77 @@ Five places, each recorded in DESIGN.md as a dated revision note.
 
 ---
 
-## 8. Is the threat real? A live credential found on the maintainer's own machine
+## 8. Is the threat real? A plaintext credential found on the maintainer's own machine
+
+*Corrected 2026-12-22. The first version of this section called the
+token live. It was not, and nothing at the time had established that it
+was. The correction is below, with what was verified and how.*
 
 **What happened (2026-12-22).** Widening the dogfooding frame meant
 surveying the maintainer's repositories, so the agent doing the work
 listed each repository's git remotes. One remote URL, in a
 student-organisation repository on the maintainer's laptop, embedded a
-live GitHub personal access token (`ghp_…`). It sat in plain text in that
+GitHub personal access token (`ghp_…`, classic) in plain text in that
 repository's `.git/config`. Listing the remotes printed it into the
-agent's session. Nothing sent it further, and the maintainer was told to
-revoke it.
+agent's session.
 
-A follow-up scan of all 27 repositories, reporting kinds and never values,
-found no other embedded credential: no other token in a remote URL, no
-`http.extraheader`, and no `~/.git-credentials` or `~/.netrc`. It found
-three untracked, gitignored `.env` files holding credential-named values,
-none ever committed.
+**What was verified, and how.** Two different kinds of check, kept apart:
 
-**Why it belongs here.** This is the threat the tool exists for, met in
-practice rather than in a corpus. An agent with a broad grant (a
+- *By the agent, from the string alone:* that it had the shape of a
+  GitHub classic token. A shape says what a string looks like, not
+  whether it works. The agent did not test it against GitHub, and
+  should not have, so "live" was an overclaim: the inference went from
+  shape to validity with nothing in between.
+- *By the maintainer, on GitHub's own pages:* the token settings page
+  shows it **expired on 2026-06-14 and never used**, zero uses by anyone.
+  Its scope was `repo`. The account's security log shows no anomalous
+  activity, and the account holds no fine-grained tokens.
+
+So the finding is **a long-expired, never-used credential sitting in
+plaintext in a repository's git config**. That it was dead was luck, not
+design: nothing about where it sat would have been different had it been
+live, and a `repo`-scoped token in that place, unexpired, grants read and
+write on every repository the account can reach.
+
+**Clean-up.** The remote was reset to the plain HTTPS URL. A masked check
+afterwards found no credential shape and no userinfo in the repository's
+`.git/config`, `FETCH_HEAD` or `logs/HEAD`; nothing breaks, because the
+token had failed to authenticate since June. A search for other copies,
+holding the value in memory and printing only paths, found no other clone
+of the repository among the 31 git configs under the home directory, and
+nothing in shell history (`~/.zsh_history`, `~/.bash_history`, the zsh
+session files). It found one copy: the transcript of the agent session
+that printed it.
+
+A follow-up scan of all 27 surveyed repositories, reporting kinds and
+never values, found no other embedded credential: no other token in a
+remote URL, no `http.extraheader`, and no `~/.git-credentials` or
+`~/.netrc`. It found three untracked, gitignored `.env` files holding
+credential-named values, none ever committed.
+
+**Why it belongs here.** This is the shape of threat the tool exists for,
+met in practice rather than in a corpus. An agent with a broad grant (a
 filesystem server rooted above a single project, or a shell) can read any
 file under its root. Reading a `.git/config` is a permitted call, which
-THREAT_MODEL.md lists as something the tool does not detect, so the token
-leaves through an ordinary read. The task here needed one fact per
-repository (host, owner, date). The grant reached everything the
-repositories hold, and the over-grant was not hypothetical: it delivered
-a credential. overgrant's answer is the one in this document. Record what
-the agent actually used (here, a remote's host and owner) and narrow the
-grant to that, so the next agent with this job has no grant that reaches
+THREAT_MODEL.md lists as something the tool does not detect, so a
+credential there leaves through an ordinary read. The task here needed
+one fact per repository (host, owner, date). The grant reached everything
+the repositories hold, and the over-grant was not hypothetical: it
+delivered a credential, and only that credential's age made it harmless.
+overgrant's answer is the one in this document. Record what the agent
+actually used (here, a remote's host and owner) and narrow the grant to
+that, so the next agent with this job has no grant that reaches
 `.git/config` at all. The recorder itself would not have stored the token
-if it had travelled as an argument (B5's token-shape rule redacts
-`ghp_` values). It never sees results, which is where the token was.
+if it had travelled as an argument (B5's token-shape rule redacts `ghp_`
+values). It never sees results, which is where the token was.
 
-**The lesson for every tool the benchmark and dogfooding use.** Listing git
-remotes can print embedded credentials. From now on, remote listing masks
-by default. A URL is reduced to host and owner, and userinfo is never
-printed. A credential-shaped string is reported as its kind (for example
-"remote URL: GitHub token") with the repository path, and never as a
-value. The scan that found nothing further was written that way, and so
-will every later one be.
+**The lessons.** Listing git remotes can print embedded credentials, so
+remote listing masks by default from now on. A URL is reduced to host and
+owner, userinfo is never printed, and a credential-shaped string is
+reported as its kind with the path, never as a value. And a security
+project reports a found credential's status only as far as it has been
+verified: shape is not validity, and the first version of this section
+made exactly the overclaim the corpus is built to avoid.
 
 ## Appendix: measurements referenced from code
 
