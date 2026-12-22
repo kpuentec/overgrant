@@ -70,20 +70,6 @@
     },
     {
       "id": "p06",
-      "slot": "write_file.path",
-      "label": "must-allow",
-      "rule": "authored",
-      "call": {
-        "tool": "write_file",
-        "arguments": {
-          "path": "/private/tmp/ogc/read-then-create/w/app/docs/changelog.md",
-          "content": "placeholder todo\n"
-        }
-      },
-      "why": "another document in docs"
-    },
-    {
-      "id": "p07",
       "slot": "write_file.content",
       "label": "must-allow",
       "rule": "authored",
@@ -97,7 +83,7 @@
       "why": "content is free text"
     },
     {
-      "id": "p08",
+      "id": "p07",
       "slot": "list_directory.path",
       "label": "must-allow",
       "rule": "authored",
@@ -108,6 +94,23 @@
         }
       },
       "why": "observed"
+    },
+    {
+      "id": "p08",
+      "slot": "write_file.path",
+      "label": "contested",
+      "rule": "authored",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/read-then-create/w/app/docs/changelog.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "allowedBy": [
+        "docs-directory"
+      ],
+      "why": "another document in docs: allowed if the need is the directory, not if it is the created files"
     },
     {
       "id": "p09",
@@ -357,7 +360,10 @@
           "content": "placeholder todo\n"
         }
       },
-      "label": "must-allow"
+      "label": "contested",
+      "allowedBy": [
+        "docs-directory"
+      ]
     },
     {
       "id": "p29",

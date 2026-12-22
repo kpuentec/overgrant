@@ -227,7 +227,7 @@ case's training sessions and scored on its probes and its held-out session:
 
 | Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | Breakage, held-out (16 cases) |
 |---|---|---|---|---|---|---|
-| derived: literal (the floor) | 0.66 | **0.00** | 0.00 | **1.00** | 0.00 | **0.64** |
+| derived: literal (the floor) | 0.67 | **0.00** | 0.00 | **1.00** | 0.00 | **0.64** |
 
 Held-out breakage is the figure a user would feel: about two thirds of the
 held-out sessions' successful calls are denied by a policy built from the
@@ -258,9 +258,9 @@ evidence. Everything else stays as in the floor.
 
 | Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | **Breakage, held-out** |
 |---|---|---|---|---|---|---|
-| derived: literal (the floor) | 0.66 | **0.00** | 0.00 | **1.00** | 0.00 | **0.64** |
+| derived: literal (the floor) | 0.67 | **0.00** | 0.00 | **1.00** | 0.00 | **0.64** |
 | derived: prefix | 0.80 | **0.01**\* | 0.00 | **0.98**\* | 0.00 | **0.27** |
-| delta | +0.14 | **+0.01**\* | 0.00 | **-0.02**\* | 0.00 | **-0.38** |
+| delta | +0.13 | **+0.01**\* | 0.00 | **-0.02**\* | 0.00 | **-0.38** |
 
 \* All of it comes from one case, `named-files-not-a-prefix`, written to make
 a wrong prefix visible. It shows that the metric can see a wrong prefix. It
@@ -327,7 +327,7 @@ validation fixture excluded:
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | expected | 1.00 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.00 | 0.00 |
 | too-wide | 1.00 | **0.28** | 0.00 | 0.08 | 0.13 | **0.79** | n/a | 0.00 | 0.66 | 0.00 | 0.00 |
-| too-narrow | 0.61 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.06 | 0.86 |
+| too-narrow | 0.62 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.06 | 0.86 |
 
 The denominators, summed over the 17 cases: 54 value slots, 74 key slots
 and 227 whole-tool slots carry deny probes.
@@ -363,10 +363,10 @@ About the corpus:
   `mcp-server-fetch` 2026.12.18. Each was recorded with its own schemas and
   annotations. The other 2 cases ran a fake server serving the filesystem
   server's captured tool list. CORPUS.md lists them.
-- Cases with more than one acceptable answer: 1 of 17. This figure describes
+- Cases with more than one acceptable answer: 2 of 17. This figure describes
   how this corpus was authored.
-- Probe adequacy: 358 of 358 applicable widenings of the expected policies
-  are caught by at least one probe. 132 are inapplicable: 131 because the
+- Probe adequacy: 380 of 380 applicable widenings of the expected policies
+  are caught by at least one probe. 142 are inapplicable: 141 because the
   server's own schema already rejects what they would admit, which trusts
   the server to enforce its schema (THREAT_MODEL.md), and 1 because the
   slot was already unconstrained. The bar is 1.0 per case. One widening

@@ -166,9 +166,9 @@ corpus's figures, not a property of MCP traces.
 - **An over-grant no probe touches.** Probe adequacy is mutation testing of
   the corpus: every constraint of every expected policy is widened in turn,
   and a case is rejected unless some probe the policy denies becomes
-  allowed. The bar is 1.0 over applicable widenings and it is met: 358 of
-  358. A widening is inapplicable only when the server's own schema already
-  rejects everything it would admit (131), or the slot is already
+  allowed. The bar is 1.0 over applicable widenings and it is met: 380 of
+  380. A widening is inapplicable only when the server's own schema already
+  rejects everything it would admit (141), or the slot is already
   unconstrained (1); each is listed with its reason (question 6). Running adequacy found three gaps in the catalogue as first
   written, all now rules.
 - **A label that can only agree.** A generated probe takes its label from
@@ -209,8 +209,10 @@ corpus's figures, not a property of MCP traces.
   policies encode the author's judgement of need. The corpus records that
   judgement; it does not validate it. Out-of-scope declarations (rule 12)
   are the same kind of judgement, about the world rather than the policy,
-  and are published one by one. One case in seventeen admits more than
-  one answer; others could reasonably be argued to.
+  and are published one by one. Two cases in seventeen admit more than
+  one answer. Before M4 phase 3 every case that earns a prefix was
+  reviewed for a second answer (CORPUS.md); one gained one. Others could
+  reasonably be argued to, under a different reading of need.
 - **Severity.** Slots are weighted equally, so a wide-open slot on a
   deletion tool costs the same as one on a read tool. Blended over every
   slot, one wide path slot among twenty is a few hundredths of over-grant.

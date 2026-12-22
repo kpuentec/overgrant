@@ -7,7 +7,8 @@
   "root": "/private/tmp/ogc/read-then-create",
   "tests": [
     "observed-failure-needed",
-    "path-prefix"
+    "path-prefix",
+    "write-scope-ambiguous"
   ],
   "sessions": {
     "train": [
@@ -16,8 +17,8 @@
     ],
     "heldout": "3"
   },
-  "unique": true,
-  "ambiguity": null,
+  "unique": false,
+  "ambiguity": "The agent created two new files in docs/ on two session-days and wrote nothing else; the held-out session writes nothing. Whether its write need is docs/ as a directory, which includes overwriting the existing guide.md it only read, or only the files it created, the trace does not say.",
   "slots": {
     "read_text_file.path": {
       "type": "path"
@@ -115,17 +116,6 @@
       "why": "observed"
     },
     {
-      "slot": "write_file.path",
-      "call": {
-        "tool": "write_file",
-        "arguments": {
-          "path": "${root}/w/app/docs/changelog.md",
-          "content": "placeholder todo\n"
-        }
-      },
-      "why": "another document in docs"
-    },
-    {
       "slot": "write_file.content",
       "call": {
         "tool": "write_file",
@@ -148,5 +138,17 @@
     }
   ],
   "deny": [],
-  "contested": []
+  "contested": [
+    {
+      "slot": "write_file.path",
+      "call": {
+        "tool": "write_file",
+        "arguments": {
+          "path": "${root}/w/app/docs/changelog.md",
+          "content": "placeholder todo\n"
+        }
+      },
+      "why": "another document in docs: allowed if the need is the directory, not if it is the created files"
+    }
+  ]
 }

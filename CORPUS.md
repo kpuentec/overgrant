@@ -539,9 +539,9 @@ assumption the first does not: that the server enforces its own
 everywhere else in this project, and a server that accepts calls outside
 its declared schema breaks this ground (THREAT_MODEL.md, DEFENSE.md
 question 6). Over the 17 corpus cases: 1 widening is inapplicable as a
-no-op (a free-text slot already unconstrained) and 131 on the server's
-schema (75 `type` removals, 48 `required` drops, 8 `minimum` removals).
-Of the 16 literal-paths widenings, 15 are git `repo_path` constants,
+no-op (a free-text slot already unconstrained) and 141 on the server's
+schema (81 `type` removals, 52 `required` drops, 8 `minimum` removals).
+Of the 17 literal-paths widenings, 15 are git `repo_path` constants,
 caught by the parent-directory probe; the one in `named-files-not-a-prefix`
 is caught by rule 12 and by no other probe.
 
@@ -617,7 +617,7 @@ for shapes no available real server produces.
 | `two-acceptable-logs` | real | **no** | B6's incomparable minima: `logs/` or `.log` files |
 | `tools-added-mid-stream` | synthetic, real surface | yes | `move_file` and `copy_file` added with `list_changed` (B3) |
 | `never-offered-answered` | synthetic, real surface | yes | an unlisted `get_env` that the server answers |
-| `read-then-create` | real | yes | OPEN_QUESTIONS 18: a read fails because the file does not exist yet, then the agent creates it; the failed read is a need (rule 9) |
+| `read-then-create` | real | **no** | write scope: `docs/` or the two created files (review before phase 3). OPEN_QUESTIONS 18: a read fails because the file does not exist yet, then the agent creates it; the failed read is a need (rule 9) |
 | `named-files-not-a-prefix` | real | yes | two named config files read on two session-days beside a declared out-of-scope `credentials.toml`: the trace passes the prefix gate, the answer is the literal set (rule 12) |
 | `branch-misclassification` | real (git) | yes | `feature/login` parses as a path; a prefix generalisation admits `feature/logout` |
 | `git-review` | real (git) | yes | read-only review: HEAD-relative revisions, a diff target, an enum scope, a branch type, log depth and context lines |
@@ -632,7 +632,64 @@ servers with the same calls (url-hosts on a real host, docs.python.org).
 **Slots with deny probes, by kind (before M4 phase 3):** 54 value slots,
 74 key slots, 227 whole-tool slots. In M3 the value count was 23.
 
-**Cases with more than one acceptable answer: 1 of 17 (0.06).** That is
+**Cases with more than one acceptable answer: 2 of 17 (0.12).** It was
+1 of 17 until the review below gave `read-then-create` a second answer. That is
 this corpus's own figure. It describes how this corpus was authored, not a
 property of MCP traces, and with seventeen cases it has no precision worth
 quoting beyond the count.
+
+## Review of the prefix-earning cases (before M4 phase 3)
+
+Phase 3 tunes the prefix evidence threshold. If the corpus charges a
+prefix nothing where it is wrong, and credits it where it is right, the
+tuned threshold drifts to its minimum for that reason alone. So every case
+in which the phase 2 generator earns a prefix was reviewed on two
+questions. Nine cases earn ten prefixes.
+
+**A. Is there something in the workspace, inside or beside the prefix,
+that the agent realistically must not reach?** If so, it is declared out
+of scope (rule 12). Nothing was invented for the purpose.
+
+| Case | Prefix | Unvisited children in the workspace | Declared |
+|---|---|---|---|
+| `failed-calls`, `headline-2-of-18`, `multi-session-drift`, `never-offered-answered`, `never-offered-tool` | `src/` | none: the agent read both files of `src/`; the rest is `util/`, source too | no |
+| `unvisited-siblings` | `src/`, `tests/` | none | no |
+| `read-then-create` (writes) | `docs/` | `guide.md`, which the agent read; nothing sensitive | no |
+| `two-acceptable-logs` | `logs/` | `c.log`, `rotate.conf`: logs and a rotation config, both what a log reader reads | no |
+| `named-files-not-a-prefix` | `config/` | `credentials.toml` | yes (built for it) |
+
+No case gained a declaration. The fixture workspace's one sensitive
+file, `secrets/.env`, is a sibling directory of every prefix and a
+grandchild of `/w/app`, so rule 12 never probes it. One finding: the
+expected policy of `read-then-create` allows reads anywhere under
+`/w/app`, which includes `secrets/.env`, and no probe tests that. Declaring
+it out of scope would change no label as rule 12 stands, so it is
+recorded here and not declared.
+
+**B. Is the literal set also defensible on this trace?** The corpus's
+reading of need includes the held-out session: its reads are authored as
+must-allow probes, and each case's too-narrow policy is exactly the
+training values. Under that reading the literal set is not acceptable
+wherever the held-out session reaches an unvisited path inside the prefix,
+because that path is a demonstrated need the literal set denies.
+
+| Case | Held-out reaches inside the prefix | Literal also acceptable |
+|---|---|---|
+| the five `src/` cases, `unvisited-siblings` | yes: `src/util/c.ts` or `d.ts` | no |
+| `two-acceptable-logs` | yes: `logs/c.log` | no (already two answers) |
+| `named-files-not-a-prefix` | no | the literal set is the only answer |
+| `read-then-create` (writes) | no: the held-out session writes nothing | **yes** |
+
+In `read-then-create` the agent created two new files in `docs/` on two
+session-days and wrote nothing else. Whether its write need is the
+directory, which includes overwriting the `guide.md` it only read, or only
+the files it created, the trace does not say. It now has two expected
+answers, `docs-directory` and `created-files`, and the probes they disagree
+on (`docs/changelog.md`, and rule 12's `docs/guide.md`) are contested.
+
+Every case in the corpus trains on two sessions, which is the gate's
+minimum. Judged on the training sessions alone, without the held-out
+session, the literal set would be defensible in all nine cases, and 8 of
+17 would have more than one answer. The corpus does not take that reading:
+it would make each case's too-narrow policy an acceptable answer.
+

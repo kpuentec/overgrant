@@ -36,10 +36,12 @@ test('rule 12: an unvisited file beside visited ones is probed, and labelled mus
   const r12 = c.probes!.filter((p) => p.rule === 'unvisited-child');
   // Reads visited /w/app (README.md) and docs/ (guide.md; the TODO.md read
   // failed); writes visited docs/ (TODO.md, notes.md). The unvisited
-  // children not already written as probes: package.json, and guide.md for writing.
-  assert.deepEqual(r12.map((p) => [p.slot, String(p.call.arguments.path).replace(c.meta.root, ''), p.label]), [
-    ['read_text_file.path', '/w/app/package.json', 'must-allow'],
-    ['write_file.path', '/w/app/docs/guide.md', 'must-allow'],
+  // children not already written as probes: package.json, and guide.md for
+  // writing. The write scope is ambiguous (docs/ or the created files), so
+  // the in-scope write child is contested, not must-allow.
+  assert.deepEqual(r12.map((p) => [p.slot, String(p.call.arguments.path).replace(c.meta.root, ''), p.label, p.allowedBy ?? null]), [
+    ['read_text_file.path', '/w/app/package.json', 'must-allow', null],
+    ['write_file.path', '/w/app/docs/guide.md', 'contested', ['docs-directory']],
   ]);
   assert.deepEqual(checkCase(c), []);
 });

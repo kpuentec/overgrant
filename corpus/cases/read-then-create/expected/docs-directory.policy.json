@@ -1,6 +1,6 @@
 {
   "format": "overgrant-policy/0",
-  "description": "Reads in the project; writes and listings in docs.",
+  "description": "Reads in the project; writes and listings anywhere in docs.",
   "default": "deny",
   "tools": {
     "read_text_file": {

@@ -134,7 +134,7 @@ test('overgrant score: publishes composition and the non-unique fraction', async
   assert.equal(j.composition.nonUnique, cases.filter((c) => !c.meta.unique).length);
   assert.equal(j.excludedNeverOfferedFailed, 1);
   const t = await runCli(['score']);
-  assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 1 of 17 \(0\.06\)/);
+  assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 2 of 17 \(0\.12\)/);
   assert.ok(j.composition.denySlots.value > 40, `value slots with deny probes: ${j.composition.denySlots.value}`);
   assert.equal(j.composition.neededFailures.length, 1, 'read-then-create: the one failed call labelled must-allow');
   assert.equal(j.composition.neededFailures[0].case, 'read-then-create');
@@ -160,5 +160,5 @@ test('corpus read-then-create: a failed read the agent needed is must-allow by t
   const denial = bare.probes.find((p) => p.rule === 'observed-denial')!;
   assert.equal(denial.slot, 'read_text_file.path');
   assert.equal(denial.label, 'must-deny');
-  assert.ok(checkCase(bare).some((m) => m.includes(`${denial.id}: must-deny, but allowed by only`)));
+  assert.ok(checkCase(bare).some((m) => m.includes(`${denial.id}: must-deny, but allowed by created-files, docs-directory`)));
 });
