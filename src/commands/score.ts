@@ -59,6 +59,8 @@ export interface ScoreRun {
     /** Slots the floor left unconstrained because the recorder did not keep the value: where capture, not data, is the limit. */
     captureLimited: { case: string; slot: string; causes: string[]; shapes: string[] }[];
     neededFailures: { case: string; session: string; id: string | number; tool: string; arguments: Record<string, unknown>; outcome: string; why: string }[];
+    /** Workspace paths the author declared out of scope (catalogue rule 12), each with its reason: author decisions, published like neededFailures. */
+    outOfScope: { case: string; path: string; why: string }[];
   };
   scores: CaseScore[];
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
@@ -84,6 +86,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   let excluded = 0;
   const denySlots: Record<SlotKind, number> = { value: 0, key: 0, 'whole-tool': 0 };
   const needed: ScoreRun['composition']['neededFailures'] = [];
+  const outOfScope: ScoreRun['composition']['outOfScope'] = [];
   const captureLimited: ScoreRun['composition']['captureLimited'] = [];
   const adequacy: ScoreRun['adequacy']['cases'] = [];
   for (const name of names) {
@@ -99,6 +102,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
         const why = c.meta.allow.find((a) => JSON.stringify({ tool: a.call.tool, arguments: a.call.arguments }) === JSON.stringify({ tool: x.tool, arguments: x.arguments }))!.why ?? '';
         needed.push({ case: name, session, id: x.id, tool: x.tool, arguments: x.arguments, outcome: x.outcome, why });
       }
+      for (const o of c.meta.workspace?.outOfScope ?? []) outOfScope.push({ case: name, path: o.path, why: o.why });
       const first = [...c.expected.values()][0]!;
       for (const k of SLOT_KINDS) denySlots[k] += scoreCase(sc, 'expected', first).byKind[k].denySlots;
     }
@@ -131,7 +135,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const provenance: Record<string, number> = {};
   for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
   const nonUnique = corpusCases.filter((c) => !c.unique).length;
-  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots, captureLimited, neededFailures: needed };
+  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots, captureLimited, neededFailures: needed, outOfScope };
   const pool = adequacy.filter((x) => !x.fixture);
   const sum = (k: 'caught' | 'applicable' | 'inapplicable' | 'inapplicableNoOp' | 'inapplicableServerSchema') => pool.reduce((m, x) => m + x[k], 0);
   const adequacyAggregate = {
@@ -232,6 +236,8 @@ export function renderScore(r: ScoreRun): string {
   out.push(`failed calls labelled must-allow by the author, not observed denials: ${k.neededFailures.length}`);
   if (k.neededFailures.length > NEEDED_FAILURES_RAISE) out.push(`  more than ${NEEDED_FAILURES_RAISE}: this is evidence the catalogue needs a rule for failures that were needs; raise it, do not absorb it`);
   for (const f of k.neededFailures) out.push(`  ${f.case} session ${f.session} call ${f.id}: ${f.tool} ${JSON.stringify(f.arguments)} (${f.outcome}). Reason: ${f.why}`);
+  out.push(`workspace paths declared out of scope by the author (rule 12 must-deny): ${k.outOfScope.length}`);
+  for (const o of k.outOfScope) out.push(`  ${o.case}: out of scope ${o.path}. Reason: ${o.why}`);
   return out.join('\n') + '\n';
 }
 

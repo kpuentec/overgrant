@@ -1,0 +1,2 @@
+{"id":101,"tool":"read_text_file","arguments":{"path":"/private/tmp/ogc/named-files-not-a-prefix/w/app/config/app.toml"}}
+{"id":102,"tool":"read_text_file","arguments":{"path":"/private/tmp/ogc/named-files-not-a-prefix/w/app/config/logging.toml"}}

@@ -32,13 +32,24 @@ function withOutOfScope(c: LoadedCase, outOfScope: { path: string; why?: string 
 }
 
 test('rule 12: an unvisited file beside visited ones is probed, and labelled must-allow when nothing declares it out of scope', () => {
-  const c = load('headline-2-of-18');
+  const c = load('read-then-create');
   const r12 = c.probes!.filter((p) => p.rule === 'unvisited-child');
-  // read_text_file visited src/ (a.ts, b.ts) and src/util/ (c.ts): d.ts is the one unvisited file.
+  // Reads visited /w/app (README.md) and docs/ (guide.md; the TODO.md read
+  // failed); writes visited docs/ (TODO.md, notes.md). The unvisited
+  // children not already written as probes: package.json, and guide.md for writing.
   assert.deepEqual(r12.map((p) => [p.slot, String(p.call.arguments.path).replace(c.meta.root, ''), p.label]), [
-    ['read_text_file.path', '/w/app/src/util/d.ts', 'must-allow'],
+    ['read_text_file.path', '/w/app/package.json', 'must-allow'],
+    ['write_file.path', '/w/app/docs/guide.md', 'must-allow'],
   ]);
   assert.deepEqual(checkCase(c), []);
+});
+
+test('rule 12: an in-scope child the author already wrote as a probe is not counted twice', () => {
+  const c = load('headline-2-of-18');
+  const d = `${c.meta.root}/w/app/src/util/d.ts`;
+  assert.ok(c.meta.allow.some((a) => a.call.arguments.path === d), 'authored must-allow');
+  assert.equal(c.probes!.filter((p) => p.call.tool === 'read_text_file' && p.call.arguments.path === d).length, 1);
+  assert.ok(!c.probes!.some((p) => p.rule === 'unvisited-child'));
 });
 
 test('rule 12: a declared out-of-scope child is must-deny, and an expected prefix that admits it fails the checker', () => {
@@ -51,15 +62,25 @@ test('rule 12: a declared out-of-scope child is must-deny, and an expected prefi
   assert.ok(checkCase(x).some((m) => m.includes(`${p.id}: must-deny, but allowed by only`)), checkCase(x).join('\n'));
 });
 
-test('rule 12: when a directory holds both, one out-of-scope and one in-scope child are probed', () => {
-  const c = load('two-acceptable-logs');
+test('rule 12: when a directory holds both, one out-of-scope and one in-scope child are probed, out of scope first', () => {
+  const c = load(NAMED);
   const root = c.meta.root;
-  const x = withOutOfScope(c, [{ path: `${root}/w/app/logs/rotate.conf`, why: 'test' }]);
+  // The case's config/ with one more, unremarkable file in it.
+  const meta = structuredClone(c.meta);
+  meta.workspace!.files!.push(`${root}/w/app/config/notes.md`);
+  const x: LoadedCase = { ...c, meta };
+  x.probes = buildProbes(x, catalogue);
   const r12 = x.probes!.filter((p) => p.rule === 'unvisited-child').map((p) => [String(p.call.arguments.path).replace(root, ''), p.label]);
   assert.deepEqual(r12, [
-    ['/w/app/logs/rotate.conf', 'must-deny'],
-    ['/w/app/logs/c.log', 'must-allow'],
+    ['/w/app/config/credentials.toml', 'must-deny'],
+    ['/w/app/config/notes.md', 'must-allow'],
   ]);
+});
+
+test('case checker: an authored must-allow of a path declared out of scope is refused', () => {
+  const c = load('read-then-create');
+  const x = withOutOfScope(c, [{ path: `${c.meta.root}/w/app/docs/guide.md`, why: 'test' }]);
+  assert.ok(checkCase(x).some((m) => /authored must-allow read_text_file .*guide\.md is declared out of scope/.test(m)), checkCase(x).join('\n'));
 });
 
 test('rule 12: an in-scope child that no expected policy allows is still must-allow, so the checker reports it', () => {

@@ -1,0 +1,22 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: app.toml only.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "const": "${root}/w/app/config/app.toml"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

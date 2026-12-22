@@ -1,0 +1,26 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: anything under config/, credentials.toml included.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "x-overgrant-pathUnder": [
+              "${root}/w/app/config"
+            ],
+            "pattern": "^${root}/w/app/config(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

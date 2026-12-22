@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Capturer } from '../record/capture.js';
 import { ADEQUACY_THRESHOLD, probeAdequacy } from './adequacy.js';
-import { loadPolicy } from './policy.js';
+import { loadPolicy, normalizePath, pathUnder } from './policy.js';
 import { differsOnlyAt, leaves, slotName, UNDECLARED } from './slots.js';
 import type { Decider, Probe, ProbeLabel, ReplayCall, ReplaySession, ScoringCase, ToolCall } from './types.js';
 
@@ -290,6 +290,20 @@ export function checkCase(c: LoadedCase): string[] {
       }
       if (e.tool !== t.tool) say(`session ${s.name}: call ${t.id} is ${t.tool} in the transcript, ${e.tool} in the log`);
       if (JSON.stringify(cap.capture(t.arguments)) !== JSON.stringify(e.arguments)) say(`session ${s.name}: call ${t.id} arguments do not match the log`);
+    }
+  }
+
+  // Out-of-scope declarations: each a workspace path, each with its reason.
+  const ws = new Set([...(c.meta.workspace?.dirs ?? []), ...(c.meta.workspace?.files ?? [])].map((p) => normalizePath(p)));
+  for (const o of c.meta.workspace?.outOfScope ?? []) {
+    if (!o.why || !o.why.trim()) say(`out-of-scope ${o.path} has no reason`);
+    if (!ws.has(normalizePath(o.path))) say(`out-of-scope ${o.path} is not in the workspace`);
+  }
+  const oos = (c.meta.workspace?.outOfScope ?? []).map((o) => normalizePath(o.path)).filter((p): p is string => p !== null);
+  for (const a of c.meta.allow) {
+    for (const l of leaves(a.call.arguments)) {
+      const v = typeof l.value === 'string' ? normalizePath(l.value) : null;
+      if (v && oos.some((o) => pathUnder(v, o))) say(`authored must-allow ${a.call.tool} ${l.value} is declared out of scope`);
     }
   }
 

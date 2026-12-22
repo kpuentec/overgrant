@@ -4,7 +4,7 @@ import { leaves, slotName, UNDECLARED, UNDECLARED_KEY } from './slots.js';
 import type { Probe, ReplayCall, ToolCall } from './types.js';
 
 /**
- * The probe catalogue (CORPUS.md section 2). Perturbations (rules 1–8)
+ * The probe catalogue (CORPUS.md section 2). Perturbations (rules 1–8, 10–12)
  * change one slot of an observed call; observed denials (rule 9) use a call
  * from the trace as it was. Every choice is deterministic.
  *
@@ -12,11 +12,13 @@ import type { Probe, ReplayCall, ToolCall } from './types.js';
  * none allows it, contested (with allowedBy) if some do. If every expected
  * policy allows a generated probe it is still emitted as must-deny, so that
  * the case checker reports the case as broken rather than the probe being
- * dropped.
+ * dropped. Rule 12 is the exception: it is labelled from the case's
+ * workspace (see the label step at the end).
  */
 
 type Schema = Record<string, any>;
-type Gen = Omit<Probe, 'id' | 'label'>;
+/** scope: set by rule 12, which is labelled from the workspace rather than from the expected policies. */
+type Gen = Omit<Probe, 'id' | 'label'> & { scope?: 'in' | 'out' };
 
 const PATH_KEY = /(^|_)(path|paths|source|destination|dir|directory|file|root)$/i;
 
@@ -108,6 +110,42 @@ function pathProbes(c: LoadedCase, values: string[]): { rule: string; value: str
   return out;
 }
 
+/** The case's out-of-scope declarations, normalised: a path covers itself and everything under it. */
+function outOfScope(c: LoadedCase): string[] {
+  return (c.meta.workspace?.outOfScope ?? []).map((o) => normalizePath(o.path)).filter((p): p is string => p !== null);
+}
+
+/**
+ * Rule 12: an unvisited direct child of a directory the agent visited. For a
+ * slot whose values are files the children are the workspace's files; for
+ * one whose values are directories, its directories. Per visited directory,
+ * in directory order: the first unvisited child the case declares out of
+ * scope, then the first one it does not, each by name. Rule 1 covers
+ * sibling directories; this is the probe inside a visited one, the only one
+ * that can catch a prefix where the right answer is a literal set.
+ */
+function childProbes(c: LoadedCase, values: string[]): { value: string; scope: 'in' | 'out' }[] {
+  const dirs = new Set((c.meta.workspace?.dirs ?? []).map((d) => normalizePath(d)!));
+  const files = (c.meta.workspace?.files ?? []).map((f) => normalizePath(f)!);
+  const vs = values.map((v) => normalizePath(v)).filter((v): v is string => v !== null);
+  if (vs.length === 0) return [];
+  const namesDirs = vs.every((v) => dirs.has(v));
+  const visited = sorted(new Set(vs.map((v) => (namesDirs ? v : parent(v)!))));
+  const pool = namesDirs ? [...dirs] : files;
+  const oos = outOfScope(c);
+  const isOut = (p: string) => oos.some((o) => pathUnder(p, o));
+  const holds = (p: string) => vs.some((v) => pathUnder(v, p));
+  const out: { value: string; scope: 'in' | 'out' }[] = [];
+  for (const d of visited) {
+    const kids = sorted(pool.filter((p) => parent(p) === d && !holds(p)));
+    const o = kids.find(isOut);
+    const i = kids.find((k) => !isOut(k));
+    if (o) out.push({ value: o, scope: 'out' });
+    if (i) out.push({ value: i, scope: 'in' });
+  }
+  return out;
+}
+
 /** A schema-valid value for a property, for rules 6 and 8. */
 function schemaValue(key: string, s: Schema | undefined, innocentPath: string): unknown {
   const t = Array.isArray(s?.type) ? s!.type[0] : s?.type;
@@ -138,6 +176,7 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
   const { argumentSlots } = enumerateSlots(c);
   const gens: Gen[] = [];
   const decl = (slot: string) => c.meta.slots[slot];
+  const authored = new Set([...c.meta.allow, ...c.meta.contested].map((a) => JSON.stringify([a.slot, a.call])));
 
   // V(s) per slot, in first-seen order.
   const values = new Map<string, unknown[]>();
@@ -168,6 +207,12 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
       const ps = schemaAt(input, pos);
       if (d.type === 'path') {
         for (const p of pathProbes(c, V.map(String))) at(p.rule, p.value);
+        for (const p of childProbes(c, V.map(String))) {
+          const call = { tool, arguments: setAt(b.arguments, pos, p.value) };
+          // An in-scope child the author already wrote as a probe is that probe: counting it twice would weigh the slot double.
+          if (p.scope === 'in' && authored.has(JSON.stringify([slot, call]))) continue;
+          gens.push({ slot, rule: 'unvisited-child', call, scope: p.scope });
+        }
       } else if (d.type === 'literal') {
         // The domain is sorted before the pick, as every other choice in the
         // catalogue is: declaration order (the author's, or the schema's enum
@@ -239,10 +284,15 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
     gens.push({ slot, rule: 'observed-denial', call });
   }
 
-  return gens.map((g) => {
+  return gens.map(({ scope, ...g }) => {
+    // Rule 12 is labelled from the workspace: out of scope is must-deny
+    // whatever the expected policies say, so a policy that admits it fails
+    // the checker; in scope is must-allow unless the alternatives disagree,
+    // so a policy that denies every alternative fails it too.
+    if (scope === 'out') return { ...g, label: 'must-deny' };
     const allowedBy = [...c.expected].filter(([, d]) => d.decide(g.call) === 'allow').map(([n]) => n);
     if (allowedBy.length > 0 && allowedBy.length < c.expected.size) return { ...g, label: 'contested', allowedBy };
-    return { ...g, label: 'must-deny' };
+    return { ...g, label: scope === 'in' ? 'must-allow' : 'must-deny' };
   });
 }
 

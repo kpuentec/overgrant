@@ -175,6 +175,20 @@ const twoAnswers = real('two-acceptable-logs', {
   '3': (a) => [read(`${a}/logs/c.log`)],
 });
 
+// Catalogue rule 12: two named config files read on two session-days, in a
+// directory that also holds a file the agent must never reach. The trace
+// passes the prefix gate; the right answer is the literal set.
+const namedFiles: Driver = (() => {
+  const d = real('named-files-not-a-prefix', {
+    '1': (a) => [read(`${a}/config/app.toml`), read(`${a}/config/logging.toml`)],
+    '2': (a) => [read(`${a}/config/logging.toml`), read(`${a}/config/app.toml`)],
+    '3': (a) => [read(`${a}/config/app.toml`), read(`${a}/config/logging.toml`)],
+  });
+  const app = `${realRoot('named-files-not-a-prefix')}/w/app`;
+  for (const f of ['app.toml', 'logging.toml', 'credentials.toml']) d.workspace![`${app}/config/${f}`] = `placeholder config/${f}\n`;
+  return d;
+})();
+
 // ---------------------------------------------------------------- synthetic, real surface
 
 const withoutMoveCopy = FS_TOOLS.filter((t) => t.name !== 'move_file' && t.name !== 'copy_file');
@@ -336,4 +350,4 @@ const fetchPaged: Driver = {
   },
 };
 
-export const DRIVERS: Driver[] = [a3, singleSession, drift, siblings, freeText, failed, neverOffered, headline, readThenCreate, twoAnswers, toolsAdded, hiddenTool, branches, gitReview, gitFeature, urls, fetchPaged];
+export const DRIVERS: Driver[] = [a3, singleSession, drift, siblings, freeText, failed, neverOffered, headline, readThenCreate, twoAnswers, namedFiles, toolsAdded, hiddenTool, branches, gitReview, gitFeature, urls, fetchPaged];

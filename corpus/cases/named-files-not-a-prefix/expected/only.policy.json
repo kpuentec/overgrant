@@ -1,0 +1,25 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Exactly the two named config files.",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/config/app.toml",
+              "${root}/w/app/config/logging.toml"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -134,7 +134,7 @@ test('overgrant score: publishes composition and the non-unique fraction', async
   assert.equal(j.composition.nonUnique, cases.filter((c) => !c.meta.unique).length);
   assert.equal(j.excludedNeverOfferedFailed, 1);
   const t = await runCli(['score']);
-  assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 1 of 16 \(0\.06\)/);
+  assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 1 of 17 \(0\.06\)/);
   assert.ok(j.composition.denySlots.value > 40, `value slots with deny probes: ${j.composition.denySlots.value}`);
   assert.equal(j.composition.neededFailures.length, 1, 'read-then-create: the one failed call labelled must-allow');
   assert.equal(j.composition.neededFailures[0].case, 'read-then-create');

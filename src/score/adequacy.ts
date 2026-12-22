@@ -1,5 +1,5 @@
 import type { LoadedCase } from './corpus.js';
-import { loadPolicy, pathUnderPattern } from './policy.js';
+import { loadPolicy, normalizePath, pathUnderPattern } from './policy.js';
 import type { Probe } from './types.js';
 
 /**
@@ -58,6 +58,17 @@ export interface Adequacy {
 
 const parentDir = (p: string) => (p === '/' ? null : p.slice(0, p.lastIndexOf('/')) || '/');
 
+function commonDir(dirs: string[]): string {
+  const split = dirs.map((d) => d.split('/').filter(Boolean));
+  const out: string[] = [];
+  for (let i = 0; ; i++) {
+    const seg = split[0]?.[i];
+    if (seg === undefined || !split.every((x) => x[i] === seg)) break;
+    out.push(seg);
+  }
+  return '/' + out.join('/');
+}
+
 interface Site {
   /** Position within the arguments, as slots name it. */
   position: string;
@@ -111,6 +122,26 @@ function widenings(site: Site): { keyword: string; change: string; inapplicable?
     const u = s['x-overgrant-url'];
     if (u.hosts) out.push({ keyword: 'x-overgrant-url.hosts', change: 'any host', apply: (x) => { delete x['x-overgrant-url'].hosts; x.pattern = `^(?:${(u.schemes ?? ['[a-z][a-z0-9+.-]*']).join('|')})://`; } });
     if (u.schemes) out.push({ keyword: 'x-overgrant-url.schemes', change: 'any scheme', apply: (x) => { delete x['x-overgrant-url'].schemes; x.pattern = x.pattern.replace(/^\^(?:https?|\(\?:[^)]*\))/, '^[a-z][a-z0-9+.-]*'); } });
+  }
+  // A literal set of absolute paths generalised to the deepest directory
+  // their parents share: the generator's prefix step (DESIGN.md A2), applied
+  // to an answer that is a literal set. Only an unvisited child inside that
+  // directory (catalogue rule 12) can catch it.
+  const lits: unknown[] | null = Array.isArray(s.enum) ? s.enum : 'const' in s ? [s.const] : null;
+  const paths = lits?.every((v) => typeof v === 'string' && v.startsWith('/') && normalizePath(v) === v) ? (lits as string[]) : null;
+  if (paths && paths.length > 0) {
+    const D = commonDir(paths.map((v) => parentDir(v) ?? '/'));
+    out.push({
+      keyword: Array.isArray(s.enum) ? 'enum' : 'const',
+      change: `literal paths -> under ${D}`,
+      apply: (x) => {
+        delete x.enum;
+        delete x.const;
+        x.type = 'string';
+        x['x-overgrant-pathUnder'] = [D];
+        x.pattern = pathUnderPattern(D);
+      },
+    });
   }
   if ('const' in s) {
     const sub = Array.isArray(srv?.enum) && srv!.enum.length === 1 && JSON.stringify(srv!.enum[0]) === JSON.stringify(s.const);
