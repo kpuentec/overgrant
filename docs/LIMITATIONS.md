@@ -183,6 +183,46 @@ held-out figures are now measured from the training sessions. The
 hand-written figures remain what they were (OPEN_QUESTIONS.md 17, partly
 answered).
 
+## What a server does with what it receives
+
+**Neither the benchmark nor the recorder sees a server's own network
+behaviour.** The benchmark measures declared tool surface: the names,
+descriptions, input schemas and annotations a server gives in answer to
+`tools/list`. The recorder sees each call and whether it succeeded.
+Neither sees what the server does with the arguments it receives. A
+server can declare a few innocuous tools and still send data to a third
+party, and nothing in either measurement would show it. This has the
+same shape as the OverReach result (DESIGN.md, "What the grammar cannot
+express"; THREAT_MODEL.md, "What the tool does not detect"): the request
+side looks clean, and the risk is somewhere a request-side policy cannot
+reach. There it was what a permitted call returns. Here it is what the
+server sends elsewhere.
+
+A documented example: Chrome DevTools MCP (`chrome-devtools-mcp`,
+Google's, checked at 1.17.0). By default it sends usage statistics to
+Google, among them "tool invocation success rates, latency, and
+environment information". Also by default, its performance tools send
+URLs from performance traces to Google's CrUX API. Both are documented in
+its README and can be turned off (`--no-usage-statistics`,
+`--no-performance-crux`). They are documented defaults, not a defect or a
+vulnerability. Naming the server is therefore not a negative finding, and
+bench/METHODOLOGY.md section 9 does not apply. They were found by reading
+the package's README and option definitions while evaluating the server
+for adoption (OPEN_QUESTIONS.md, "What the dogfood frame can answer").
+That is the point. `tools/list` describes tools, and no field in the
+protocol says what a server sends, or to whom. The only way to learn it
+is to read what the vendor wrote or the code it ships.
+
+What the benchmark can measure nearby is narrower. The harness runs every
+server with networking off (bench/METHODOLOGY.md section 6). A server that
+needs outside network before it will answer `initialize` or `tools/list`
+fails in the funnel, and its error often says why. That counts servers that
+must reach outside before they will describe themselves. It is not a
+measure of telemetry. A server that fails without network may be
+downloading a component it needs, and a server that sends telemetry may
+tolerate the network's absence without a word. A server that lists its
+tools after a failed fetch shows the attempt only if it logs it.
+
 ## What dogfooding can observe
 
 **A wedged server with a native rival records connections, not calls.**
