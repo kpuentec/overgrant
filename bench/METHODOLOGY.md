@@ -116,9 +116,21 @@ or to what organisations deploy.
   PyPI publishes no download API itself. Its counts exclude known mirrors
   (`mirrors=false`). The retrieval date is recorded with the data, and
   every PyPI figure is labelled with its source.
-- **Usable signal**: the npm API returns a count for the package. A
-  package npm does not know has no signal. A count of zero is a usable
-  signal and is reported separately.
+- **Usable signal, and no data is never zero** (`bench/rows.ts`). Every
+  package in the frame is in exactly one state, and each is counted per
+  package and per server:
+  - *counted*: the download service returned a series. Its window sum may
+    be 0, and only a counted 0 is a zero.
+  - *absent*: the service has no such package (a 404, or null for it
+    inside an npm bulk 200). Each absent package is then checked against
+    the registry it is claimed to be published to (`bench/exists.ts`),
+    which splits it into *not on its registry* and *published, but no
+    download data*.
+  - *failed*: any other status, a timeout, or a 429 that persisted.
+  - *unattempted*: no row at all.
+
+  Only counted packages enter coverage, the distribution and the head
+  ranking. A package without a count is never ranked, not even last.
 - **Stability of the head**: the overlap between the top 100 by the later
   window and the top 100 by the earlier window, and the share of the top
   100's downloads held by its top 5 and top 10.

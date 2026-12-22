@@ -12,7 +12,10 @@ import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { credentialFree, credentialFreeStrict, DATA, launchPackage, locallyLaunchable, npmPackage, readSnapshot, type Package, type Server } from './classify.js';
 
-export type Row = { package: string; found: boolean; early: number | null; late: number | null; days: number; error?: string };
+import { stateOf, type Row } from './rows.js';
+export type { Row };
+/** Per ecosystem, package name to whether it exists on its own registry (bench/exists.ts). */
+export type Published = Partial<Record<Ecosystem, Record<string, boolean | null>>>;
 
 /** PEP 503 normalisation, as bench/pypi.ts names PyPI projects. */
 const pep503 = (n: string) => n.toLowerCase().replace(/[-_.]+/g, '-');
@@ -37,9 +40,9 @@ const count = <T>(xs: T[], f: (x: T) => string) => {
   return Object.fromEntries(Object.entries(m).sort((a, b) => b[1] - a[1]));
 };
 
-/** Coverage, distribution, and the head's stability and concentration, over found packages. */
+/** Distribution and the head's stability and concentration, over counted packages only. */
 function signal(rows: Row[]) {
-  const found = rows.filter((r) => r.found);
+  const found = rows.filter((r) => stateOf(r) === 'counted');
   const late = found.map((r) => r.late!).sort((a, b) => a - b);
   const rank = (k: 'early' | 'late') => [...found].sort((a, b) => b[k]! - a[k]! || (a.package < b.package ? -1 : 1));
   const topLate = rank('late').slice(0, 100);
@@ -68,7 +71,7 @@ function signal(rows: Row[]) {
   };
 }
 
-export function phase1(servers: Server[], rows: Partial<Record<Ecosystem, Row[]>>) {
+export function phase1(servers: Server[], rows: Partial<Record<Ecosystem, Row[]>>, published: Published = {}) {
   const local = servers.filter(locallyLaunchable);
   const localCf = local.filter((s) => credentialFree(launchPackage(s)!));
   const pubs = Object.values(count(servers, (s) => s.publisher));
@@ -79,14 +82,33 @@ export function phase1(servers: Server[], rows: Partial<Record<Ecosystem, Row[]>
     const all = local.filter((s) => E.pkg(s));
     const cf = all.filter((s) => credentialFree(E.pkg(s)!));
     const sig = (s: Server) => byPkg.get(E.key(E.pkg(s)!));
-    const usable = cf.filter((s) => sig(s)?.found);
+    // Each package, and each server, in exactly one state; no data is never zero.
+    const tally = (keys: string[]) => {
+      const t = { counted: 0, countedZero: 0, absent: 0, absentNotOnRegistry: 0, absentPublishedNoData: 0, absentUnchecked: 0, failed: 0, unattempted: 0 };
+      for (const k of keys) {
+        const r = byPkg.get(k);
+        const st = stateOf(r);
+        t[st]++;
+        if (st === 'counted' && r!.late === 0) t.countedZero++;
+        if (st === 'absent') {
+          const p = published[e]?.[k];
+          if (p === false) t.absentNotOnRegistry++;
+          else if (p === true) t.absentPublishedNoData++;
+          else t.absentUnchecked++;
+        }
+      }
+      return t;
+    };
+    const cfKeys = cf.map((s) => E.key(E.pkg(s)!));
+    const usable = cf.filter((s) => stateOf(sig(s)) === 'counted');
     const nonzero = usable.filter((s) => (sig(s)!.late ?? 0) > 0);
     return {
       servers: all.length,
       credentialFree: cf.length,
       credentialFreeStrict: all.filter((s) => credentialFreeStrict(E.pkg(s)!)).length,
       uniquePackagesQueried: (rows[e] ?? []).length,
-      packagesFound: (rows[e] ?? []).filter((r) => r.found).length,
+      packagesFound: (rows[e] ?? []).filter((r) => stateOf(r) === 'counted').length,
+      states: { packages: tally([...new Set(cfKeys)]), servers: tally(cfKeys) },
       queryErrors: (rows[e] ?? []).filter((r) => r.error).length,
       serversWithUsableSignal: usable.length,
       serversWithNonZeroSignal: nonzero.length,
@@ -155,7 +177,10 @@ function main() {
   const date = String(snap.header.finished).slice(0, 10);
   const npm = readRows(`${DATA}npm-downloads-${date}.jsonl.gz`);
   const pypi = readRows(`${DATA}pypi-downloads-${date}.jsonl.gz`);
-  const out = { snapshot: snap.header, downloads: { npm: npm?.header ?? null, pypi: pypi?.header ?? null }, ...phase1(snap.servers, { ...(npm ? { npm: npm.rows } : {}), ...(pypi ? { pypi: pypi.rows } : {}) }) };
+  const exists = readRows(`${DATA}exists-${date}.jsonl.gz`) as { header: unknown; rows: unknown[] } | null;
+  const published: Published = {};
+  for (const r of (exists?.rows ?? []) as { ecosystem: Ecosystem; package: string; published: boolean | null }[]) (published[r.ecosystem] ??= {})[r.package] = r.published;
+  const out = { snapshot: snap.header, downloads: { npm: npm?.header ?? null, pypi: pypi?.header ?? null, exists: exists?.header ?? null }, ...phase1(snap.servers, { ...(npm ? { npm: npm.rows } : {}), ...(pypi ? { pypi: pypi.rows } : {}) }, published) };
   writeFileSync(`${DATA}phase1-${date}.json`, JSON.stringify(out, null, 2) + '\n');
   const brief = JSON.parse(JSON.stringify(out));
   for (const e of Object.keys(brief.ecosystems)) brief.ecosystems[e].head.top100 = `${out.ecosystems[e as Ecosystem].head.top100.length} entries (in the file)`;

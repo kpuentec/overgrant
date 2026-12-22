@@ -14,6 +14,7 @@ import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { get, USER_AGENT } from './crawl.js';
+import { responseState, type Row } from './rows.js';
 import { credentialFree, DATA, locallyLaunchable, npmPackage, readSnapshot } from './classify.js';
 
 const API = 'https://api.npmjs.org/downloads/range';
@@ -25,7 +26,6 @@ const addDays = (s: string, n: number) => {
   return day(d);
 };
 
-type Row = { package: string; found: boolean; early: number | null; late: number | null; days: number; error?: string };
 
 function sum(downloads: { day: string; downloads: number }[], from: string, to: string) {
   return downloads.filter((x) => x.day >= from && x.day <= to).reduce((m, x) => m + x.downloads, 0);
@@ -59,8 +59,12 @@ async function main() {
     const batch = unscoped.slice(i, i + 128);
     try {
       const { status, body } = await get(`${API}/${start}:${end}/${batch.map(encodeURIComponent).join(',')}`, GAP_MS, state);
-      if (status === 200 && batch.length === 1) record(batch[0]!, body);
-      else for (const p of batch) record(p, status === 200 ? (body as Record<string, unknown>)[p] : null);
+      const of = (p: string) => (status !== 200 ? null : batch.length === 1 ? body : (body as Record<string, any>)[p]);
+      for (const p of batch) {
+        const st = responseState(status, Array.isArray(of(p)?.downloads));
+        if (st === 'failed') push({ package: p, found: false, early: null, late: null, days: 0, error: `HTTP ${status}` });
+        else record(p, st === 'counted' ? of(p) : null);
+      }
     } catch (e) {
       for (const p of batch) push({ package: p, found: false, early: null, late: null, days: 0, error: (e as Error).message });
     }
@@ -70,7 +74,9 @@ async function main() {
   for (const p of scoped) {
     try {
       const { status, body } = await get(`${API}/${start}:${end}/${p.replace('/', '%2F')}`, GAP_MS, state);
-      record(p, status === 200 ? body : null);
+      const st = responseState(status, Array.isArray((body as any)?.downloads));
+      if (st === 'failed') push({ package: p, found: false, early: null, late: null, days: 0, error: `HTTP ${status}` });
+      else record(p, st === 'counted' ? body : null);
     } catch (e) {
       push({ package: p, found: false, early: null, late: null, days: 0, error: (e as Error).message });
     }

@@ -15,6 +15,7 @@ import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { REQUEST_TIMEOUT_MS, USER_AGENT } from './crawl.js';
+import { responseState, type Row } from './rows.js';
 import { credentialFree, DATA, launchPackage, locallyLaunchable, readSnapshot } from './classify.js';
 
 const API = 'https://pypistats.org/api/packages';
@@ -28,7 +29,6 @@ const addDays = (s: string, n: number) => {
 /** PEP 503 normalisation, which is how PyPI and pypistats name a project. */
 export const normalise = (n: string) => n.toLowerCase().replace(/[-_.]+/g, '-');
 
-type Row = { package: string; found: boolean; early: number | null; late: number | null; days: number; error?: string };
 
 async function fetchOne(name: string, state: { last: number }): Promise<{ status: number; body: any }> {
   for (let attempt = 0; ; attempt++) {
@@ -69,7 +69,9 @@ async function main() {
   for (const [i, p] of pkgs.entries()) {
     try {
       const { status, body } = await fetchOne(p, state);
-      if (status !== 200 || !Array.isArray(body?.data)) rows.push({ package: p, found: false, early: null, late: null, days: 0 });
+      const st = responseState(status, Array.isArray(body?.data));
+      if (st === 'failed') rows.push({ package: p, found: false, early: null, late: null, days: 0, error: `HTTP ${status}` });
+      else if (st === 'absent') rows.push({ package: p, found: false, early: null, late: null, days: 0 });
       else {
         const series = (body.data as { category: string; date: string; downloads: number }[]).filter((x) => x.category === 'without_mirrors');
         const sum = (a: string, b: string) => series.filter((x) => x.date >= a && x.date <= b).reduce((m, x) => m + x.downloads, 0);
