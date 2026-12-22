@@ -702,9 +702,10 @@ About the corpus:
 ## Status
 
 Milestones M0 (byte-transparent passthrough), M1 (recording), M2 (report)
-and M3 (corpus and scorer) are implemented. The policy generator (M4) is
-in progress: phase 1 (the literal floor), phase 2 (evidence-gated path
-prefixes) and phase 3 (the threshold, measured) are implemented. The design for the rest, and the reasoning behind
+and M3 (corpus and scorer) are implemented, and so is M4, the policy
+generator: the literal floor, evidence-gated path prefixes, the measured
+threshold with numeric ranges, and ordered alternatives for every slot.
+The design for the rest, and the reasoning behind
 every choice above, is in [DESIGN.md](DESIGN.md). Questions that need data
 are in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
