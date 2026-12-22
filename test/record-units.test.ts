@@ -170,7 +170,11 @@ test('redaction: entropy in a path redacts only the failing segments', () => {
   assert.equal(redactPathSegments(`C:\\Users\\a\\${tok}\\b.txt`).value, `C:\\Users\\a\\${R}\\b.txt`);
 
   // A fully random path keeps only its separators and short pieces.
-  const r = () => randomBytes(16).toString('base64url').replace(/[^A-Za-z0-9]/g, 'x') + '7Q';
+  // Seeded, so the test cannot fail on an unlucky draw: base64url with '-' and '_'
+  // mapped to 'x' sometimes repeated a letter enough to fall under the threshold.
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const g = seeded(0x5eed);
+  const r = () => [...g(22)].map((x) => A[x % 62]).join('') + '7Q';
   const [f] = c.capture({ path: `/${r()}/${r()}/${r()}` }).slots;
   assert.equal(f!.value, `/${R}/${R}/${R}`);
   assert.equal(f!.redactedSegments, 3);
