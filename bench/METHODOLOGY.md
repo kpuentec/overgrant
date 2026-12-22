@@ -43,7 +43,10 @@ Rules that follow, and that any writeup of these results must keep:
 As DESIGN.md B8: three populations, reported separately.
 
 - **Head census**: the most-installed locally launchable, credential-free
-  servers by a public install signal, enumerated completely. The headline,
+  servers **in the ecosystems that publish comparable recent-window
+  download data** (npm and PyPI; section 4), enumerated completely. It is
+  never described as "the most-installed MCP servers" without that
+  qualifier. The headline,
   if the signal covers enough of the registry (section 4, open question 7).
   If it does not, a published curated list is used instead, its curator
   and criteria are published, and it is described as curated, never as
@@ -74,11 +77,15 @@ As DESIGN.md B8: three populations, reported separately.
   A stricter variant, no required environment variable at all, is
   reported beside it. A declaration is the publisher's; a server that
   needs a credential it did not declare is found in the funnel, not here.
-- **Install signal**: npm's public download counts,
-  `https://api.npmjs.org/downloads/`. Each package's daily downloads over
-  the 60 days ending two days before the snapshot date, split into two
-  consecutive 30-day windows. The later window is the signal; the earlier
-  one is used only to test stability.
+- **Install signal**: daily download counts over the 60 days ending two
+  days before the snapshot date, split into two consecutive 30-day
+  windows. The later window is the signal; the earlier one is used only to
+  test stability. For npm: npm's public API,
+  `https://api.npmjs.org/downloads/`. For PyPI: **pypistats.org, a
+  third-party service over PyPI's own BigQuery download dataset**, because
+  PyPI publishes no download API itself. Its counts exclude known mirrors
+  (`mirrors=false`). The retrieval date is recorded with the data, and
+  every PyPI figure is labelled with its source.
 - **Usable signal**: the npm API returns a count for the package. A
   package npm does not know has no signal. A count of zero is a usable
   signal and is reported separately.
@@ -106,13 +113,45 @@ Otherwise the curated fallback is used, and the reason is stated.
 ## 5. Client conduct
 
 - Identification: every request carries the user agent
-  `overgrant-benchmark/0.1 (read-only research crawl)`. It names the tool
-  and what it is doing; it names no person.
-- Rate: at most one request per second to the registry, and at most two
-  per second to the npm downloads API. A failed request is retried at most
-  three times with a growing pause, then recorded as failed.
+  `overgrant-benchmark/0.1 (read-only research crawl; +https://github.com/kpuentec/overgrant)`,
+  which names the tool, what it is doing, and where to find and contact
+  the project.
+- **A site's crawler policy is followed or the site is not crawled.** If a
+  policy asks for something (contact details, a rate, a different data
+  source), it is provided, or the site is left alone. It is never crawled
+  around.
+- Rate: at most one request per second to the registry, at most two per
+  second to the npm downloads API, and for pypistats.org at most one
+  request per 1.2 seconds, under its published IP limit of 60 a minute,
+  slowing further when its rate-limit headers say so. pypistats asks
+  that it not be used to download every package's history and that
+  results be cached. This pass fetches one named set of packages once,
+  and the results are committed, so it is never fetched again for the same
+  snapshot. A failed request is retried at most three times with a
+  growing pause, then recorded as failed.
+
+> **Note, 2026-12-22.** The registry snapshot of 2026-12-22 was crawled
+> before the project URL was added to the user agent, with
+> `overgrant-benchmark/0.1 (read-only research crawl)`. The snapshot's
+> header records the agent it used. Every later request carries the URL.
 - Read-only public endpoints only. No authentication, no credentials, no
   attempt to reach anything the API does not list.
+
+## 4a. Outside the frame, with one shared reason
+
+Credential-free locally launchable servers in other ecosystems are counted
+and reported, never dropped. They sit outside the head census for one
+reason: **their public signals are all-time totals, and an all-time total
+cannot be ranked against a 30-day window.** That is a measurement
+incompatibility.
+
+- MCP bundles (`mcpb`), almost all hosted as GitHub release assets:
+  GitHub reports per-asset download totals over all time. Unauthenticated
+  access allows 60 requests an hour. No token is used.
+- OCI images: most are on GHCR, which publishes no public pull count; the
+  rest on Docker Hub, whose pull count is all-time.
+- Cargo (crates.io) and NuGet: both publish all-time totals. They are also
+  too few to move any figure.
 
 ## 6. Container isolation (phase 2)
 

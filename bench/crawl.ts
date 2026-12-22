@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
-export const USER_AGENT = 'overgrant-benchmark/0.1 (read-only research crawl)';
+export const USER_AGENT = 'overgrant-benchmark/0.1 (read-only research crawl; +https://github.com/kpuentec/overgrant)';
 const BASE = 'https://registry.modelcontextprotocol.io/v0/servers';
 const DATA = fileURLToPath(new URL('../../bench/data/', import.meta.url));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
