@@ -233,14 +233,94 @@ The snapshot header's `complete` field records this.
 
 ## 6. Container isolation (phase 2)
 
-Written before the harness exists. Not yet written.
+Written 2026-12-22, before the harness code. Every server runs in Docker
+(Docker Desktop, linux/arm64), one server at a time, in two phases. The
+rule that shapes both: **no third-party code runs while the network is
+up.**
+
+**Base images, pinned by digest.**
+- npm: `node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`
+  (node:22-bookworm-slim)
+- PyPI: `python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2`
+  (python:3.12-slim-bookworm)
+
+**Install phase: network on, no package code.**
+- npm: `npm install --ignore-scripts --no-audit --no-fund` of the exact
+  registry version. Lifecycle scripts (preinstall, install, postinstall)
+  are package code, so they never run. A server that needs one will fail
+  later in the funnel, and that is recorded.
+- PyPI: `pip install --only-binary=:all:` into a virtual environment.
+  Building an sdist runs its setup code, so only wheels are accepted, and
+  a server published only as an sdist fails at "container built".
+- Network: Docker's default bridge. Restricting it to the npm registry or
+  PyPI is **not enforced at the network level**, because that needs an
+  allowlisting proxy, which this harness does not have. The control is
+  the one above instead: npm and pip are the only programs that run, and
+  they fetch only from their registries.
+- The container runs as the image's non-root user (uid 1000 for node; a
+  created uid 1000 for python). It has every capability dropped,
+  `no-new-privileges`, a 1 GiB memory limit, a 256-process limit, and a
+  hard 300-second timeout, after which it is killed. No host path is
+  mounted and no host environment variable is passed.
+- The installed container is committed to a local image. The npm cache
+  is deleted before the commit.
+
+**Run phase: network off.**
+
+```
+docker run -i --rm --network none --read-only
+  --tmpfs /tmp:rw,nosuid,nodev,size=64m --tmpfs /home/app:rw,nosuid,nodev,size=16m
+  --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges
+  --memory 512m --memory-swap 512m --pids-limit 128 --cpus 1
+  -e HOME=/home/app <installed image> <entry point> [arguments]
+```
+
+- No mounts of any kind: the host filesystem, `~/.overgrant` and this
+  repository are unreachable. Only the listed environment is set.
+  Arguments that name a directory name a path under `/tmp`.
+- **Read-only root filesystem where tolerated.** Every server is tried
+  read-only first. If it does not answer `initialize` that way, it is
+  tried once more with a writable root filesystem and every other control
+  unchanged, and the result records which mode answered.
+- A hard timeout of 60 seconds for the whole exchange. When it fires,
+  the container is killed with `docker kill`, and every run ends with
+  `docker rm -f` whether it succeeded or not.
+
+**Entry point.** npm: the package's own bin from
+`node_modules/.bin`, chosen in the install phase (a single bin, or the
+bin named like the package). PyPI: the package's console script in the
+virtual environment, chosen the same way. A package with no
+identifiable entry point fails at "process started".
 
 ## 7. The harness (phase 3)
 
-Per server: initialize, `tools/list`, disconnect. No tool is ever invoked,
-read-only or otherwise. Reported as a funnel: sampled, container built,
-process started, responded to initialize, answered `tools/list`, returned
-at least one tool. Details to be written before the harness.
+Per server: initialize, `notifications/initialized`, `tools/list`
+(following `nextCursor` for up to 20 pages), then close stdin and stop.
+**No tool is ever invoked, read-only or otherwise.** The client
+(`bench/handshake.ts`) can send exactly those three methods and refuses
+any other in code. It answers a server-to-client request (sampling,
+roots, elicitation) with a method-not-found error, and never serves one.
+It identifies itself as `overgrant-benchmark` with the project URL in
+its title, offers no client capabilities, and asks for protocol version
+2025-06-18.
+
+Servers run one at a time. Installs go to npm and PyPI one at a time. No
+credential is supplied to any server, and no authentication is bypassed:
+a server that needs one is outside the frame (section 3), and one that
+asks anyway fails in the funnel.
+
+The funnel, one row per server: sampled → container built → process
+started → responded to initialize → answered `tools/list` → returned at
+least one tool. Each row records the step reached, the failure reason,
+the root-filesystem mode, the server's self-reported `serverInfo` and
+protocol version, the tool list in full, and the last 500 bytes of
+stderr. A server's stderr is stored only as a diagnostic and is never
+used as a measurement.
+
+**Dry run.** Before the head list exists, the harness runs on a
+hand-picked set: the three servers in the corpus (filesystem, git, fetch)
+and five others chosen by hand. The dry run tests the harness and is
+never reported as a benchmark result.
 
 ## 8. Measurements (phase 4)
 
