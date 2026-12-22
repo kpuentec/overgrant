@@ -134,16 +134,21 @@ function wrap(text: string, width: number): string[] {
   return lines;
 }
 
+/** Why an ungranted call is labelled as it is: near miss, unrelated or vanished. Shared with the trace viewer. */
+export function ungrantedWhy(u: UngrantedCall): string {
+  if (u.kind === 'vanished') return 'offered in an earlier tools/list, absent from the latest: the tool vanished between list and call';
+  if (u.kind === 'near-miss') {
+    const nm = u.nearMiss!;
+    const how = nm.via === 'prefixed' ? 'a granted name with a prefix' : nm.distance === 0 ? 'differs only in case or separators' : `${nm.distance} edit${nm.distance === 1 ? '' : 's'} away`;
+    return `near miss for granted ${s(nm.tool)} (${how}): suggests hallucination`;
+  }
+  return 'unrelated to every granted name: suggests probing';
+}
+
 function renderUngranted(u: UngrantedCall, nameW: number, st: ReturnType<typeof styles>): string[] {
   const name = pad(truncate(s(u.tool), nameW), nameW);
   const indent = ' '.repeat(4 + 8 + nameW + 2);
-  let why: string;
-  if (u.kind === 'vanished') why = 'offered in an earlier tools/list, absent from the latest: the tool vanished between list and call';
-  else if (u.kind === 'near-miss') {
-    const nm = u.nearMiss!;
-    const how = nm.via === 'prefixed' ? 'a granted name with a prefix' : nm.distance === 0 ? 'differs only in case or separators' : `${nm.distance} edit${nm.distance === 1 ? '' : 's'} away`;
-    why = `near miss for granted ${s(nm.tool)} (${how}): suggests hallucination`;
-  } else why = 'unrelated to every granted name: suggests probing';
+  const why = ungrantedWhy(u);
   const lines = [`    ${st.red(pad('high', 7))} ${name}  ${u.calls} call${u.calls === 1 ? '' : 's'}: ${outcomes(u.outcomes)}`];
   if (s(u.tool) !== u.tool) lines.push(`${indent}${st.red('tool name contained control characters or escape sequences (removed for display)')}`);
   lines.push(`${indent}${st.yellow(why)}`);
