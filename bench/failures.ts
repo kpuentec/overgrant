@@ -117,3 +117,25 @@ export function runPhase(rows: RunRow[]): RunPhase {
     lowerBound: LOWER_BOUND,
   };
 }
+
+export interface RunComparison {
+  /** First-pass rows that were re-run. */
+  rerun: number;
+  /** Failed in the first pass, answered tools/list in the re-run: a re-run disagreement. */
+  nowListed: number;
+  /** Failed in both passes, at a different stage. */
+  stageChanged: number;
+  /** Failed at initialize in both passes, in a different class. */
+  classChanged: number;
+  /** "from -> to" for each class change, counted. */
+  classChanges: Record<string, number>;
+}
+
+export function compareRuns(_first: (RunRow & { package: string })[], _rerun: (RunRow & { package: string })[]): RunComparison {
+  throw new Error('not implemented');
+}
+
+/** Rows whose stored stderr reached the cap it was stored at. */
+export function atCap(_rows: RunRow[], _cap: number): number {
+  throw new Error('not implemented');
+}

@@ -98,3 +98,27 @@ test('runPhase: classifies only the rows that started and did not list, and coun
   assert.equal(r.listedAfterOutsideNetworkAttempt, 1);
   assert.match(r.lowerBound, /last 500 characters/);
 });
+
+test('compareRuns: a re-run row that now lists is a disagreement; stage and class changes are counted apart', async () => {
+  const { compareRuns } = await import('../bench/failures.js');
+  const f = (p: string, r: RunRow) => ({ ...r, package: p });
+  const first = [
+    f('a', exited('', 0)),
+    f('b', exited('', 0)),
+    f('c', exited('Error: No API key configured.')),
+    f('d', { built: false, failedAt: 'container built', failure: 'no wheel' }),
+    f('e', listed(3)),
+  ];
+  const rerun = [
+    f('a', exited('Traceback ...\nModuleNotFoundError: No module named \'anyio\'')),
+    f('b', exited('', 0)),
+    f('c', listed(7)),
+    f('d', exited('usage: d [-h] url\nd: error: the following arguments are required: url', 2)),
+  ];
+  assert.deepEqual(compareRuns(first, rerun), { rerun: 4, nowListed: 1, stageChanged: 1, classChanged: 1, classChanges: { 'silent-exit -> missing-module': 1 } });
+});
+
+test('atCap counts stored tails at the cap they were stored at', async () => {
+  const { atCap } = await import('../bench/failures.js');
+  assert.equal(atCap([exited('x'.repeat(500)), exited('x'.repeat(499)), exited('')], 500), 1);
+});
