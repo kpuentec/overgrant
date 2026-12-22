@@ -10,6 +10,26 @@ M2.
    identical, the split costs evidence for nothing. If policies within a profile
    diverge by working directory, the default profile is too coarse.
 
+   *The experiment as wedged, 2026-12-22.* One binding, profile
+   `claude-code` and server `filesystem`, recorded from Claude Code in four
+   of the maintainer's personal repositories, this one included. Each
+   wedge is at Claude Code's local scope (so no MCP config file sits in
+   any repository) and roots the server at that repository alone. Pooling
+   the four roots under one binding is the point: it is how the per-profile
+   versus per-(profile, working directory) comparison gets its data. A
+   second binding, profile `vscode`, records the same server from VS Code,
+   rooted at this repository only. No repository connected to employer or
+   internship work is wedged, because tool-call arguments, paths included,
+   land in the session log.
+
+   **Enforcement constraint: this binding must never be enforced while it
+   pools.** It is over-granted by design. A policy derived from it covers
+   the paths of all four repositories, so enforced in one of them it would
+   grant reads into the other three (the portfolio site's sessions would be
+   allowed into this repository). Before any policy from this binding is
+   enforced, the experiment ends and the binding is split by working
+   directory, which is the outcome the question is testing for.
+
 2. **Do session-days approximate conversations?** From the same week, plot the
    gaps between consecutive calls within each process lifetime. If the
    distribution has a clear break, an idle-gap split is defensible and

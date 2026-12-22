@@ -5,3 +5,5 @@ dist/
 # never commit recorded sessions
 .overgrant/
 bench/data/*.partial.jsonl
+# a project MCP config would put the wedge (with local paths) in history
+.mcp.json
