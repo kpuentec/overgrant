@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseStatusArgs, runStatus } from './commands/status.js';
 import { VERSION } from './version.js';
 import { createRecorder, parseRecordArgs, runRecord, UsageError } from './commands/record.js';
 import { parseReportArgs, runReport } from './commands/report.js';
@@ -13,6 +14,7 @@ usage:
   overgrant report [--binding <id>] [--json]
   overgrant policy [--binding <id>] [--phase literal|prefix|tuned] [--json]
   overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--sweep] [--json]
+  overgrant status [--json]
   overgrant wedge  [--client <name>] [--server <name>] [--config <path>] [--profile <label>] [--local]
   overgrant --version
 `;
@@ -34,6 +36,9 @@ async function main(argv: string[]): Promise<void> {
       return;
     case 'policy':
       process.exitCode = runPolicy(parsePolicyArgs(rest));
+      return;
+    case 'status':
+      process.exitCode = runStatus(parseStatusArgs(rest));
       return;
     case 'wedge':
       process.exitCode = runWedge(parseWedgeArgs(rest));
