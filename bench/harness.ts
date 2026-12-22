@@ -302,11 +302,41 @@ async function head(eco: 'pypi' | 'npm') {
   console.log(JSON.stringify(funnel(rows), null, 2));
 }
 
+/** The first-pass stages a re-run repeats (METHODOLOGY.md section 8, "Stored stderr"). */
+export const RERUN_STAGES = ['container built', 'responded to initialize'];
+
+/**
+ * Re-run only the rows of a head that failed at RERUN_STAGES, at the
+ * current stderr cap, into harness-<eco>-rerun-<date>.jsonl. The first pass
+ * is read, never written. Resumable: rows already re-run are skipped.
+ */
+async function rerun(eco: 'pypi' | 'npm') {
+  const date = String(readSnapshot().header.finished).slice(0, 10);
+  // Recorded apart from the first pass, so the two can be compared and the first record is never rewritten.
+  buildBases(`${DATA}base-images-${eco}-rerun-${date}.json`);
+  const first = readFileSync(`${DATA}harness-${eco}-${date}.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const failed = new Set(first.filter((r) => RERUN_STAGES.includes(r.failedAt)).map((r) => r.package));
+  const targets = readFileSync(`${DATA}launch-${eco}-${date}.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((t) => failed.has(t.package));
+  const file = `${DATA}harness-${eco}-rerun-${date}.jsonl`;
+  const done = new Set(existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l).package) : []);
+  console.error(`${failed.size} first-pass failures at ${RERUN_STAGES.join(' or ')}; ${done.size} already re-run`);
+  for (const t of targets) {
+    if (done.has(t.package)) continue;
+    const install = interpretRuntime(eco, t.runtimeArguments ?? [], t.identifier, t.version);
+    const meta = { heads: t.heads, rank: t.rank, server: t.server, args: t.launch.args ?? null, envKeys: Object.keys(t.launch.env ?? {}), install, stderrCap: STDERR_CAP };
+    const r = await harness({ label: t.package, ecosystem: eco, package: t.identifier, version: t.version, args: t.launch.args, env: t.launch.env, ...install });
+    appendFileSync(file, JSON.stringify({ ...r, package: t.package, ...meta, ran: new Date().toISOString() }) + '\n');
+    console.error(`${t.package}: ${r.failedAt ? `stopped at "${r.failedAt}"` : `${r.tools} tools`}`);
+  }
+}
+
 async function main() {
   const h = process.argv.indexOf('--head');
   if (h > 0) return head(process.argv[h + 1] as 'pypi' | 'npm');
+  const rr = process.argv.indexOf('--rerun-failures');
+  if (rr > 0) return rerun(process.argv[rr + 1] as 'pypi' | 'npm');
   if (!process.argv.includes('--dry-run')) {
-    console.error('usage: node dist/bench/harness.js --dry-run | --head pypi|npm');
+    console.error('usage: node dist/bench/harness.js --dry-run | --head pypi|npm | --rerun-failures pypi|npm');
     process.exit(2);
   }
   buildBases();
