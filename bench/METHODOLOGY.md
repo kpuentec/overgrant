@@ -327,7 +327,13 @@ up.**
 - npm: `node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`
   (node:22-bookworm-slim)
 - PyPI: `python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2`
-  (python:3.12-slim-bookworm)
+  (python:3.12-slim-bookworm); and for releases that need a newer interpreter,
+  `python@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7`
+  (3.13) and `python@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85`
+  (3.14). An entry that names an exact interpreter (`--python 3.13`) gets
+  it. Otherwise 3.12 is tried first, and if pip cannot find a matching
+  release, 3.13 and then 3.14, with everything else unchanged. The row
+  records which interpreter was used.
 
 **Install phase: network on, no package code.**
 - npm: `npm install --ignore-scripts --no-audit --no-fund` of the exact
@@ -409,7 +415,15 @@ not a value. A server with a required declaration that cannot be filled
 this way is not launched: guessing a URL, host or account would be
 inventing the configuration being measured. Runtime arguments (flags for
 `uvx` or `npx`) are recorded and not used, because the harness runs the
-installed entry point directly. Each row records the step reached, the failure reason,
+installed entry point directly. The exception is the unambiguous `uvx` flags,
+which say what to install and run: `--from` replaces the requirement (an
+unversioned spec of the same package is pinned to the registry version),
+`--with` adds one, `--python`/`-p` with an exact version picks the
+interpreter, and a positional is the command after `--from`, otherwise a
+leading argument (or the command, if it names one of the package's console
+scripts). Anything else is recorded as uninterpreted. An entry that needs
+a package extra it does not declare fails, and that is reported as a
+property of the published entry. Each row records the step reached, the failure reason,
 the root-filesystem mode, the server's self-reported `serverInfo` and
 protocol version, the tool list in full, and the last 500 bytes of
 stderr. A server's stderr is stored only as a diagnostic and is never

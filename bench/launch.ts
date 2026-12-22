@@ -59,6 +59,41 @@ export function deriveLaunch(p: FullPackage): Launch {
 
 const pep503 = (n: string) => n.toLowerCase().replace(/[-_.]+/g, '-');
 
+export type Install = { requirements: string[]; python: string | null; command: string | null; leading: string[]; uninterpreted: string[] };
+
+/**
+ * The runner flags a registry entry gives for uvx (METHODOLOGY.md section 7).
+ * Only unambiguous flags are applied: --from replaces the requirement (an
+ * unversioned spec of the same package is pinned to the registry version),
+ * --with adds one, --python or -p with an exact X.Y picks the interpreter,
+ * and a positional is the command after --from, otherwise a leading
+ * argument. Anything else is recorded as uninterpreted and not applied.
+ */
+export function interpretRuntime(eco: string, runtime: Decl[], identifier: string, version: string): Install {
+  const out: Install = { requirements: [], python: null, command: null, leading: [], uninterpreted: [] };
+  if (eco !== 'pypi') {
+    out.requirements = [`${identifier}@${version}`];
+    out.uninterpreted = runtime.map((a) => [a.name, a.value].filter(Boolean).join(' '));
+    return out;
+  }
+  let main: string | null = null;
+  const withs: string[] = [];
+  for (const a of runtime) {
+    const v = a.value ?? '';
+    if (a.type === 'named' && a.name === '--from' && v) {
+      const name = v.split(/[[=<>!~ ;]/)[0]!;
+      main = pep503(name) === pep503(identifier) && !/[=<>!~]/.test(v) ? `${v}==${version}` : v;
+    } else if (a.type === 'named' && a.name === '--with' && v) withs.push(v);
+    else if (a.type === 'named' && (a.name === '--python' || a.name === '-p') && /^\d+\.\d+$/.test(v)) out.python = v;
+    else if (a.type === 'positional' && v) {
+      if (main && !out.command) out.command = v;
+      else out.leading.push(v);
+    } else out.uninterpreted.push([a.name, v].filter(Boolean).join(' '));
+  }
+  out.requirements = [main ?? `${identifier}==${version}`, ...withs];
+  return out;
+}
+
 async function main() {
   const eco = process.argv[2] as 'pypi' | 'npm';
   if (eco !== 'pypi' && eco !== 'npm') throw new Error('usage: node dist/bench/launch.js pypi|npm');

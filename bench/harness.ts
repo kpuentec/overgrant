@@ -14,16 +14,25 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs
 import { fileURLToPath } from 'node:url';
 import { DATA, readSnapshot } from './classify.js';
 import { handshake, type Tool } from './handshake.js';
+import { interpretRuntime } from './launch.js';
 
 export const IMAGES = {
   npm: 'node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e',
   pypi: 'python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2',
+  /** python:3.13-slim-bookworm, for an entry that asks for 3.13 or a package that needs it. */
+  'pypi-3.13': 'python@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7',
+  /** python:3.14-slim-bookworm. */
+  'pypi-3.14': 'python@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85',
 } as const;
 const APP = '/var/tmp/og';
 const INSTALL_TIMEOUT_MS = 300_000;
 const RUN_TIMEOUT_MS = 60_000;
 
-export type Target = { label: string; ecosystem: keyof typeof IMAGES; package: string; version: string; args: string[]; env?: Record<string, string> };
+export type Target = {
+  label: string; ecosystem: 'npm' | 'pypi'; package: string; version: string; args: string[]; env?: Record<string, string>;
+  /** From the entry's runtime arguments (bench/launch.ts interpretRuntime). */
+  requirements?: string[]; python?: string | null; command?: string | null; leading?: string[];
+};
 
 /** Section 7's dry run: the corpus's three servers and five picked by hand, at their registry versions. */
 export const DRY_RUN: Target[] = [
@@ -66,11 +75,11 @@ export function installScript(t: Target): string {
       `node -e ${q(pick)}`,
     ].join('\n');
   }
-  const pick = `import importlib.metadata as m,re,sys\nn=lambda s:re.sub(r'[-_.]+','-',s.lower())\neps=[e for e in m.distribution(${JSON.stringify(t.package)}).entry_points if e.group=='console_scripts']\nk=eps[0] if len(eps)==1 else next((e for e in eps if n(e.name)==n(${JSON.stringify(t.package)})),eps[0] if eps else None)\nif k is None: sys.exit(3)\nprint('ENTRY ${APP}/venv/bin/'+k.name)`;
+  const pick = `import importlib.metadata as m,re,sys,json\nn=lambda s:re.sub(r'[-_.]+','-',s.lower())\neps=[e for e in m.distribution(${JSON.stringify(t.package)}).entry_points if e.group=='console_scripts']\nprint('SCRIPTS '+json.dumps(sorted(e.name for e in eps)))\nk=eps[0] if len(eps)==1 else next((e for e in eps if n(e.name)==n(${JSON.stringify(t.package)})),eps[0] if eps else None)\nprint('ENTRY '+(k.name if k else '-'))`;
   return [
     'set -e',
     `python -m venv ${APP}/venv`,
-    `${APP}/venv/bin/pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: ${q(`${t.package}==${t.version}`)} > /var/tmp/install.log 2>&1 || { tail -c 600 /var/tmp/install.log; exit 1; }`,
+    `${APP}/venv/bin/pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: ${(t.requirements ?? [`${t.package}==${t.version}`]).map(q).join(' ')} > /var/tmp/install.log 2>&1 || { tail -c 600 /var/tmp/install.log; exit 1; }`,
     `${APP}/venv/bin/python -c ${q(pick)}`,
   ].join('\n');
 }
@@ -101,24 +110,48 @@ const slug = (t: Target) => `${t.ecosystem}-${t.package}`.replace(/[^a-z0-9]+/gi
 export type Row = {
   label: string; ecosystem: string; package: string; version: string;
   built: boolean; started: boolean; initialized: boolean; listed: boolean; tools: number;
-  rootfs: 'read-only' | 'writable' | null; failedAt: string | null; failure: string | null;
+  rootfs: 'read-only' | 'writable' | null; python?: string | null; failedAt: string | null; failure: string | null;
   serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; seconds: { install: number; run: number };
 };
 
 /** Install phase: network on, the package manager only, committed to a local image. */
-async function install(t: Target): Promise<{ image: string; entry: string } | { error: string }> {
+type Installed = { image: string; entry: string; leading: string[]; python: string | null };
+
+async function install(t: Target): Promise<Installed | { error: string }> {
+  if (t.ecosystem === 'npm') return installWith(t, 'npm');
+  const asked = t.python === '3.13' ? 'pypi-3.13' : t.python === '3.14' ? 'pypi-3.14' : 'pypi';
+  const first = await installWith(t, asked);
+  if (t.python || !('error' in first) || !/No matching distribution found for|requires a different Python/.test(first.error)) return first;
+  // A release pip cannot satisfy on 3.12 is tried on 3.13, then 3.14, everything else unchanged.
+  for (const k of ['pypi-3.13', 'pypi-3.14'] as const) {
+    const again = await installWith(t, k);
+    if (!('error' in again)) return again;
+  }
+  return first;
+}
+
+async function installWith(t: Target, imageKey: keyof typeof IMAGES): Promise<Installed | { error: string }> {
   const name = `og-install-${slug(t)}-${process.pid}`;
   rmf(name);
-  const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', '--entrypoint', 'sh', IMAGES[t.ecosystem], '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
-  const entry = /ENTRY (\S+)\s*$/.exec(r.out)?.[1];
-  if (r.code !== 0 || !entry) {
-    rmf(name);
-    return { error: r.timedOut ? `install timed out after ${INSTALL_TIMEOUT_MS / 1000} s` : r.code === 3 ? 'no entry point found' : `install failed (${r.code}): ${(r.out + r.err).trim().slice(-300)}` };
+  const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', '--entrypoint', 'sh', IMAGES[imageKey], '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
+  const fail = (error: string) => (rmf(name), { error });
+  if (r.code !== 0) return fail(r.timedOut ? `install timed out after ${INSTALL_TIMEOUT_MS / 1000} s` : `install failed (${r.code}): ${(r.out + r.err).trim().slice(-300)}`);
+  let entry = /ENTRY (\S+)\s*$/m.exec(r.out)?.[1];
+  let leading = [...(t.leading ?? [])];
+  if (t.ecosystem === 'pypi') {
+    const scripts: string[] = JSON.parse(/SCRIPTS (.*)$/m.exec(r.out)?.[1] ?? '[]');
+    const bin = (s: string) => `${APP}/venv/bin/${s}`;
+    if (t.command) {
+      if (!scripts.includes(t.command)) return fail(`runtime command ${t.command} is not a console script of the package (${scripts.join(', ') || 'none'})`);
+      entry = bin(t.command);
+    } else if (leading[0] && scripts.includes(leading[0])) entry = bin(leading.shift()!);
+    else entry = entry && entry !== '-' ? bin(entry) : undefined;
   }
+  if (!entry) return fail('no entry point found');
   const image = `overgrant-bench/${slug(t)}:${t.version.replace(/[^a-z0-9._-]/gi, '_')}`;
   const c = spawnSync('docker', ['commit', name, image], { encoding: 'utf8' });
   rmf(name);
-  return c.status === 0 ? { image, entry } : { error: `commit failed: ${c.stderr.slice(-200)}` };
+  return c.status === 0 ? { image, entry, leading, python: imageKey === 'pypi-3.13' ? '3.13' : imageKey === 'pypi-3.14' ? '3.14' : imageKey === 'pypi' ? '3.12' : null } : { error: `commit failed: ${c.stderr.slice(-200)}` };
 }
 
 /** Run phase: no network, no mounts, every limit; initialize and tools/list only. */
@@ -145,12 +178,14 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
   row.seconds.install = Math.round((Date.now() - t0) / 1000);
   if ('error' in inst) return { ...row, failedAt: 'container built', failure: inst.error };
   row.built = true;
+  row.python = inst.python;
+  const args = [...inst.leading, ...t.args];
   t0 = Date.now();
   try {
-    let r = await runOnce(inst.image, inst.entry, t.args, true, t.env);
+    let r = await runOnce(inst.image, inst.entry, args, true, t.env);
     row.rootfs = 'read-only';
     if (!r.funnel.initialized) {
-      const w = await runOnce(inst.image, inst.entry, t.args, false, t.env);
+      const w = await runOnce(inst.image, inst.entry, args, false, t.env);
       if (w.funnel.initialized) {
         r = w;
         row.rootfs = 'writable';
@@ -200,7 +235,11 @@ async function head(eco: 'pypi' | 'npm') {
     const meta = { heads: t.heads, rank: t.rank, server: t.server, args: t.launch.args ?? null, envKeys: Object.keys(t.launch.env ?? {}) };
     let r: Row;
     if (!t.launch.ok) r = { label: t.package, ecosystem: eco, package: t.package, version: t.version ?? '', built: false, started: false, initialized: false, listed: false, tools: 0, rootfs: null, failedAt: 'launch command derived', failure: t.launch.reason, toolList: [], seconds: { install: 0, run: 0 } };
-    else r = await harness({ label: t.package, ecosystem: eco, package: t.identifier, version: t.version, args: t.launch.args, env: t.launch.env });
+    else {
+      const install = interpretRuntime(eco, t.runtimeArguments ?? [], t.identifier, t.version);
+      Object.assign(meta, { install });
+      r = await harness({ label: t.package, ecosystem: eco, package: t.identifier, version: t.version, args: t.launch.args, env: t.launch.env, ...install });
+    }
     appendFileSync(file, JSON.stringify({ ...r, package: t.package, ...meta, ran: new Date().toISOString() }) + '\n');
     console.error(`${t.package}: ${r.failedAt ? `stopped at "${r.failedAt}"` : `${r.tools} tools`}`);
   }
