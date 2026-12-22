@@ -4,3 +4,4 @@ dist/
 .DS_Store
 # never commit recorded sessions
 .overgrant/
+bench/data/*.partial.jsonl

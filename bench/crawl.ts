@@ -21,18 +21,35 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export const REQUEST_TIMEOUT_MS = 60_000;
 
-/** GET with the published conduct: one user agent, at most three retries with a growing pause. */
+/** A 429 is the service's rate policy: wait at least this long, or its retry-after, and ask again. */
+export const RATE_LIMIT_WAIT_MS = 60_000;
+const MAX_RATE_LIMIT_WAITS = 10;
+
+/**
+ * GET with the published conduct: one user agent, at most three retries
+ * with a growing pause for failures, and for a 429 a wait of at least a
+ * minute before the same request is asked again, never a skip past it.
+ */
 export async function get(url: string, minGapMs: number, state: { last: number }): Promise<{ status: number; body: unknown }> {
+  let limited = 0;
   for (let attempt = 0; ; attempt++) {
     const wait = state.last + minGapMs - Date.now();
     if (wait > 0) await sleep(wait);
     state.last = Date.now();
     try {
       const r = await fetch(url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-      if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
+      if (r.status === 429) {
+        if (++limited > MAX_RATE_LIMIT_WAITS) throw new Error('HTTP 429 persisted');
+        const after = Number(r.headers.get('retry-after')) * 1000;
+        process.stderr.write(`429; waiting before asking again\n`);
+        await sleep(Math.max(RATE_LIMIT_WAIT_MS, Number.isFinite(after) ? after : 0));
+        attempt--;
+        continue;
+      }
+      if (r.status >= 500) throw new Error(`HTTP ${r.status}`);
       return { status: r.status, body: r.status === 200 ? await r.json() : await r.text() };
     } catch (e) {
-      if (attempt >= 3) throw e;
+      if (attempt >= 3 || (e as Error).message === 'HTTP 429 persisted') throw e;
       await sleep(2000 * 2 ** attempt);
     }
   }

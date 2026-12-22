@@ -190,15 +190,27 @@ The snapshot header's `complete` field records this.
   policy asks for something (contact details, a rate, a different data
   source), it is provided, or the site is left alone. It is never crawled
   around.
-- Rate: at most one request per second to the registry, at most two per
-  second to the npm downloads API, and for pypistats.org at most one
+- Rate: at most one request per second to the registry and to the npm
+  downloads API, and for pypistats.org at most one
   request per 1.2 seconds, under its published IP limit of 60 a minute,
   slowing further when its rate-limit headers say so. pypistats asks
   that it not be used to download every package's history and that
   results be cached. This pass fetches one named set of packages once,
   and the results are committed, so it is never fetched again for the same
   snapshot. A failed request is retried at most three times with a
-  growing pause, then recorded as failed.
+  growing pause, then recorded as failed. A request that has not finished
+  in 60 seconds counts as failed.
+- A 429 is the service's rate policy, published or not. The client waits
+  at least a minute, or the `retry-after` it is given, and asks the same
+  request again. It never skips past a 429 and never records one as a
+  missing package. npm documents no request rate and sends no rate-limit
+  headers, so its 429s are the only signal it gives.
+
+> **Note, 2026-12-22.** The first npm pass ran at two requests a second
+> and gave up on a 429 after three short retries. It was stopped when
+> npm began answering bulk requests with 429, and none of its rows are
+> used. The pass that produced the committed counts ran at the rates
+> above.
 
 > **Note, 2026-12-22.** The registry snapshot of 2026-12-22 was crawled
 > before the project URL was added to the user agent, with
