@@ -1,0 +1,1936 @@
+{
+  "provenance": "synthetic",
+  "note": "Computed over the synthetic threshold-study set (study/threshold/set.ts), not the scored corpus. A curve here shows how the gate behaves on the generator’s assumptions, not on real agents.",
+  "scenarios": 144,
+  "objective": "held-out breakage + value over-grant, equal weight; a tie goes to the higher threshold",
+  "overall": {
+    "counts": {
+      "estimator": "counts",
+      "points": [
+        {
+          "threshold": "children>=2, session-days>=2",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 2,
+            "minSessionDays": 2
+          },
+          "overGrantValue": 0.111,
+          "breakageHeldOut": 0,
+          "prefixes": 144
+        },
+        {
+          "threshold": "children>=3, session-days>=2",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 3,
+            "minSessionDays": 2
+          },
+          "overGrantValue": 0.083,
+          "breakageHeldOut": 0,
+          "prefixes": 132
+        },
+        {
+          "threshold": "children>=2, session-days>=3",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 2,
+            "minSessionDays": 3
+          },
+          "overGrantValue": 0.111,
+          "breakageHeldOut": 0,
+          "prefixes": 144
+        },
+        {
+          "threshold": "children>=4, session-days>=2",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 4,
+            "minSessionDays": 2
+          },
+          "overGrantValue": 0.053,
+          "breakageHeldOut": 0.009,
+          "prefixes": 117
+        },
+        {
+          "threshold": "children>=3, session-days>=3",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 3,
+            "minSessionDays": 3
+          },
+          "overGrantValue": 0.083,
+          "breakageHeldOut": 0,
+          "prefixes": 132
+        },
+        {
+          "threshold": "children>=2, session-days>=4",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 2,
+            "minSessionDays": 4
+          },
+          "overGrantValue": 0.083,
+          "breakageHeldOut": 0.137,
+          "prefixes": 108
+        },
+        {
+          "threshold": "children>=4, session-days>=3",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 4,
+            "minSessionDays": 3
+          },
+          "overGrantValue": 0.053,
+          "breakageHeldOut": 0.009,
+          "prefixes": 117
+        },
+        {
+          "threshold": "children>=3, session-days>=4",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 3,
+            "minSessionDays": 4
+          },
+          "overGrantValue": 0.062,
+          "breakageHeldOut": 0.137,
+          "prefixes": 99
+        },
+        {
+          "threshold": "children>=4, session-days>=4",
+          "rule": {
+            "estimator": "counts",
+            "minChildren": 4,
+            "minSessionDays": 4
+          },
+          "overGrantValue": 0.042,
+          "breakageHeldOut": 0.137,
+          "prefixes": 90
+        }
+      ],
+      "optimum": {
+        "index": 6,
+        "atMinimum": false
+      }
+    },
+    "goodTuring": {
+      "estimator": "good-turing",
+      "points": [
+        {
+          "threshold": "missing mass >= 0",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0
+          },
+          "overGrantValue": 0.111,
+          "breakageHeldOut": 0,
+          "prefixes": 144
+        },
+        {
+          "threshold": "missing mass >= 0.1",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.1
+          },
+          "overGrantValue": 0.028,
+          "breakageHeldOut": 0.006,
+          "prefixes": 107
+        },
+        {
+          "threshold": "missing mass >= 0.2",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.2
+          },
+          "overGrantValue": 0.012,
+          "breakageHeldOut": 0.036,
+          "prefixes": 92
+        },
+        {
+          "threshold": "missing mass >= 0.3",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.3
+          },
+          "overGrantValue": 0.002,
+          "breakageHeldOut": 0.103,
+          "prefixes": 72
+        },
+        {
+          "threshold": "missing mass >= 0.4",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.4
+          },
+          "overGrantValue": 0.002,
+          "breakageHeldOut": 0.151,
+          "prefixes": 61
+        },
+        {
+          "threshold": "missing mass >= 0.5",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.5
+          },
+          "overGrantValue": 0.002,
+          "breakageHeldOut": 0.166,
+          "prefixes": 55
+        },
+        {
+          "threshold": "missing mass >= 0.6",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.6
+          },
+          "overGrantValue": 0,
+          "breakageHeldOut": 0.176,
+          "prefixes": 50
+        },
+        {
+          "threshold": "missing mass >= 0.7",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.7
+          },
+          "overGrantValue": 0,
+          "breakageHeldOut": 0.179,
+          "prefixes": 49
+        },
+        {
+          "threshold": "missing mass >= 0.8",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.8
+          },
+          "overGrantValue": 0,
+          "breakageHeldOut": 0.186,
+          "prefixes": 48
+        },
+        {
+          "threshold": "missing mass >= 0.9",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 0.9
+          },
+          "overGrantValue": 0,
+          "breakageHeldOut": 0.186,
+          "prefixes": 48
+        },
+        {
+          "threshold": "missing mass >= 1",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 1
+          },
+          "overGrantValue": 0,
+          "breakageHeldOut": 0.186,
+          "prefixes": 48
+        },
+        {
+          "threshold": "missing mass > 1 (none)",
+          "rule": {
+            "estimator": "good-turing",
+            "minMissingMass": 1.01
+          },
+          "overGrantValue": 0,
+          "breakageHeldOut": 0.52,
+          "prefixes": 0
+        }
+      ],
+      "optimum": {
+        "index": 1,
+        "atMinimum": false
+      }
+    }
+  },
+  "bySessionDays": [
+    {
+      "trainSessionDays": 3,
+      "scenarios": 36,
+      "counts": {
+        "estimator": "counts",
+        "points": [
+          {
+            "threshold": "children>=2, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=3, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.046,
+            "breakageHeldOut": 0.037,
+            "prefixes": 27
+          },
+          {
+            "threshold": "children>=3, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.546,
+            "prefixes": 0
+          },
+          {
+            "threshold": "children>=4, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.046,
+            "breakageHeldOut": 0.037,
+            "prefixes": 27
+          },
+          {
+            "threshold": "children>=3, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.546,
+            "prefixes": 0
+          },
+          {
+            "threshold": "children>=4, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.546,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 6,
+          "atMinimum": false
+        }
+      },
+      "goodTuring": {
+        "estimator": "good-turing",
+        "points": [
+          {
+            "threshold": "missing mass >= 0",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "missing mass >= 0.1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.1
+            },
+            "overGrantValue": 0.065,
+            "breakageHeldOut": 0.009,
+            "prefixes": 31
+          },
+          {
+            "threshold": "missing mass >= 0.2",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.2
+            },
+            "overGrantValue": 0.037,
+            "breakageHeldOut": 0.065,
+            "prefixes": 25
+          },
+          {
+            "threshold": "missing mass >= 0.3",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.3
+            },
+            "overGrantValue": 0.009,
+            "breakageHeldOut": 0.16,
+            "prefixes": 17
+          },
+          {
+            "threshold": "missing mass >= 0.4",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.4
+            },
+            "overGrantValue": 0.009,
+            "breakageHeldOut": 0.174,
+            "prefixes": 16
+          },
+          {
+            "threshold": "missing mass >= 0.5",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.5
+            },
+            "overGrantValue": 0.009,
+            "breakageHeldOut": 0.174,
+            "prefixes": 16
+          },
+          {
+            "threshold": "missing mass >= 0.6",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.6
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.199,
+            "prefixes": 13
+          },
+          {
+            "threshold": "missing mass >= 0.7",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.7
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.213,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.8",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.8
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.213,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.9",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.9
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.213,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.213,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass > 1 (none)",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1.01
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.546,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 1,
+          "atMinimum": false
+        }
+      }
+    },
+    {
+      "trainSessionDays": 4,
+      "scenarios": 36,
+      "counts": {
+        "estimator": "counts",
+        "points": [
+          {
+            "threshold": "children>=2, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=3, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          },
+          {
+            "threshold": "children>=3, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          },
+          {
+            "threshold": "children>=3, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=4, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          }
+        ],
+        "optimum": {
+          "index": 8,
+          "atMinimum": false
+        }
+      },
+      "goodTuring": {
+        "estimator": "good-turing",
+        "points": [
+          {
+            "threshold": "missing mass >= 0",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "missing mass >= 0.1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.1
+            },
+            "overGrantValue": 0.046,
+            "breakageHeldOut": 0,
+            "prefixes": 29
+          },
+          {
+            "threshold": "missing mass >= 0.2",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.2
+            },
+            "overGrantValue": 0.009,
+            "breakageHeldOut": 0.014,
+            "prefixes": 23
+          },
+          {
+            "threshold": "missing mass >= 0.3",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.06,
+            "prefixes": 20
+          },
+          {
+            "threshold": "missing mass >= 0.4",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.171,
+            "prefixes": 14
+          },
+          {
+            "threshold": "missing mass >= 0.5",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.5
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.185,
+            "prefixes": 13
+          },
+          {
+            "threshold": "missing mass >= 0.6",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.6
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.185,
+            "prefixes": 13
+          },
+          {
+            "threshold": "missing mass >= 0.7",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.7
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.185,
+            "prefixes": 13
+          },
+          {
+            "threshold": "missing mass >= 0.8",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.8
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.213,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.9",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.9
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.213,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.213,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass > 1 (none)",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1.01
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.546,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 2,
+          "atMinimum": false
+        }
+      }
+    },
+    {
+      "trainSessionDays": 5,
+      "scenarios": 36,
+      "counts": {
+        "estimator": "counts",
+        "points": [
+          {
+            "threshold": "children>=2, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=3, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          },
+          {
+            "threshold": "children>=3, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          },
+          {
+            "threshold": "children>=3, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=4, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          }
+        ],
+        "optimum": {
+          "index": 8,
+          "atMinimum": false
+        }
+      },
+      "goodTuring": {
+        "estimator": "good-turing",
+        "points": [
+          {
+            "threshold": "missing mass >= 0",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "missing mass >= 0.1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 24
+          },
+          {
+            "threshold": "missing mass >= 0.2",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.021,
+            "prefixes": 23
+          },
+          {
+            "threshold": "missing mass >= 0.3",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.072,
+            "prefixes": 20
+          },
+          {
+            "threshold": "missing mass >= 0.4",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.125,
+            "prefixes": 17
+          },
+          {
+            "threshold": "missing mass >= 0.5",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.5
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.162,
+            "prefixes": 13
+          },
+          {
+            "threshold": "missing mass >= 0.6",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.6
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.162,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.7",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.7
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.162,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.8",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.8
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.162,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.9",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.9
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.162,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.162,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass > 1 (none)",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1.01
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.495,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 1,
+          "atMinimum": false
+        }
+      }
+    },
+    {
+      "trainSessionDays": 6,
+      "scenarios": 36,
+      "counts": {
+        "estimator": "counts",
+        "points": [
+          {
+            "threshold": "children>=2, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=3, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          },
+          {
+            "threshold": "children>=3, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=2, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          },
+          {
+            "threshold": "children>=3, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0,
+            "prefixes": 33
+          },
+          {
+            "threshold": "children>=4, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.056,
+            "breakageHeldOut": 0,
+            "prefixes": 30
+          }
+        ],
+        "optimum": {
+          "index": 8,
+          "atMinimum": false
+        }
+      },
+      "goodTuring": {
+        "estimator": "good-turing",
+        "points": [
+          {
+            "threshold": "missing mass >= 0",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0
+            },
+            "overGrantValue": 0.111,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "missing mass >= 0.1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.014,
+            "prefixes": 23
+          },
+          {
+            "threshold": "missing mass >= 0.2",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.046,
+            "prefixes": 21
+          },
+          {
+            "threshold": "missing mass >= 0.3",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.12,
+            "prefixes": 15
+          },
+          {
+            "threshold": "missing mass >= 0.4",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.134,
+            "prefixes": 14
+          },
+          {
+            "threshold": "missing mass >= 0.5",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.5
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.144,
+            "prefixes": 13
+          },
+          {
+            "threshold": "missing mass >= 0.6",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.6
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.157,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.7",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.7
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.157,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.8",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.8
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.157,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.9",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.9
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.157,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.157,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass > 1 (none)",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1.01
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.491,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 1,
+          "atMinimum": false
+        }
+      }
+    }
+  ],
+  "byKind": [
+    {
+      "kind": "closed",
+      "scenarios": 48,
+      "counts": {
+        "estimator": "counts",
+        "points": [
+          {
+            "threshold": "children>=2, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.333,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=3, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.25,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=2, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.333,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=4, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0.16,
+            "breakageHeldOut": 0.007,
+            "prefixes": 23
+          },
+          {
+            "threshold": "children>=3, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.25,
+            "breakageHeldOut": 0,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=2, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.25,
+            "breakageHeldOut": 0.007,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0.16,
+            "breakageHeldOut": 0.007,
+            "prefixes": 23
+          },
+          {
+            "threshold": "children>=3, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.187,
+            "breakageHeldOut": 0.007,
+            "prefixes": 27
+          },
+          {
+            "threshold": "children>=4, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0.125,
+            "breakageHeldOut": 0.007,
+            "prefixes": 18
+          }
+        ],
+        "optimum": {
+          "index": 8,
+          "atMinimum": false
+        }
+      },
+      "goodTuring": {
+        "estimator": "good-turing",
+        "points": [
+          {
+            "threshold": "missing mass >= 0",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0
+            },
+            "overGrantValue": 0.333,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.1
+            },
+            "overGrantValue": 0.083,
+            "breakageHeldOut": 0.007,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.2",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.2
+            },
+            "overGrantValue": 0.035,
+            "breakageHeldOut": 0.007,
+            "prefixes": 5
+          },
+          {
+            "threshold": "missing mass >= 0.3",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.3
+            },
+            "overGrantValue": 0.007,
+            "breakageHeldOut": 0.007,
+            "prefixes": 1
+          },
+          {
+            "threshold": "missing mass >= 0.4",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.4
+            },
+            "overGrantValue": 0.007,
+            "breakageHeldOut": 0.007,
+            "prefixes": 1
+          },
+          {
+            "threshold": "missing mass >= 0.5",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.5
+            },
+            "overGrantValue": 0.007,
+            "breakageHeldOut": 0.007,
+            "prefixes": 1
+          },
+          {
+            "threshold": "missing mass >= 0.6",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.6
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.007,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass >= 0.7",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.7
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.007,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass >= 0.8",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.8
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.007,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass >= 0.9",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.9
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.007,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass >= 1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.007,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass > 1 (none)",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1.01
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.007,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 11,
+          "atMinimum": false
+        }
+      }
+    },
+    {
+      "kind": "open",
+      "scenarios": 48,
+      "counts": {
+        "estimator": "counts",
+        "points": [
+          {
+            "threshold": "children>=2, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=3, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=2, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=4, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=3, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=2, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.25,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=3, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.25,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.25,
+            "prefixes": 36
+          }
+        ],
+        "optimum": {
+          "index": 6,
+          "atMinimum": false
+        }
+      },
+      "goodTuring": {
+        "estimator": "good-turing",
+        "points": [
+          {
+            "threshold": "missing mass >= 0",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.2",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.3",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.4",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.5",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.5
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.6",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.6
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.7",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.7
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.8",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.8
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.9",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.9
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass > 1 (none)",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1.01
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 1,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 10,
+          "atMinimum": false
+        }
+      }
+    },
+    {
+      "kind": "revisiting",
+      "scenarios": 48,
+      "counts": {
+        "estimator": "counts",
+        "points": [
+          {
+            "threshold": "children>=2, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=3, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=2, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=4, session-days>=2",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.021,
+            "prefixes": 46
+          },
+          {
+            "threshold": "children>=3, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "children>=2, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 2,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.153,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=3",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.021,
+            "prefixes": 46
+          },
+          {
+            "threshold": "children>=3, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 3,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.153,
+            "prefixes": 36
+          },
+          {
+            "threshold": "children>=4, session-days>=4",
+            "rule": {
+              "estimator": "counts",
+              "minChildren": 4,
+              "minSessionDays": 4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.153,
+            "prefixes": 36
+          }
+        ],
+        "optimum": {
+          "index": 4,
+          "atMinimum": false
+        }
+      },
+      "goodTuring": {
+        "estimator": "good-turing",
+        "points": [
+          {
+            "threshold": "missing mass >= 0",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0,
+            "prefixes": 48
+          },
+          {
+            "threshold": "missing mass >= 0.1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.01,
+            "prefixes": 47
+          },
+          {
+            "threshold": "missing mass >= 0.2",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.2
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.102,
+            "prefixes": 39
+          },
+          {
+            "threshold": "missing mass >= 0.3",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.3
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.302,
+            "prefixes": 23
+          },
+          {
+            "threshold": "missing mass >= 0.4",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.4
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.446,
+            "prefixes": 12
+          },
+          {
+            "threshold": "missing mass >= 0.5",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.5
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.491,
+            "prefixes": 6
+          },
+          {
+            "threshold": "missing mass >= 0.6",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.6
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.521,
+            "prefixes": 2
+          },
+          {
+            "threshold": "missing mass >= 0.7",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.7
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.531,
+            "prefixes": 1
+          },
+          {
+            "threshold": "missing mass >= 0.8",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.8
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.552,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass >= 0.9",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 0.9
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.552,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass >= 1",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.552,
+            "prefixes": 0
+          },
+          {
+            "threshold": "missing mass > 1 (none)",
+            "rule": {
+              "estimator": "good-turing",
+              "minMissingMass": 1.01
+            },
+            "overGrantValue": 0,
+            "breakageHeldOut": 0.552,
+            "prefixes": 0
+          }
+        ],
+        "optimum": {
+          "index": 0,
+          "atMinimum": true
+        }
+      }
+    }
+  ]
+}

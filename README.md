@@ -120,10 +120,29 @@ somewhere no training session went). No policy derived from the same
 evidence can do better. The tuned generator is 0.18 above it, the literal
 floor 0.57.
 
-**The threshold is a limit of the corpus, not a curve.** Every case trains
+**On the corpus, the threshold is a limit, not a curve.** Every case trains
 on exactly two session-days, the gate's minimum, so the prefix threshold
 sweep has two points and its optimum sits at the minimum by construction.
 That says nothing about whether a low threshold is good.
+
+A separate, **synthetic** threshold-study set (study/threshold/, not part
+of the scored corpus) trains on 3 to 6 session-days with varying child
+counts, so the same sweep can draw a curve:
+
+| Good-Turing threshold, **synthetic set** (144 generated scenarios) | Value over-grant | Held-out breakage |
+|---|---|---|
+| 0 (the gates alone) | 0.111 | 0.000 |
+| 0.1 (the optimum) | 0.028 | 0.006 |
+| 0.3 (shipped) | 0.002 | 0.103 |
+| none (the literal floor) | 0.000 | 0.520 |
+
+On synthetic traces the optimum moves away from the minimum, for counts as
+well, so with more than two session-days the gate does work the evidence
+supports. The shipped 0.3 sits on the conservative side, paying in
+breakage where an agent re-reads files in a directory that should be a
+prefix. Where the optimum falls depends on the mix of directory kinds,
+which the generator chose, so the shipped threshold is not changed on
+this evidence. study/threshold/README.md has the method and every point.
 
 ### The corpus
 
