@@ -1,15 +1,28 @@
 /**
  * M5 phase 1: open question 7, from the committed snapshot and download
- * counts (METHODOLOGY.md section 4). Writes bench/data/phase1-<date>.json
- * and prints it. Figures only; the decision rule is the one fixed in the
- * methodology before the data existed.
+ * counts (METHODOLOGY.md sections 4 and 4a). Writes
+ * bench/data/phase1-<date>.json and prints it. Figures only; the decision
+ * rule is the one fixed in the methodology before the data existed.
+ *
+ * Per ecosystem with a comparable recent-window signal (npm; PyPI through
+ * pypistats.org), then the combined frame, then the servers outside it.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { credentialFree, credentialFreeStrict, DATA, launchPackage, locallyLaunchable, npmPackage, readSnapshot, type Server } from './classify.js';
+import { credentialFree, credentialFreeStrict, DATA, launchPackage, locallyLaunchable, npmPackage, readSnapshot, type Package, type Server } from './classify.js';
 
-type Row = { package: string; found: boolean; early: number | null; late: number | null; days: number; error?: string };
+export type Row = { package: string; found: boolean; early: number | null; late: number | null; days: number; error?: string };
+
+/** PEP 503 normalisation, as bench/pypi.ts names PyPI projects. */
+const pep503 = (n: string) => n.toLowerCase().replace(/[-_.]+/g, '-');
+
+/** Each ecosystem in the frame: how a server's package is chosen and named. */
+export const ECOSYSTEMS = {
+  npm: { pkg: (s: Server) => npmPackage(s), key: (p: Package) => p.identifier! },
+  pypi: { pkg: (s: Server) => (launchPackage(s)?.registryType === 'pypi' ? launchPackage(s) : null), key: (p: Package) => pep503(p.identifier!) },
+} as const;
+export type Ecosystem = keyof typeof ECOSYSTEMS;
 
 const quantile = (sorted: number[], q: number) => {
   if (!sorted.length) return null;
@@ -24,21 +37,8 @@ const count = <T>(xs: T[], f: (x: T) => string) => {
   return Object.fromEntries(Object.entries(m).sort((a, b) => b[1] - a[1]));
 };
 
-export function phase1(servers: Server[], rows: Row[]) {
-  const byPkg = new Map(rows.map((r) => [r.package, r]));
-  const local = servers.filter(locallyLaunchable);
-  const localCf = local.filter((s) => credentialFree(launchPackage(s)!));
-  const npm = local.filter((s) => npmPackage(s));
-  const npmCf = npm.filter((s) => credentialFree(npmPackage(s)!));
-  const npmCfStrict = npm.filter((s) => credentialFreeStrict(npmPackage(s)!));
-  const signal = (s: Server) => {
-    const p = npmPackage(s);
-    return p ? byPkg.get(p.identifier!) : undefined;
-  };
-  const usable = npmCf.filter((s) => signal(s)?.found);
-  const nonzero = usable.filter((s) => (signal(s)!.late ?? 0) > 0);
-  const pubs = count(servers, (s) => s.publisher);
-  const pubCounts = Object.values(pubs);
+/** Coverage, distribution, and the head's stability and concentration, over found packages. */
+function signal(rows: Row[]) {
   const found = rows.filter((r) => r.found);
   const late = found.map((r) => r.late!).sort((a, b) => a - b);
   const rank = (k: 'early' | 'late') => [...found].sort((a, b) => b[k]! - a[k]! || (a.package < b.package ? -1 : 1));
@@ -47,16 +47,69 @@ export function phase1(servers: Server[], rows: Row[]) {
   const topSum = topLate.reduce((m, r) => m + r.late!, 0);
   const allSum = late.reduce((m, x) => m + x, 0);
   const share = (n: number) => (topSum ? topLate.slice(0, n).reduce((m, r) => m + r.late!, 0) / topSum : null);
-  const overlap = topLate.filter((r) => topEarly.has(r.package)).length;
+  return {
+    distribution: {
+      unit: 'unique package, downloads in the later 30-day window',
+      packages: late.length,
+      zero: late.filter((x) => x === 0).length,
+      over: Object.fromEntries([10, 100, 1000, 10000, 100000].map((t) => [t, late.filter((x) => x > t).length])),
+      quantiles: Object.fromEntries([0.25, 0.5, 0.75, 0.9, 0.99].map((q) => [q, quantile(late, q)])),
+      max: late[late.length - 1] ?? null,
+      total: allSum,
+    },
+    head: {
+      top100Overlap: topLate.filter((r) => topEarly.has(r.package)).length,
+      top100ShareOfAllDownloads: allSum ? topSum / allSum : null,
+      shareOfTop100HeldByTop5: share(5),
+      shareOfTop100HeldByTop10: share(10),
+      top100MinDownloads: topLate[topLate.length - 1]?.late ?? null,
+      top100: topLate.map((r) => ({ package: r.package, late: r.late, early: r.early })),
+    },
+  };
+}
+
+export function phase1(servers: Server[], rows: Partial<Record<Ecosystem, Row[]>>) {
+  const local = servers.filter(locallyLaunchable);
+  const localCf = local.filter((s) => credentialFree(launchPackage(s)!));
+  const pubs = Object.values(count(servers, (s) => s.publisher));
+  const per = {} as Record<Ecosystem, ReturnType<typeof ecosystem>>;
+  function ecosystem(e: Ecosystem) {
+    const E = ECOSYSTEMS[e];
+    const byPkg = new Map((rows[e] ?? []).map((r) => [r.package, r]));
+    const all = local.filter((s) => E.pkg(s));
+    const cf = all.filter((s) => credentialFree(E.pkg(s)!));
+    const sig = (s: Server) => byPkg.get(E.key(E.pkg(s)!));
+    const usable = cf.filter((s) => sig(s)?.found);
+    const nonzero = usable.filter((s) => (sig(s)!.late ?? 0) > 0);
+    return {
+      servers: all.length,
+      credentialFree: cf.length,
+      credentialFreeStrict: all.filter((s) => credentialFreeStrict(E.pkg(s)!)).length,
+      uniquePackagesQueried: (rows[e] ?? []).length,
+      packagesFound: (rows[e] ?? []).filter((r) => r.found).length,
+      queryErrors: (rows[e] ?? []).filter((r) => r.error).length,
+      serversWithUsableSignal: usable.length,
+      serversWithNonZeroSignal: nonzero.length,
+      coverageOfCredentialFree: cf.length ? usable.length / cf.length : null,
+      ...signal(rows[e] ?? []),
+    };
+  }
+  for (const e of Object.keys(ECOSYSTEMS) as Ecosystem[]) per[e] = ecosystem(e);
+  const inFrame = localCf.filter((s) => (Object.keys(ECOSYSTEMS) as Ecosystem[]).some((e) => ECOSYSTEMS[e].pkg(s)));
+  const outside = localCf.filter((s) => !inFrame.includes(s));
+  const combinedRows = (Object.keys(ECOSYSTEMS) as Ecosystem[]).flatMap((e) => (rows[e] ?? []).map((r) => ({ ...r, package: `${e}:${r.package}` })));
+  const combined = signal(combinedRows);
+  const nonZeroServers = (Object.values(per) as { serversWithNonZeroSignal: number }[]).reduce((m, x) => m + x.serversWithNonZeroSignal, 0);
+  const usableServers = (Object.values(per) as { serversWithUsableSignal: number }[]).reduce((m, x) => m + x.serversWithUsableSignal, 0);
   const rule = { minNonZeroServers: 300, minTop100Overlap: 70 };
   return {
     registry: {
       servers: servers.length,
       status: count(servers, (s) => String(s.status)),
-      publishers: pubCounts.length,
-      largestPublisher: Math.max(...pubCounts),
-      top10PublisherShare: pubCounts.slice(0, 10).reduce((m, x) => m + x, 0) / servers.length,
-      singleServerPublishers: pubCounts.filter((x) => x === 1).length / pubCounts.length,
+      publishers: pubs.length,
+      largestPublisher: Math.max(...pubs),
+      top10PublisherShare: pubs.slice(0, 10).reduce((m, x) => m + x, 0) / servers.length,
+      singleServerPublishers: pubs.filter((x) => x === 1).length / pubs.length,
       namespaceGithub: servers.filter((s) => s.name.startsWith('io.github.')).length,
       descriptionsUnder40: servers.filter((s) => (s.description ?? '').length < 40).length,
       withRemotes: servers.filter((s) => s.remotes.length > 0).length,
@@ -67,57 +120,47 @@ export function phase1(servers: Server[], rows: Row[]) {
       credentialFree: localCf.length,
       credentialFreeByRegistryType: count(localCf, (s) => String(launchPackage(s)!.registryType)),
     },
-    npm: {
-      servers: npm.length,
-      credentialFree: npmCf.length,
-      credentialFreeStrict: npmCfStrict.length,
-      uniquePackagesQueried: rows.length,
-      packagesFound: found.length,
-      packagesNotFound: rows.length - found.length,
-      queryErrors: rows.filter((r) => r.error).length,
+    ecosystems: per,
+    frame: {
+      definition: 'the most-installed MCP servers in the ecosystems that publish comparable recent-window download data (npm; PyPI through pypistats.org)',
+      credentialFreeServersInFrame: inFrame.length,
+      shareOfCredentialFreeLocal: localCf.length ? inFrame.length / localCf.length : null,
+      serversWithUsableSignal: usableServers,
+      serversWithNonZeroSignal: nonZeroServers,
+      coverageOfCredentialFreeLocal: localCf.length ? usableServers / localCf.length : null,
+      combined,
     },
-    coverage: {
-      ofCredentialFreeNpmServers: npmCf.length ? usable.length / npmCf.length : null,
-      ofCredentialFreeLocalServers: localCf.length ? usable.length / localCf.length : null,
-      serversWithUsableSignal: usable.length,
-      serversWithNonZeroSignal: nonzero.length,
-      serversWithUsableSignalStrict: usable.filter((s) => credentialFreeStrict(npmPackage(s)!)).length,
-    },
-    distribution: {
-      unit: 'unique npm package, downloads in the later 30-day window',
-      packages: late.length,
-      zero: late.filter((x) => x === 0).length,
-      over: Object.fromEntries([10, 100, 1000, 10000, 100000].map((t) => [t, late.filter((x) => x > t).length])),
-      quantiles: Object.fromEntries([0.25, 0.5, 0.75, 0.9, 0.99].map((q) => [q, quantile(late, q)])),
-      max: late[late.length - 1] ?? null,
-      total: allSum,
-    },
-    head: {
-      top100Overlap: overlap,
-      top100ShareOfAllDownloads: allSum ? topSum / allSum : null,
-      shareOfTop100HeldByTop5: share(5),
-      shareOfTop100HeldByTop10: share(10),
-      top100MinDownloads: topLate[topLate.length - 1]?.late ?? null,
-      top100: topLate.map((r) => ({ package: r.package, late: r.late, early: r.early })),
+    outsideFrame: {
+      reason: 'their public signals are all-time totals, which cannot be ranked against a 30-day window',
+      servers: outside.length,
+      byRegistryType: count(outside, (s) => String(launchPackage(s)!.registryType)),
     },
     decision: {
       rule,
-      nonZeroServers: nonzero.length,
-      top100Overlap: overlap,
-      installSignal: nonzero.length >= rule.minNonZeroServers && overlap >= rule.minTop100Overlap,
+      nonZeroServers,
+      top100Overlap: combined.head.top100Overlap,
+      installSignal: nonZeroServers >= rule.minNonZeroServers && combined.head.top100Overlap >= rule.minTop100Overlap,
     },
   };
+}
+
+function readRows(file: string): { header: unknown; rows: Row[] } | null {
+  if (!existsSync(file)) return null;
+  const lines = gunzipSync(readFileSync(file)).toString('utf8').trim().split('\n');
+  return { header: JSON.parse(lines[0]!), rows: lines.slice(1).map((l) => JSON.parse(l)) };
 }
 
 function main() {
   const snap = readSnapshot(process.argv[2]);
   const date = String(snap.header.finished).slice(0, 10);
-  const dl = readdirSync(DATA).filter((x) => x === `npm-downloads-${date}.jsonl.gz`)[0];
-  const lines = dl ? gunzipSync(readFileSync(`${DATA}${dl}`)).toString('utf8').trim().split('\n') : [];
-  const rows: Row[] = lines.slice(1).map((l) => JSON.parse(l));
-  const out = { snapshot: snap.header, downloads: lines[0] ? JSON.parse(lines[0]) : null, ...phase1(snap.servers, rows) };
+  const npm = readRows(`${DATA}npm-downloads-${date}.jsonl.gz`);
+  const pypi = readRows(`${DATA}pypi-downloads-${date}.jsonl.gz`);
+  const out = { snapshot: snap.header, downloads: { npm: npm?.header ?? null, pypi: pypi?.header ?? null }, ...phase1(snap.servers, { ...(npm ? { npm: npm.rows } : {}), ...(pypi ? { pypi: pypi.rows } : {}) }) };
   writeFileSync(`${DATA}phase1-${date}.json`, JSON.stringify(out, null, 2) + '\n');
-  console.log(JSON.stringify({ ...out, head: { ...out.head, top100: `${out.head.top100.length} entries (in the file)` } }, null, 2));
+  const brief = JSON.parse(JSON.stringify(out));
+  for (const e of Object.keys(brief.ecosystems)) brief.ecosystems[e].head.top100 = `${out.ecosystems[e as Ecosystem].head.top100.length} entries (in the file)`;
+  brief.frame.combined.head.top100 = `${out.frame.combined.head.top100.length} entries (in the file)`;
+  console.log(JSON.stringify(brief, null, 2));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
