@@ -454,6 +454,21 @@ covers the drift, and every policy, the expected ones included, now pays
 for it in held-out breakage. That is why the expected policies' held-out
 breakage is 0.03, not 0.00.
 
+**That 0.03 is the irreducible floor**: the held-out breakage a
+best-possible policy derived from the same evidence still pays when usage
+moves. Held-out breakage is reported against it, not against zero, here
+and in `overgrant score`:
+
+| Derived policy | Held-out breakage | Above the floor (0.03) |
+|---|---|---|
+| literal | 0.60 | 0.57 |
+| prefix | 0.25 | 0.22 |
+| tuned | 0.21 | **0.18** |
+
+Before the change the floor was 0.00. The case then asserted that the
+right answer anticipates the future, and no derived policy can have that
+property.
+
 **Ranges now have a case where they are wrong.** The standing rule
 (CORPUS.md) is that no generalisation type ships without one.
 `discrete-ports-not-a-range` is synthetic, labelled as such, because no

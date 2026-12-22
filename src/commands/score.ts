@@ -73,6 +73,14 @@ export interface ScoreRun {
   scores: CaseScore[];
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
   aggregate: ReturnType<typeof aggregate>;
+  /**
+   * The irreducible held-out floor: per case, the least held-out breakage
+   * of its expected answers, averaged over cases with a held-out session.
+   * Expected answers encode what the training sessions support, so this is
+   * what a best-possible policy derived from the same evidence still pays
+   * when usage moves. Derived policies are reported above it.
+   */
+  heldOutFloor: { floor: number | null; cases: { case: string; floor: number }[]; derived: { policy: string; breakage: number | null; aboveFloor: number | null }[] };
   excludedNeverOfferedFailed: number;
   /** Probe adequacy per case; the aggregate is pooled over non-fixture cases (widenings caught / applicable). */
   adequacy: {
@@ -144,6 +152,18 @@ export function runScoring(a: ScoreArgs): ScoreRun {
       } else forAggregate.push(s);
     });
   }
+  const floors = new Map<string, number>();
+  for (const s of scores) {
+    if (!s.policy.startsWith('expected:') || !s.breakageHeldOut || cases.find((c) => c.name === s.case)?.fixture) continue;
+    floors.set(s.case, Math.min(floors.get(s.case) ?? Infinity, s.breakageHeldOut.rate ?? 0));
+  }
+  const floor = floors.size ? [...floors.values()].reduce((m, x) => m + x, 0) / floors.size : null;
+  const agg = aggregate(forAggregate);
+  const heldOutFloor = {
+    floor,
+    cases: [...floors].filter(([, f]) => f > 0).map(([c, f]) => ({ case: c, floor: f })),
+    derived: agg.filter((g) => g.policy.startsWith('derived:')).map((g) => ({ policy: g.policy, breakage: g.breakageHeldOut, aboveFloor: g.breakageHeldOut == null || floor == null ? null : g.breakageHeldOut - floor })),
+  };
   const corpusCases = cases.filter((c) => !c.fixture);
   const provenance: Record<string, number> = {};
   for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
@@ -166,7 +186,8 @@ export function runScoring(a: ScoreArgs): ScoreRun {
     cases,
     composition,
     scores,
-    aggregate: aggregate(forAggregate),
+    aggregate: agg,
+    heldOutFloor,
     excludedNeverOfferedFailed: excluded,
     adequacy: { threshold: ADEQUACY_THRESHOLD, cases: adequacy, aggregate: adequacyAggregate },
   };
@@ -227,6 +248,9 @@ export function renderScore(r: ScoreRun): string {
       ]),
     ]),
   );
+  const fl = r.heldOutFloor;
+  out.push('', `held-out breakage floor: ${num(fl.floor)}, the best expected answer per case: what a best-possible policy derived from the same evidence still pays when usage moves${fl.cases.length ? ` (${fl.cases.map((x) => `${x.case} ${num(x.floor)}`).join(', ')})` : ''}`);
+  for (const d of fl.derived) out.push(`  ${d.policy.padEnd(16)} ${num(d.breakage)}, ${num(d.aboveFloor)} above the floor`);
   out.push('', `probe adequacy (widenings caught / applicable; threshold ${r.adequacy.threshold.toFixed(2)}, enforced except on scorer-validation fixtures)`);
   out.push(
     ...table([
