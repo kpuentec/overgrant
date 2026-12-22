@@ -231,7 +231,8 @@ interface Observed {
 }
 
 /** Calls of each session, joined with their final outcome, in log order. */
-function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string[]; surfaceFingerprint: string | null; schemas: Map<string, Schema>; pathsSeen: string[] } {
+function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string[]; surfaceFingerprint: string | null; schemas: Map<string, Schema>; pathsSeen: string[]; fingerprints: Map<string, string> } {
+  const fingerprints = new Map<string, string>();
   const calls: Observed[] = [];
   const schemas = new Map<string, Schema>();
   const offered = new Set<string>();
@@ -244,6 +245,7 @@ function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string
       if (e.type === 'tools_list') {
         const l = e as ToolsList;
         for (const t of l.tools) offered.add(t.name);
+        for (const t of l.tools) if (t.fingerprint) fingerprints.set(t.name, t.fingerprint);
         for (const t of l.tools) if (t.inputSchema && typeof t.inputSchema === 'object') schemas.set(t.name, t.inputSchema as Schema);
         surface = l.tools.map((t) => t.name);
         surfaceFingerprint = l.fingerprint;
@@ -254,7 +256,7 @@ function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string
     }
   });
   const pathsSeen = [...new Set(calls.flatMap((c) => c.args.slots.filter((r) => r.shape === 'path' && typeof r.value === 'string').map((r) => normalizePath(r.value as string)).filter((v): v is string => v !== null)))].sort();
-  return { calls, surface, surfaceFingerprint, schemas, pathsSeen };
+  return { calls, surface, surfaceFingerprint, schemas, pathsSeen, fingerprints };
 }
 
 /** Each slot record of each granting call (successful, while offered), named as derived slots are: `T.position`. */
@@ -484,7 +486,7 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
   const phase = opts.phase ?? 'literal';
   const rule = opts.prefixRule ?? (phase === 'tuned' ? TUNED_RULE : GATES_ONLY);
   checkRule(rule);
-  const { calls, surface, surfaceFingerprint, schemas, pathsSeen } = observe(sessions);
+  const { calls, surface, surfaceFingerprint, schemas, pathsSeen, fingerprints } = observe(sessions);
   const granting = calls.filter((c) => c.ok && c.offered);
   const toolNames = [...new Set([...surface, ...calls.filter((c) => c.offered).map((c) => c.tool)])].sort();
   const tools: DerivedTool[] = [];
@@ -542,7 +544,8 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     const alternatives = Object.fromEntries(slots.filter((x) => x.alternatives).map((x) => [x.slot.slice(tool.length + 1), x.alternatives]));
     policyTools[tool] = {
       decision: 'allow',
-      evidence: { ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}), ...(Object.keys(alternatives).length ? { alternatives } : {}) },
+      // DESIGN.md B3: the definition the grant was derived against. Enforce hides and refuses the tool if it changes.
+      evidence: { ...(fingerprints.has(tool) ? { fingerprint: fingerprints.get(tool)! } : {}), ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}), ...(Object.keys(alternatives).length ? { alternatives } : {}) },
       arguments: args,
     };
   }

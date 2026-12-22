@@ -318,7 +318,7 @@ to confirm the rejection; that is not done.
 
 ## 7. Where does the implementation depart from DESIGN.md, and why?
 
-Five places, each recorded in DESIGN.md as a dated revision note.
+Five places, each recorded in DESIGN.md as a dated revision note, and, last, three readings in M7 that change no decision.
 
 - **B5, redaction (2026-12-21).** DESIGN said a value the entropy test
   matches is stored as hash and length only. On macOS every temporary path
@@ -350,6 +350,26 @@ Five places, each recorded in DESIGN.md as a dated revision note.
   axis that residual breakage or over-grant names (OPEN_QUESTIONS.md 25).
 
 ---
+
+**M7, enforcement (2026-12-22).** Three places where the build reads
+DESIGN.md one way, none of which changes a decision:
+
+- *B3's derivation fingerprint.* DESIGN says each allowed tool's
+  definition is fingerprinted at derivation. Until M7 the policy carried
+  only the whole surface's fingerprint. The generator now writes each
+  allowed tool's fingerprint (the recorder's, over name, description,
+  schema and annotations) into its evidence, and enforce hides and refuses
+  a tool whose live definition differs. A policy without fingerprints is
+  enforced by name, with a warning. B3's allow-and-flag option is not
+  built.
+- *D2's review flag.* DESIGN has the generator set the flag. It is
+  computed when enforcement starts, from the same name-and-schema
+  judgement (level high), with the same effect: no destructive grant is
+  enforced without explicit approval.
+- *B6's pending slots.* They cannot arise from the generator (B6,
+  revised), so the refusal to start on one, and the flag that resolves
+  each to its literal set, apply to a policy file that carries one. They
+  are tested on a hand-written policy.
 
 ## 8. Is the threat real? A plaintext credential found on the maintainer's own machine
 

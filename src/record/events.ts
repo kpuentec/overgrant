@@ -42,6 +42,8 @@ export interface SessionStart extends Base {
   command: { command: string; args: string[] };
   pid: number;
   platform: NodeJS.Platform;
+  /** Present when the session ran under `overgrant enforce` (M7). */
+  enforcement?: { mode: 'enforce' | 'dry-run'; policyDigest: string; allowed: string[] };
 }
 
 export interface Declared {
@@ -118,7 +120,49 @@ export interface ToolResult extends Wire {
   structuredContentBytes?: number;
   errorCode?: number;
   reason?: 'no-response' | 'cancelled' | 'input-required-not-retried';
+  /** With outcome `refused`: the policy rule that denied the call, and the smallest change that would admit it. */
+  refusal?: Refusal;
   durationMs?: number;
+}
+
+export type RefusalKind =
+  | 'tool-not-in-policy'
+  | 'tool-denied'
+  | 'definition-changed'
+  | 'surface-unverified'
+  | 'unknown-key'
+  | 'missing-key'
+  | 'argument'
+  | 'arguments-not-object';
+
+/**
+ * Why enforce refused a call. Never holds an argument value: the values
+ * are in the call's own tool_call event, captured and redacted as always.
+ */
+export interface Refusal {
+  kind: RefusalKind;
+  /** The policy rule that denied the call, as a path into the policy document. */
+  rule: string;
+  reason: string;
+  /** The argument slot that failed, for unknown-key, missing-key and argument. */
+  slot?: string;
+  /** The smallest change that would admit this call. A review aid; never applied automatically. */
+  admitWith: string;
+}
+
+/** What enforce did or, under --dry-run, would have done, besides refusing calls. */
+export interface EnforcementEvent extends Base {
+  type: 'enforcement';
+  action: 'would-refuse' | 'frame-refused' | 'tools-filtered';
+  direction?: Direction;
+  id?: JsonRpcId;
+  tool?: string;
+  refusal?: Refusal;
+  reason?: string;
+  hidden?: string[];
+  narrowed?: string[];
+  changed?: string[];
+  dryRun?: boolean;
 }
 
 export interface ListChangedNotification extends Wire {
@@ -176,4 +220,5 @@ export type SessionEvent =
   | ServerRequest
   | MalformedFrame
   | RecorderError
+  | EnforcementEvent
   | SessionEnd;

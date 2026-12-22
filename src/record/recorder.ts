@@ -14,6 +14,7 @@ import type {
   ToolResult,
 } from './events.js';
 import { LOG_FORMAT } from './events.js';
+import type { GateEvent } from '../enforce/gate.js';
 import { LineFramer, type Frame } from './framer.js';
 import { normalizeLaunch, resolveBinding, launchHash, type LaunchSpec } from './identity.js';
 import { parseFrame } from './json.js';
@@ -40,6 +41,8 @@ export interface RecorderOptions {
   version: string;
   maxParseBytes?: number;
   now?: () => Date;
+  /** Set when the session runs under `overgrant enforce`. */
+  enforcement?: { mode: 'enforce' | 'dry-run'; policyDigest: string; allowed: string[] };
 }
 
 type Msg = Record<string, any>;
@@ -160,6 +163,27 @@ export class Recorder implements Observer {
       command: { command: opts.command, args: redactArgs(opts.args) },
       pid: process.pid,
       platform: process.platform,
+      ...(opts.enforcement ? { enforcement: opts.enforcement } : {}),
+    });
+  }
+
+  /**
+   * Enforce mode (M7): what the gate did. A refused call gets its final
+   * result here, outcome `refused` with the rule that denied it, because
+   * no server response will come. Everything else is an enforcement event.
+   */
+  onGateEvent(e: GateEvent): void {
+    if (this.disabled || this.ended) return;
+    this.guard('enforcement', () => {
+      if (e.kind === 'refused-call') {
+        const key = idKey(e.id);
+        const p = this.pending.get(key);
+        this.pending.delete(key);
+        return this.result({ ts: this.ts(), type: 'tool_result', direction: 'server->client', id: e.id as JsonRpcId, tool: p?.tool ?? e.tool, outcome: 'refused', final: true, refusal: e.refusal });
+      }
+      if (e.kind === 'would-refuse') return this.write({ ts: this.ts(), type: 'enforcement', action: 'would-refuse', id: e.id as JsonRpcId, tool: e.tool, refusal: e.refusal });
+      if (e.kind === 'frame-refused') return this.write({ ts: this.ts(), type: 'enforcement', action: 'frame-refused', direction: e.direction, reason: e.reason, ...(e.dryRun ? { dryRun: true } : {}) });
+      return this.write({ ts: this.ts(), type: 'enforcement', action: 'tools-filtered', id: e.id as JsonRpcId, hidden: e.hidden, narrowed: e.narrowed, changed: e.changed, dryRun: e.dryRun });
     });
   }
 

@@ -1,5 +1,5 @@
 import { sanitize } from '../text.js';
-import { UNGRANTED_NOTE, type BindingReport, type DeclaredHint, type ExercisedTool, type SurfaceChangeReport, type UngrantedCall, type UnexercisedTool } from '../report/build.js';
+import { REVIEW_NOTE, UNGRANTED_NOTE, type BindingReport, type DeclaredHint, type ExercisedTool, type SurfaceChangeReport, type UngrantedCall, type UnexercisedTool } from '../report/build.js';
 import { ungrantedWhy } from '../report/render.js';
 import { CAUSE_TEXT, phaseText, slotText } from '../policy/describe.js';
 import type { Derivation } from '../policy/derive.js';
@@ -111,6 +111,17 @@ ${r.serverInfo ? `<dt>serverInfo</dt><dd>${t(r.serverInfo.name ?? '?')} ${t(r.se
 
 const hint = (name: string, h: DeclaredHint) => `<span class="claim${h.defaulted ? ' defaulted' : ''}">${name}=${t(JSON.stringify(h.value))}${h.defaulted ? ' (default)' : ''}</span>`;
 
+function review(b: BindingView, n: number): string {
+  const q = b.report.reviewQueue;
+  if (!q.length) return '';
+  const rows = q.map((r) => `<tr><td><span class="grade grade-${r.mode === 'refused' ? 'rug-pull-signal' : 'update'}">${r.mode === 'refused' ? 'refused' : 'would refuse'}</span></td><td><code>${t(r.tool)}</code><div class="muted">rule ${t(r.rule)}</div></td><td>${r.values.length ? `<code>${t(r.slot ?? 'value')}</code>: ${r.values.map((v) => `<code>${t(v)}</code>`).join(', ')}` : ''}<div>to admit: ${t(r.admitWith)}</div></td><td>${plural(r.calls, 'call')}</td></tr>`);
+  return `<section id="review-${n}">
+<h3>Review queue (${q.length})</h3>
+<table><thead><tr><th>enforcement</th><th>tool and rule</th><th>smallest change that would admit it</th><th>calls</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+<p class="muted">${t(REVIEW_NOTE)}</p>
+</section>`;
+}
+
 function unexercisedRow(u: UnexercisedTool): string {
   const extra: string[] = [];
   if (u.annotationMismatch) extra.push(`<div class="bad">annotation mismatch: ${t(u.annotationMismatch)}</div>`);
@@ -219,6 +230,7 @@ ${many ? `<h2><code>${t(b.report.id)}</code></h2>` : ''}
 ${hero(b)}
 ${details(b, n)}
 ${ungranted(b, n)}
+${review(b, n)}
 ${unexercised(b, n, note)}
 ${surface(b, n)}
 ${exercised(b, n)}

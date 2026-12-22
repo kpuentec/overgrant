@@ -6,11 +6,14 @@ import { parseReportArgs, runReport } from './commands/report.js';
 import { parseWedgeArgs, runWedge } from './commands/wedge.js';
 import { parseScoreArgs, runScore } from './commands/score.js';
 import { parsePolicyArgs, runPolicy } from './commands/policy.js';
+import { parseEnforceArgs, runEnforce } from './commands/enforce.js';
 
 const USAGE = `overgrant ${VERSION}
 
 usage:
   overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
+  overgrant enforce [--policy <path> | --binding <id>] [--dry-run] [--approve-destructive]
+                    [--resolve-pending-to-literal] [--profile <label>] [--server-id <label>] -- <command> [args...]
   overgrant report [--binding <id>] [--json]
   overgrant policy [--binding <id>] [--phase literal|prefix|tuned] [--json]
   overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--sweep] [--json]
@@ -27,6 +30,9 @@ async function main(argv: string[]): Promise<void> {
       const args = parseRecordArgs(rest);
       await runRecord(args, createRecorder(args));
     }
+      return;
+    case 'enforce':
+      process.exitCode = await runEnforce(parseEnforceArgs(rest));
       return;
     case 'report':
       process.exitCode = runReport(parseReportArgs(rest));

@@ -56,7 +56,12 @@ recorded and shown, but only as claims. The specification says so itself:
   literal set unless the evidence earns a path prefix or a numeric range.
   Each constrained slot carries a confidence rank (settled, mixed, all
   new, unrated), which is an order and never a probability, and its next
-  tighter and looser alternative. Nothing is enforced yet.
+  tighter and looser alternative.
+- **Enforces** a policy (`overgrant enforce`): the server's tool list is
+  cut to the allowed tools before the client sees it, each allowed tool's
+  schema is narrowed to its derived constraint, every call is checked, and
+  a refused call is answered with the rule that refused it. If the
+  enforcer fails, forwarding stops.
 - **Scores policies** against a public corpus of recorded cases, and says
   how often a derived policy is wrong in each direction.
 - **Shows it in a browser**: `viewer/overgrant-viewer.html` is one static
@@ -64,6 +69,64 @@ recorded and shown, but only as claims. The specification says so itself:
   dropped on it, with the CLI's own modules. Nothing leaves the browser.
   Its Content-Security-Policy forbids every network request and every
   script but its own.
+
+### Enforcing a policy
+
+`overgrant enforce` runs the server behind a policy, read from a file
+(`--policy`) or derived from a binding's recorded sessions (`--binding`).
+
+**It filters at `tools/list`, not only at call time.** Before the server's
+tool list reaches the client, every tool the policy does not allow is
+removed. This is strictly stronger than refusing calls after the fact,
+because call-time checking is kept and filtering adds to it. Every call is
+still decided, so anything post-hoc denial would refuse is still refused.
+On top of that, a tool the model never sees is not in its context. Its
+description, the tool-poisoning channel, is never read. It cannot be the
+target an injection steers the model towards by name, and the model plans
+its work with the tools it actually has, instead of reaching for one and
+learning from a refusal that it is gone.
+
+**It narrows the schema too.** Each allowed tool's `inputSchema` is
+replaced by its derived constraint, with the server's descriptions kept.
+The model reads `path: one of /w/app/src/a.ts, /w/app/src/b.ts` where it
+reads the tool's interface. This is the second of DESIGN.md A2's reasons
+for writing constraints as a JSON Schema subset.
+
+**It fails closed.** If the recorder fails, forwarding continues, as in
+record mode. If the enforcer fails, the proxy stops forwarding in both
+directions, stops the server and exits with status 70. A control that
+fails open is not a control.
+
+**Forward-first does not apply.** The recorder forwards every byte before
+parsing anything. An enforcer cannot: it has to parse a frame to decide
+it. What carries over is that a permitted frame is forwarded as its
+original bytes, never re-serialised from what the parser understood. The
+only bytes enforce writes itself are filtered `tools/list` results and its
+own error replies to refused requests (DEFENSE.md question 1).
+
+**It refuses what it cannot parse unambiguously.** That covers invalid
+UTF-8 or JSON, a duplicate key, a batch, an oversized frame, and a
+`tools/list` naming one tool twice. Tool names are compared exactly,
+never normalised, so a name with a look-alike character is a different,
+unlisted tool. A call made before any `tools/list` has been seen is
+refused, because the tool's definition cannot yet be checked. An allowed
+tool whose definition (name, description, schema, annotations) has
+changed since the policy was derived is hidden and refused until
+reviewed (DESIGN.md B3).
+
+**It will not start on a policy that is not ready.** A pending slot stops
+it unless `--resolve-pending-to-literal` resolves each to its literal set,
+the always-available smallest candidate. A grant of a tool judged
+destructive stops it unless `--approve-destructive`, because a destructive
+grant learned from a recording may be an attack the recording captured
+(DESIGN.md D2). A policy derived from a binding that pools several working
+directories is over-granted by design and should not be enforced.
+
+**Refusals become a review queue.** A refused call is recorded with
+outcome `refused` and the rule that denied it. `report` lists refusals as
+a review queue, each with the smallest change that would admit it: a
+literal value added, a key allowed, a tool allowed. That is the widening
+direction, and it is a review aid that is never applied automatically.
 
 ### What gets recorded
 
@@ -235,6 +298,19 @@ node dist/src/cli.js report          # granted against exercised
 node dist/src/cli.js policy          # the derived policy (--json for the document)
 ```
 
+When a policy looks right, check it before trusting it. **The first step is
+always a dry run**, which forwards everything unchanged and records what it
+would have refused:
+
+```sh
+node dist/src/cli.js policy --json > policy.json      # review it
+# in the client config, in place of the record line:
+#   node /path/to/overgrant/dist/src/cli.js enforce --dry-run --policy /path/to/policy.json -- <server command>
+node dist/src/cli.js report                            # the REVIEW QUEUE shows what would have been refused
+```
+
+Then drop `--dry-run`.
+
 Or open `viewer/overgrant-viewer.html` in a browser and drop the files
 from `~/.overgrant/sessions` on it. It opens on an example, so it shows
 something with no input.
@@ -242,6 +318,8 @@ something with no input.
 ```
 overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
 overgrant report [--binding <id>] [--json]
+overgrant enforce [--policy <path> | --binding <id>] [--dry-run] [--approve-destructive]
+                  [--resolve-pending-to-literal] [--profile <label>] [--server-id <label>] -- <command> [args...]
 overgrant status [--json]
 overgrant policy [--binding <id>] [--phase literal|prefix|tuned] [--json]
 overgrant wedge  [--client <name>] [--server <name>] [--config <path>] [--profile <label>] [--local]
@@ -285,6 +363,11 @@ See DESIGN.md and CORPUS.md.
 
 ## Limitations
 
+- **Enforcement covers tools only.** Resources, prompts and
+  server-to-client requests pass through unchanged. It covers stdio
+  servers only, and only a client that reaches the server through it.
+  A client that sends calls before the `tools/list` answer arrives has
+  them refused.
 - **No protection during recording.** While it records, the agent holds
   every grant the server offers and every byte is forwarded. Overgrant
   describes behaviour for the next session; it is never a safeguard for
@@ -340,8 +423,8 @@ See THREAT_MODEL.md for the full list.
 
 M0 to M4 are implemented: byte-transparent passthrough, recording, the
 report, the corpus and scorer, and the policy generator. M6, the trace
-viewer, is implemented. M5, the benchmark, is in progress. Enforcement is
-not built. The design and the reasoning behind every choice are in
+viewer, and M7, enforcement, are implemented. M5, the benchmark, is in
+progress. The design and the reasoning behind every choice are in
 DESIGN.md; questions that need data are in OPEN_QUESTIONS.md.
 
 ## License

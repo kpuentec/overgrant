@@ -88,7 +88,7 @@ export async function runRecord(a: RecordArgs, observer?: Observer): Promise<nev
   return mirror(status);
 }
 
-function mirror(status: ExitStatus): never {
+export function mirror(status: ExitStatus): never {
   if (status.signal) {
     // Re-raise on ourselves so the parent sees death by the same signal.
     process.removeAllListeners(status.signal);

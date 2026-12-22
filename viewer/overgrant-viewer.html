@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BylYp0OiCoh35QJIQOEO0WRX2LfsJ1IHm3hqFCtVjzw='; style-src 'sha256-m5ip7IxmfloAy5/QDzT52afTgOyW3OHuGCtUM94RsKc='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j0VMHgArO0CozGaSYo/M/636f5/Dh5HCKMPHW3OVOSw='; style-src 'sha256-m5ip7IxmfloAy5/QDzT52afTgOyW3OHuGCtUM94RsKc='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>overgrant trace viewer</title>
@@ -290,6 +290,40 @@ const UNGRANTED_NOTE = 'A call to a tool the server never offered is evidence of
     '(an instruction planted in content the agent read, naming a tool to try), model hallucination ' +
     '(a misremembered or invented name; a near miss for a granted tool points this way), or a tool that ' +
     'vanished between list and call. None of these is visible from the granted tools alone.';
+const REVIEW_NOTE = 'Each item is a change that would admit the refused calls, the smallest one first. It widens the policy. ' +
+    'Review the evidence before making it: a refusal can be an agent whose needs moved, or an injection the policy stopped. ' +
+    'Nothing in this queue is applied automatically.';
+function reviewQueue(sessions) {
+    const items = new Map();
+    for (const s of sessions) {
+        const calls = new Map();
+        for (const e of s.events)
+            if (e.type === 'tool_call')
+                calls.set(idKey(e.id), e);
+        for (const e of s.events) {
+            let mode;
+            let refusal;
+            let tool;
+            if (e.type === 'tool_result' && e.outcome === 'refused' && e.refusal)
+                [mode, refusal, tool] = ['refused', e.refusal, e.tool];
+            else if (e.type === 'enforcement' && isWouldRefuse(e) && e.refusal)
+                [mode, refusal, tool] = ['would-refuse', e.refusal, e.tool ?? ''];
+            else
+                continue;
+            const key = JSON.stringify([mode, tool, refusal.kind, refusal.rule, refusal.slot ?? null]);
+            const item = items.get(key) ?? { mode, tool, kind: refusal.kind, rule: refusal.rule, ...(refusal.slot ? { slot: refusal.slot } : {}), calls: 0, admitWith: refusal.admitWith, values: [] };
+            item.calls++;
+            const rec = refusal.slot ? calls.get(idKey(e.id))?.arguments.slots.find((r) => r.slot === refusal.slot) : undefined;
+            if (rec) {
+                const v = rec.value !== undefined ? JSON.stringify(rec.value) : rec.url ? `${rec.url.scheme}://${rec.url.host}/<path not kept>` : `<${rec.shape}, not kept>`;
+                if (!item.values.includes(v) && item.values.length < 10)
+                    item.values.push(v);
+            }
+            items.set(key, item);
+        }
+    }
+    return [...items.values()].sort((a, c) => (a.mode === c.mode ? 0 : a.mode === 'refused' ? -1 : 1) || c.calls - a.calls || (a.tool < c.tool ? -1 : 1));
+}
 const idKey = (id) => JSON.stringify(id);
 function slotKey(s) {
     // A partly redacted value can collapse distinct originals; count by hash.
@@ -574,6 +608,7 @@ function buildBinding(sessions) {
         serverRequests: [...reqs.values()].sort((a, c) => c.count - a.count),
         malformedFrames: malformed,
         unresolvedCalls: unresolved,
+        reviewQueue: reviewQueue(sessions),
     };
 }
 function buildReport(loaded, sessionDir, opts = {}) {
@@ -624,7 +659,11 @@ function buildReport(loaded, sessionDir, opts = {}) {
         bindings,
     };
 }
-return { DESTRUCTIVE_HINT_NOTE, FRAGMENTATION_MIN, HINT_DEFAULTS, UNGRANTED_NOTE, buildReport };
+/** Written value-first: the viewer page inlines this module, and its check for HTML attributes would read the field-first form as one. */
+function isWouldRefuse(e) {
+    return 'would-refuse' === e.action;
+}
+return { DESTRUCTIVE_HINT_NOTE, FRAGMENTATION_MIN, HINT_DEFAULTS, UNGRANTED_NOTE, REVIEW_NOTE, buildReport };
 })();
 // ---- text.js
 const __og3 = (() => {
@@ -1369,6 +1408,7 @@ function rankOf(novelty, tier) {
 }
 /** Calls of each session, joined with their final outcome, in log order. */
 function observe(sessions) {
+    const fingerprints = new Map();
     const calls = [];
     const schemas = new Map();
     const offered = new Set();
@@ -1385,6 +1425,9 @@ function observe(sessions) {
                 for (const t of l.tools)
                     offered.add(t.name);
                 for (const t of l.tools)
+                    if (t.fingerprint)
+                        fingerprints.set(t.name, t.fingerprint);
+                for (const t of l.tools)
                     if (t.inputSchema && typeof t.inputSchema === 'object')
                         schemas.set(t.name, t.inputSchema);
                 surface = l.tools.map((t) => t.name);
@@ -1397,7 +1440,7 @@ function observe(sessions) {
         }
     });
     const pathsSeen = [...new Set(calls.flatMap((c) => c.args.slots.filter((r) => r.shape === 'path' && typeof r.value === 'string').map((r) => normalizePath(r.value)).filter((v) => v !== null)))].sort();
-    return { calls, surface, surfaceFingerprint, schemas, pathsSeen };
+    return { calls, surface, surfaceFingerprint, schemas, pathsSeen, fingerprints };
 }
 /** Each slot record of each granting call (successful, while offered), named as derived slots are: `T.position`. */
 function observeGranting(sessions) {
@@ -1611,7 +1654,7 @@ function derive(sessions, opts = {}) {
     const phase = opts.phase ?? 'literal';
     const rule = opts.prefixRule ?? (phase === 'tuned' ? TUNED_RULE : GATES_ONLY);
     checkRule(rule);
-    const { calls, surface, surfaceFingerprint, schemas, pathsSeen } = observe(sessions);
+    const { calls, surface, surfaceFingerprint, schemas, pathsSeen, fingerprints } = observe(sessions);
     const granting = calls.filter((c) => c.ok && c.offered);
     const toolNames = [...new Set([...surface, ...calls.filter((c) => c.offered).map((c) => c.tool)])].sort();
     const tools = [];
@@ -1673,7 +1716,8 @@ function derive(sessions, opts = {}) {
         const alternatives = Object.fromEntries(slots.filter((x) => x.alternatives).map((x) => [x.slot.slice(tool.length + 1), x.alternatives]));
         policyTools[tool] = {
             decision: 'allow',
-            evidence: { ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}), ...(Object.keys(alternatives).length ? { alternatives } : {}) },
+            // DESIGN.md B3: the definition the grant was derived against. Enforce hides and refuses the tool if it changes.
+            evidence: { ...(fingerprints.has(tool) ? { fingerprint: fingerprints.get(tool) } : {}), ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}), ...(Object.keys(alternatives).length ? { alternatives } : {}) },
             arguments: args,
         };
     }
@@ -1780,7 +1824,7 @@ return { analyse };
 // ---- report/render.js
 const __og12 = (() => {
 const { sanitize } = __og3;
-const { UNGRANTED_NOTE } = __og2;
+const { REVIEW_NOTE, UNGRANTED_NOTE } = __og2;
 const s = (x) => sanitize(String(x));
 function styles(color) {
     const wrap = (code) => (t) => (color ? `\u001b[${code}m${t}\u001b[0m` : t);
@@ -1831,6 +1875,18 @@ function renderBinding(b, st, width) {
         for (const u of b.ungranted)
             out.push(...renderUngranted(u, nameW, st));
         for (const line of wrap(UNGRANTED_NOTE, Math.max(40, width - 4)))
+            out.push(`    ${st.dim(line)}`);
+        out.push('');
+    }
+    if (b.reviewQueue.length) {
+        out.push(st.bold(st.yellow(`  REVIEW QUEUE (${b.reviewQueue.length})`)) + st.dim('  calls the policy refused, with the smallest change that would admit each'));
+        for (const q of b.reviewQueue) {
+            out.push(`    ${q.mode === 'refused' ? st.red('refused') : st.yellow('would refuse')}  ${s(q.tool)}  ${q.calls} call${q.calls === 1 ? '' : 's'}  ${st.dim(`rule ${s(q.rule)}`)}`);
+            if (q.values.length)
+                out.push(`      ${s(q.slot ?? 'value')}: ${q.values.map(s).join(', ')}`);
+            out.push(`      to admit: ${s(q.admitWith)}`);
+        }
+        for (const line of wrap(REVIEW_NOTE, Math.max(40, width - 4)))
             out.push(`    ${st.dim(line)}`);
         out.push('');
     }
@@ -2018,7 +2074,7 @@ return { CAUSE_TEXT, phaseText, slotText };
 // ---- viewer/render.js
 const __og14 = (() => {
 const { sanitize } = __og3;
-const { UNGRANTED_NOTE } = __og2;
+const { REVIEW_NOTE, UNGRANTED_NOTE } = __og2;
 const { ungrantedWhy } = __og12;
 const { CAUSE_TEXT, phaseText, slotText } = __og13;
 /**
@@ -2121,6 +2177,17 @@ ${r.serverInfo ? `<dt>serverInfo</dt><dd>${t(r.serverInfo.name ?? '?')} ${t(r.se
 </section>`;
 }
 const hint = (name, h) => `<span class="claim${h.defaulted ? ' defaulted' : ''}">${name}=${t(JSON.stringify(h.value))}${h.defaulted ? ' (default)' : ''}</span>`;
+function review(b, n) {
+    const q = b.report.reviewQueue;
+    if (!q.length)
+        return '';
+    const rows = q.map((r) => `<tr><td><span class="grade grade-${r.mode === 'refused' ? 'rug-pull-signal' : 'update'}">${r.mode === 'refused' ? 'refused' : 'would refuse'}</span></td><td><code>${t(r.tool)}</code><div class="muted">rule ${t(r.rule)}</div></td><td>${r.values.length ? `<code>${t(r.slot ?? 'value')}</code>: ${r.values.map((v) => `<code>${t(v)}</code>`).join(', ')}` : ''}<div>to admit: ${t(r.admitWith)}</div></td><td>${plural(r.calls, 'call')}</td></tr>`);
+    return `<section id="review-${n}">
+<h3>Review queue (${q.length})</h3>
+<table><thead><tr><th>enforcement</th><th>tool and rule</th><th>smallest change that would admit it</th><th>calls</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+<p class="muted">${t(REVIEW_NOTE)}</p>
+</section>`;
+}
 function unexercisedRow(u) {
     const extra = [];
     if (u.annotationMismatch)
@@ -2222,6 +2289,7 @@ ${many ? `<h2><code>${t(b.report.id)}</code></h2>` : ''}
 ${hero(b)}
 ${details(b, n)}
 ${ungranted(b, n)}
+${review(b, n)}
 ${unexercised(b, n, note)}
 ${surface(b, n)}
 ${exercised(b, n)}

@@ -105,8 +105,10 @@ gate raises the cost, the destructive-tool review flag forces a human look,
 and the policy document shows the evidence for each grant. The residual risk
 is that a patient attacker's induced behaviour is indistinguishable from the
 user's own.
-*Deferred to M4 (there is no policy yet). The report already separates
-successful calls from attempts.*
+*Partial. The cross-session gate and the evidence per grant are built
+(M4). The review flag is applied when enforcement starts (M7): an allowed
+tool judged destructive stops `overgrant enforce` unless
+`--approve-destructive` is given.*
 
 **Log tampering.** An attacker who can write to the session directory can add
 observations and so widen the next derived policy. Such an attacker already
@@ -122,7 +124,11 @@ tool names are compared byte for byte.
 *Partial. In record mode the recorder refuses to interpret frames with
 duplicate keys (compared after unescaping), invalid UTF-8 or invalid JSON,
 and records them as malformed; they are still forwarded, because record mode
-must not change the stream. Refusal is M7.*
+must not change the stream. Under enforcement (M7) such frames are
+refused: invalid UTF-8 or JSON, duplicate keys, batches, oversized
+frames, and a tools/list naming one tool twice. Tool names are compared
+as exact strings, and a look-alike is a different tool. Tested, with the
+fixture's duplicate-key frame and a Cyrillic look-alike name.*
 
 **Hostile frames.** A very large or malformed frame aimed at the recorder. The
 forward-first design means the passthrough does not depend on the parser. The
@@ -158,8 +164,11 @@ is not a control.
 exceptions, a recorder that never resolves, and a recorder that mutates its
 input all leave forwarding byte-identical (tests 13 and the M1 failure
 tests). The recorder writes nothing to stderr, which belongs to the server.
-Enforcing half is M7, and it cannot reuse the forward-first design for the
-frames it gates: see DEFENSE.md question 1.*
+Enforcing half implemented (M7): a gate that throws stops forwarding in
+both directions, stops the server and exits 70, while a recorder that
+throws under enforcement still leaves enforcement and forwarding running.
+Both are tested. Enforce parses before forwarding and forwards permitted
+frames as their original bytes (DEFENSE.md question 1).*
 
 **A server that accepts calls outside its declared schema.** Not in D3.
 The project treats server annotations (`destructiveHint`, `readOnlyHint`)

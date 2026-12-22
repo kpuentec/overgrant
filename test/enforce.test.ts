@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -162,7 +162,7 @@ test('enforce gate: an allowed tool whose definition changed since derivation is
   assert.equal((g.client(call(2, 'read_text_file', { path: '/w/a.ts' })).events[0] as any).refusal.kind, 'definition-changed');
 });
 
-test('enforce gate: a call before any tools/list is refused, because the definition cannot be checked', () => {
+test('enforce gate: a call before any tools/list is refused, because the definition cannot be checked (a client that pipelines calls ahead of the list is refused too)', () => {
   const g = new Gate(preparePolicy(policyFor()), {});
   const r = g.client(call(1, 'read_text_file', { path: '/w/a.ts' }));
   assert.equal(r.forward, null);
@@ -260,14 +260,34 @@ const SESSION_INPUT = [
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}',
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"/w/c.ts"}}}',
   '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_text_file","arguments":{"path":"/w/a.ts"}}}',
-  '',
-].join('\n');
+];
 
-test('enforce CLI: refusals are recorded with their rule, and report shows them as a review queue', () => {
+/** Like a real client: each request is sent after the previous one is answered. */
+function session(args: string[], home: string, env: Record<string, string>): Promise<{ stdout: string; stderr: string; status: number | null }> {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [CLI, ...args], { env: { ...process.env, OVERGRANT_HOME: home, ...env } });
+    let stdout = '';
+    let stderr = '';
+    let next = 0;
+    const send = () => {
+      if (next < SESSION_INPUT.length) child.stdin.write(SESSION_INPUT[next++] + '\n');
+      else child.stdin.end();
+    };
+    child.stdout.on('data', (c) => {
+      stdout += c;
+      if (stdout.split('\n').filter(Boolean).length >= next) send();
+    });
+    child.stderr.on('data', (c) => (stderr += c));
+    child.on('close', (status) => resolve({ stdout, stderr, status }));
+    send();
+  });
+}
+
+test('enforce CLI: refusals are recorded with their rule, and report shows them as a review queue', async () => {
   const home = mkdtempSync(join(tmpdir(), 'og-enforce-'));
   const policy = join(home, 'policy.json');
   writeFileSync(policy, JSON.stringify(policyFor()));
-  const r = cli(['enforce', '--policy', policy, '--profile', 't', '--server-id', 'fs', '--', process.execPath, FAKE], home, SESSION_INPUT, { FAKE_MCP_CONFIG: JSON.stringify({ tools: SURFACE }) });
+  const r = await session(['enforce', '--policy', policy, '--profile', 't', '--server-id', 'fs', '--', process.execPath, FAKE], home, { FAKE_MCP_CONFIG: JSON.stringify({ tools: SURFACE }) });
   const lines = r.stdout.trim().split('\n').map((l) => JSON.parse(l));
   assert.ok(lines.find((l) => l.id === 3).error, 'refused');
   assert.ok(lines.find((l) => l.id === 4).result, 'permitted');
@@ -284,11 +304,11 @@ test('enforce CLI: refusals are recorded with their rule, and report shows them 
   assert.match(cli(['report'], home, '').stdout, /REVIEW QUEUE/);
 });
 
-test('enforce CLI --dry-run: forwards everything, and the review queue says what it would have refused', () => {
+test('enforce CLI --dry-run: forwards everything, and the review queue says what it would have refused', async () => {
   const home = mkdtempSync(join(tmpdir(), 'og-enforce-'));
   const policy = join(home, 'policy.json');
   writeFileSync(policy, JSON.stringify(policyFor()));
-  const r = cli(['enforce', '--dry-run', '--policy', policy, '--profile', 't', '--server-id', 'fs', '--', process.execPath, FAKE], home, SESSION_INPUT, { FAKE_MCP_CONFIG: JSON.stringify({ tools: SURFACE }) });
+  const r = await session(['enforce', '--dry-run', '--policy', policy, '--profile', 't', '--server-id', 'fs', '--', process.execPath, FAKE], home, { FAKE_MCP_CONFIG: JSON.stringify({ tools: SURFACE }) });
   const lines = r.stdout.trim().split('\n').map((l) => JSON.parse(l));
   assert.equal(lines.find((l) => l.id === 2).result.tools.length, 3, 'unfiltered');
   assert.ok(lines.find((l) => l.id === 3).result, 'forwarded and answered');

@@ -1,5 +1,5 @@
 import { sanitize } from '../text.js';
-import { UNGRANTED_NOTE, type BindingReport, type DeclaredHint, type ExercisedTool, type Report, type UngrantedCall, type UnexercisedTool } from './build.js';
+import { REVIEW_NOTE, UNGRANTED_NOTE, type BindingReport, type DeclaredHint, type ExercisedTool, type Report, type UngrantedCall, type UnexercisedTool } from './build.js';
 
 /**
  * Human-readable rendering. Every string that came from a server, a client
@@ -75,6 +75,16 @@ function renderBinding(b: BindingReport, st: ReturnType<typeof styles>, width: n
     out.push('');
   }
 
+  if (b.reviewQueue.length) {
+    out.push(st.bold(st.yellow(`  REVIEW QUEUE (${b.reviewQueue.length})`)) + st.dim('  calls the policy refused, with the smallest change that would admit each'));
+    for (const q of b.reviewQueue) {
+      out.push(`    ${q.mode === 'refused' ? st.red('refused') : st.yellow('would refuse')}  ${s(q.tool)}  ${q.calls} call${q.calls === 1 ? '' : 's'}  ${st.dim(`rule ${s(q.rule)}`)}`);
+      if (q.values.length) out.push(`      ${s(q.slot ?? 'value')}: ${q.values.map(s).join(', ')}`);
+      out.push(`      to admit: ${s(q.admitWith)}`);
+    }
+    for (const line of wrap(REVIEW_NOTE, Math.max(40, width - 4))) out.push(`    ${st.dim(line)}`);
+    out.push('');
+  }
   // Unexercised: the primary output.
   out.push(st.bold(`  UNEXERCISED (${b.unexercised.length})`) + st.dim('  ranked by a judgement from tool name and schema'));
   if (b.unexercised.length === 0) out.push('    none');

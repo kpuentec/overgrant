@@ -122,6 +122,56 @@ export interface BindingReport {
   serverRequests: { kind: string; via: string; count: number }[];
   malformedFrames: number;
   unresolvedCalls: number;
+  /**
+   * Enforce mode (M7, DESIGN.md B2): calls the policy refused, or under
+   * --dry-run would have refused, grouped by rule, each with the smallest
+   * change that would admit it. The widening direction, as a review aid:
+   * nothing here is ever applied automatically.
+   */
+  reviewQueue: ReviewItem[];
+}
+
+export interface ReviewItem {
+  mode: 'refused' | 'would-refuse';
+  tool: string;
+  kind: string;
+  rule: string;
+  slot?: string;
+  calls: number;
+  admitWith: string;
+  /** The refused calls' values of the failing slot, as the recorder kept them. */
+  values: string[];
+}
+
+export const REVIEW_NOTE =
+  'Each item is a change that would admit the refused calls, the smallest one first. It widens the policy. ' +
+  'Review the evidence before making it: a refusal can be an agent whose needs moved, or an injection the policy stopped. ' +
+  'Nothing in this queue is applied automatically.';
+
+function reviewQueue(sessions: LoadedSession[]): ReviewItem[] {
+  const items = new Map<string, ReviewItem>();
+  for (const s of sessions) {
+    const calls = new Map<string, ToolCall>();
+    for (const e of s.events) if (e.type === 'tool_call') calls.set(idKey(e.id), e as ToolCall);
+    for (const e of s.events) {
+      let mode: ReviewItem['mode'];
+      let refusal;
+      let tool: string;
+      if (e.type === 'tool_result' && e.outcome === 'refused' && e.refusal) [mode, refusal, tool] = ['refused', e.refusal, e.tool];
+      else if (e.type === 'enforcement' && isWouldRefuse(e) && e.refusal) [mode, refusal, tool] = ['would-refuse', e.refusal, e.tool ?? ''];
+      else continue;
+      const key = JSON.stringify([mode, tool, refusal.kind, refusal.rule, refusal.slot ?? null]);
+      const item = items.get(key) ?? { mode, tool, kind: refusal.kind, rule: refusal.rule, ...(refusal.slot ? { slot: refusal.slot } : {}), calls: 0, admitWith: refusal.admitWith, values: [] };
+      item.calls++;
+      const rec = refusal.slot ? calls.get(idKey(e.id))?.arguments.slots.find((r) => r.slot === refusal.slot) : undefined;
+      if (rec) {
+        const v = rec.value !== undefined ? JSON.stringify(rec.value) : rec.url ? `${rec.url.scheme}://${rec.url.host}/<path not kept>` : `<${rec.shape}, not kept>`;
+        if (!item.values.includes(v) && item.values.length < 10) item.values.push(v);
+      }
+      items.set(key, item);
+    }
+  }
+  return [...items.values()].sort((a, c) => (a.mode === c.mode ? 0 : a.mode === 'refused' ? -1 : 1) || c.calls - a.calls || (a.tool < c.tool ? -1 : 1));
 }
 
 export interface Warning {
@@ -410,6 +460,7 @@ function buildBinding(sessions: LoadedSession[]): BindingReport {
     serverRequests: [...reqs.values()].sort((a, c) => c.count - a.count),
     malformedFrames: malformed,
     unresolvedCalls: unresolved,
+    reviewQueue: reviewQueue(sessions),
   };
 }
 
@@ -460,4 +511,9 @@ export function buildReport(loaded: LoadResult, sessionDir: string, opts: { bind
     warnings,
     bindings,
   };
+}
+
+/** Written value-first: the viewer page inlines this module, and its check for HTML attributes would read the field-first form as one. */
+function isWouldRefuse(e: { action: string }): boolean {
+  return 'would-refuse' === e.action;
 }
