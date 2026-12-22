@@ -38,7 +38,7 @@ could constrain (free text), and **capture-limited**, where the recorder
 did not keep the value. Capture-limited slots are listed first with the
 cause: redacted as a potential secret, withheld by design, or a shape the
 classifier did not recognise. One remains in the corpus: a search pattern
-`*.ts`, which is a glob and stays hashed (DEFENSE.md appendix explains
+`*.ts`, which is a glob and stays hashed (IMPLEMENTATION.md explains
 why), in a free-text slot with no deny probe.
 
 ## Path prefixes, evidence-gated (M4 phase 2)

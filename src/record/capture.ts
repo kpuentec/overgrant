@@ -12,7 +12,7 @@ import { redactHostLabels, redactionReason, redactPathSegments, type RedactionRe
  *
  * One exception, for the entropy layer only: in a path, only the segments
  * that fail the entropy test are replaced, and in a URL host only the
- * labels that fail. This departs from DESIGN.md B5 (OPEN_QUESTIONS.md 16).
+ * labels that fail. This departs from docs/DESIGN.md B5 (docs/OPEN_QUESTIONS.md 16).
  */
 
 export type Shape =
@@ -84,7 +84,7 @@ const ENUMERABLE = /^[A-Za-z0-9][A-Za-z0-9_.:@+-]*$/;
  * A git revision expression: an enumerable ref followed by `~n` / `^n`
  * operators (HEAD~1, main^2, HEAD~2^2). `~` and `^` are admitted only in
  * that position, not added to ENUMERABLE: measured, adding either character
- * anywhere admits password shapes such as p^ssw0rd (DEFENSE.md appendix).
+ * anywhere admits password shapes such as p^ssw0rd (docs/IMPLEMENTATION.md, measurements).
  */
 const REVISION = /^[A-Za-z0-9][A-Za-z0-9_.:@+-]*(?:[~^][0-9]*)+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -169,7 +169,7 @@ export class Capturer {
     const h = this.hash('string', s);
     // Key-name and token-shape matches redact the whole value. An entropy
     // match in a path redacts only the segments that fail, so the structure
-    // a path constraint needs survives (DEFENSE.md, entropy appendix).
+    // a path constraint needs survives (docs/IMPLEMENTATION.md, entropy measurements).
     if (reason === 'entropy' && shape === 'path') {
       const kept = redactPathSegments(s);
       return { slot, type: 'string', shape, value: kept.value, h, len: s.length, redacted: reason, redactedSegments: kept.redacted, withheld: 'secret' };

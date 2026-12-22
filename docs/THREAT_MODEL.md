@@ -168,7 +168,7 @@ Enforcing half implemented (M7): a gate that throws stops forwarding in
 both directions, stops the server and exits 70, while a recorder that
 throws under enforcement still leaves enforcement and forwarding running.
 Both are tested. Enforce parses before forwarding and forwards permitted
-frames as their original bytes (DEFENSE.md question 1).*
+frames as their original bytes (IMPLEMENTATION.md, byte transparency).*
 
 **A server that accepts calls outside its declared schema.** Not in D3.
 The project treats server annotations (`destructiveHint`, `readOnlyHint`)
@@ -194,7 +194,7 @@ that loops synchronously would block the event loop and therefore
 forwarding, because both run on one thread. Per-chunk work is bounded
 (linear framing, parsing capped at 8 MiB) but nothing enforces that bound.
 *Not addressed. Moving the recorder to a worker thread would close it; see
-DEFENSE.md question 1.*
+IMPLEMENTATION.md, byte transparency.*
 
 ## Requirement on M5: the benchmark runs untrusted code
 
@@ -215,3 +215,75 @@ M5 must therefore run every launched server inside container isolation with:
 FEASIBILITY.md recommends remote `tools/list` enumeration over HTTP as the
 primary benchmark path because it launches no third-party code. That
 recommendation stands; the isolation requirement applies to the stdio path.
+
+## Met in practice: a plaintext credential on the maintainer's own machine
+
+*Corrected 2026-12-22. The first version of this section called the
+token live. It was not, and nothing at the time had established that it
+was. The correction is below, with what was verified and how.*
+
+**What happened (2026-12-22).** Widening the dogfooding frame meant
+surveying the maintainer's repositories, so the agent doing the work
+listed each repository's git remotes. One remote URL, in a
+student-organisation repository on the maintainer's laptop, embedded a
+GitHub personal access token (`ghp_…`, classic) in plain text in that
+repository's `.git/config`. Listing the remotes printed it into the
+agent's session.
+
+**What was verified, and how.** Two different kinds of check, kept apart:
+
+- *By the agent, from the string alone:* that it had the shape of a
+  GitHub classic token. A shape says what a string looks like, not
+  whether it works. The agent did not test it against GitHub, and
+  should not have, so "live" was an overclaim: the inference went from
+  shape to validity with nothing in between.
+- *By the maintainer, on GitHub's own pages:* the token settings page
+  shows it **expired on 2026-06-14 and never used**, zero uses by anyone.
+  Its scope was `repo`. The account's security log shows no anomalous
+  activity, and the account holds no fine-grained tokens.
+
+So the finding is **a long-expired, never-used credential sitting in
+plaintext in a repository's git config**. That it was dead was luck, not
+design: nothing about where it sat would have been different had it been
+live, and a `repo`-scoped token in that place, unexpired, grants read and
+write on every repository the account can reach.
+
+**Clean-up.** The remote was reset to the plain HTTPS URL. A masked check
+afterwards found no credential shape and no userinfo in the repository's
+`.git/config`, `FETCH_HEAD` or `logs/HEAD`; nothing breaks, because the
+token had failed to authenticate since June. A search for other copies,
+holding the value in memory and printing only paths, found no other clone
+of the repository among the 31 git configs under the home directory, and
+nothing in shell history (`~/.zsh_history`, `~/.bash_history`, the zsh
+session files). It found one copy: the transcript of the agent session
+that printed it.
+
+A follow-up scan of all 27 surveyed repositories, reporting kinds and
+never values, found no other embedded credential: no other token in a
+remote URL, no `http.extraheader`, and no `~/.git-credentials` or
+`~/.netrc`. It found three untracked, gitignored `.env` files holding
+credential-named values, none ever committed.
+
+**Why it matters for this threat model.** This is the shape of threat the tool exists for,
+met in practice rather than in a corpus. An agent with a broad grant (a
+filesystem server rooted above a single project, or a shell) can read any
+file under its root. Reading a `.git/config` is a permitted call, which
+is listed above as something the tool does not detect, so a
+credential there leaves through an ordinary read. The task here needed
+one fact per repository (host, owner, date). The grant reached everything
+the repositories hold, and the over-grant was not hypothetical: it
+delivered a credential, and only that credential's age made it harmless.
+overgrant's answer is the one in this repository. Record what the agent
+actually used (here, a remote's host and owner) and narrow the grant to
+that, so the next agent with this job has no grant that reaches
+`.git/config` at all. The recorder itself would not have stored the token
+if it had travelled as an argument (B5's token-shape rule redacts `ghp_`
+values). It never sees results, which is where the token was.
+
+**The lessons.** Listing git remotes can print embedded credentials, so
+remote listing masks by default from now on. A URL is reduced to host and
+owner, userinfo is never printed, and a credential-shaped string is
+reported as its kind with the path, never as a value. And a security
+project reports a found credential's status only as far as it has been
+verified: shape is not validity, and the first version of this section
+made exactly the overclaim the corpus is built to avoid.

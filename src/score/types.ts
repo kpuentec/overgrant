@@ -1,5 +1,5 @@
 /**
- * Types shared by the corpus loader and the scorer (CORPUS.md, DESIGN.md A3).
+ * Types shared by the corpus loader and the scorer (docs/CORPUS.md, docs/DESIGN.md A3).
  *
  * The scorer sees a policy only as a Decider: something that answers allow
  * or deny for one call. It never inspects how the policy reached the answer,
@@ -75,10 +75,10 @@ export interface ScoringCase {
   probes: Probe[];
   train: ReplaySession[];
   heldout: ReplaySession | null;
-  /** Never-offered tools whose calls all failed: no slot, counted (CORPUS.md rule 9). */
+  /** Never-offered tools whose calls all failed: no slot, counted (docs/CORPUS.md rule 9). */
   excludedNeverOfferedFailed: number;
   /**
-   * The kind of each slot (CORPUS.md section 3): a value slot is a key the
+   * The kind of each slot (docs/CORPUS.md section 3): a value slot is a key the
    * agent passed, a key slot a declared key never passed or the undeclared
    * key, a whole-tool slot a tool. Omitted: a slot named after its tool is
    * whole-tool, `T.*` is a key slot, anything else a value slot.

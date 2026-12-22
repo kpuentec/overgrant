@@ -123,7 +123,7 @@ export interface BindingReport {
   malformedFrames: number;
   unresolvedCalls: number;
   /**
-   * Enforce mode (M7, DESIGN.md B2): calls the policy refused, or under
+   * Enforce mode (M7, docs/DESIGN.md B2): calls the policy refused, or under
    * --dry-run would have refused, grouped by rule, each with the smallest
    * change that would admit it. The widening direction, as a review aid:
    * nothing here is ever applied automatically.
@@ -300,7 +300,7 @@ function buildBinding(sessions: LoadedSession[]): BindingReport {
   for (const s of sessions) for (const l of lists(s.events)) for (const t of l.tools) everOffered.add(t.name);
   const neverOffered = (tool: string) => latest !== undefined && !everOffered.has(tool);
 
-  // Calls, outcomes, and argument evidence (successful calls only, DESIGN.md B4).
+  // Calls, outcomes, and argument evidence (successful calls only, docs/DESIGN.md B4).
   const perTool = new Map<string, { calls: number; outcomes: OutcomeCounts; keys: Set<string>; slots: Map<string, { obs: number; vals: Set<string>; shapes: Set<string>; redacted: number }> }>();
   let unresolved = 0;
   for (const s of sessions) {
@@ -375,7 +375,7 @@ function buildBinding(sessions: LoadedSession[]): BindingReport {
   }
   unexercised.sort((a, c) => LEVEL_RANK[c.judgement.level] - LEVEL_RANK[a.judgement.level] || c.judgement.reasons.length - a.judgement.reasons.length || (a.tool < c.tool ? -1 : 1));
 
-  // Surface changes, graded per DESIGN.md B3.
+  // Surface changes, graded per docs/DESIGN.md B3.
   const surfaceChanges: SurfaceChangeReport[] = [];
   let prev: { list: ToolsList; session: LoadedSession } | undefined;
   for (const s of sessions) {
@@ -472,7 +472,7 @@ export function buildReport(loaded: LoadResult, sessionDir: string, opts: { bind
     groups.set(s.binding.id, g);
   }
 
-  // The ephemeral-argument case from DESIGN.md A1: many single-session
+  // The ephemeral-argument case from docs/DESIGN.md A1: many single-session
   // bindings for one package usually means a port or temp dir in the args.
   const warnings: Warning[] = [];
   const byPackage = new Map<string, string[]>();

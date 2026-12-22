@@ -10,7 +10,7 @@
   "files": [
     "dist/src",
     "README.md",
-    "THREAT_MODEL.md",
+    "docs/THREAT_MODEL.md",
     "LICENSE"
   ],
   "engines": {

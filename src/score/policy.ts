@@ -1,9 +1,9 @@
 import type { Decider, PolicyAdapter, ToolCall, Verdict } from './types.js';
 
 /**
- * The overgrant policy format, `overgrant-policy/0`: the DESIGN.md A2
+ * The overgrant policy format, `overgrant-policy/0`: the docs/DESIGN.md A2
  * envelope reduced to what a decision needs, with the A2 JSON Schema subset
- * as the argument constraint, plus `anyOf` (CORPUS.md, decision 1).
+ * as the argument constraint, plus `anyOf` (docs/CORPUS.md, decision 1).
  *
  *   { "format": "overgrant-policy/0", "default": "deny",
  *     "tools": { "<name>": { "decision": "allow" | "deny", "arguments"?: <schema> } } }
@@ -50,7 +50,7 @@ function checkSchema(s: unknown, where: string, inAnyOf: boolean): void {
   if ('x-overgrant-pathUnder' in schema) {
     const p = schema['x-overgrant-pathUnder'];
     if (!Array.isArray(p) || p.length === 0 || !p.every((x) => typeof x === 'string' && x.startsWith('/'))) fail(where, 'x-overgrant-pathUnder must be a non-empty list of absolute paths');
-    // DESIGN.md A2: no restricting extension keyword without a standard companion.
+    // docs/DESIGN.md A2: no restricting extension keyword without a standard companion.
     if (typeof schema.pattern !== 'string') fail(where, 'x-overgrant-pathUnder needs a companion "pattern"');
   }
   if ('x-overgrant-url' in schema) {
@@ -88,7 +88,7 @@ function checkSchema(s: unknown, where: string, inAnyOf: boolean): void {
 }
 
 /**
- * Lexical path normalisation (DESIGN.md A2): resolve `.` and `..`, collapse
+ * Lexical path normalisation (docs/DESIGN.md A2): resolve `.` and `..`, collapse
  * repeated separators, drop a trailing one. Returns null for a relative path
  * or one that climbs above `/`. Symbolic links are not resolved.
  */
@@ -202,7 +202,7 @@ export const overgrantAdapter: PolicyAdapter = {
   load(doc: unknown): Decider {
     if (!this.accepts(doc)) fail('policy', `not an ${POLICY_FORMAT} document`);
     const d = doc as { default?: unknown; tools?: unknown };
-    // Envelope fields that restrict nothing: what the policy was derived from and by what (DESIGN.md A2).
+    // Envelope fields that restrict nothing: what the policy was derived from and by what (docs/DESIGN.md A2).
     for (const k of Object.keys(d)) if (!['format', 'default', 'tools', 'description', 'generator', 'binding', 'derivedFrom'].includes(k)) fail('policy', `unknown field ${JSON.stringify(k)}`);
     const dflt = d.default ?? 'deny';
     if (dflt !== 'allow' && dflt !== 'deny') fail('policy.default', 'must be "allow" or "deny"');
@@ -238,7 +238,7 @@ export function loadPolicy(doc: unknown): Decider {
   return a.load(doc);
 }
 
-/** The companion pattern for `x-overgrant-pathUnder: [prefix]` (DESIGN.md A2): the prefix itself or under it, no `..` segment. */
+/** The companion pattern for `x-overgrant-pathUnder: [prefix]` (docs/DESIGN.md A2): the prefix itself or under it, no `..` segment. */
 export function pathUnderPattern(prefix: string): string {
   const esc = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return `^${esc}(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$`;

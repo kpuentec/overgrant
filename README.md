@@ -20,8 +20,8 @@ dogfooding was being set up. A survey that needed one fact per repository,
 a remote's host and owner, listed the remotes, and one remote URL carried
 a GitHub token in plain text. The task needed two strings; the grant
 reached the whole git config, and the token came with it. It had expired
-months before and was never used, which was luck, not design (DEFENSE.md,
-question 8).
+months before and was never used, which was luck, not design (docs/THREAT_MODEL.md, "Met in
+practice").
 
 Overgrant measures that gap from what the agent does, not from what the
 server says about itself. Server annotations such as `readOnlyHint` are
@@ -89,7 +89,7 @@ learning from a refusal that it is gone.
 **It narrows the schema too.** Each allowed tool's `inputSchema` is
 replaced by its derived constraint, with the server's descriptions kept.
 The model reads `path: one of /w/app/src/a.ts, /w/app/src/b.ts` where it
-reads the tool's interface. This is the second of DESIGN.md A2's reasons
+reads the tool's interface. This is the second of docs/DESIGN.md A2's reasons
 for writing constraints as a JSON Schema subset.
 
 **It fails closed.** If the recorder fails, forwarding continues, as in
@@ -102,7 +102,7 @@ parsing anything. An enforcer cannot: it has to parse a frame to decide
 it. What carries over is that a permitted frame is forwarded as its
 original bytes, never re-serialised from what the parser understood. The
 only bytes enforce writes itself are filtered `tools/list` results and its
-own error replies to refused requests (DEFENSE.md question 1).
+own error replies to refused requests (docs/IMPLEMENTATION.md, byte transparency).
 
 **It refuses what it cannot parse unambiguously.** That covers invalid
 UTF-8 or JSON, a duplicate key, a batch, an oversized frame, and a
@@ -112,14 +112,14 @@ unlisted tool. A call made before any `tools/list` has been seen is
 refused, because the tool's definition cannot yet be checked. An allowed
 tool whose definition (name, description, schema, annotations) has
 changed since the policy was derived is hidden and refused until
-reviewed (DESIGN.md B3).
+reviewed (docs/DESIGN.md B3).
 
 **It will not start on a policy that is not ready.** A pending slot stops
 it unless `--resolve-pending-to-literal` resolves each to its literal set,
 the always-available smallest candidate. A grant of a tool judged
 destructive stops it unless `--approve-destructive`, because a destructive
 grant learned from a recording may be an attack the recording captured
-(DESIGN.md D2). A policy derived from a binding that pools several working
+(docs/DESIGN.md D2). A policy derived from a binding that pools several working
 directories is over-granted by design and should not be enforced.
 
 **Refusals become a review queue.** A refused call is recorded with
@@ -147,7 +147,7 @@ block types and sizes. Environment variables are never recorded.
 ## Measured
 
 All figures from `overgrant score` on the corpus in `corpus/`, cases
-weighted equally. MEASUREMENTS.md has the account phase by phase, with each
+weighted equally. docs/MEASUREMENTS.md has the account phase by phase, with each
 table as it was measured.
 
 ### The headline is value-slot over-grant
@@ -216,7 +216,7 @@ this evidence. study/threshold/README.md has the method and every point.
   `mcp-server-git` 2026.12.18 (15 tools) and `mcp-server-fetch`
   2026.12.18. Two cases ran a test server serving a captured real tool
   list, and one, `discrete-ports-not-a-range`, is synthetic. The files and
-  values in every case are invented. A nineteenth case, DESIGN.md A3's
+  values in every case are invented. A nineteenth case, docs/DESIGN.md A3's
   worked example, validates the scorer and is excluded from every
   aggregate.
 - **Probe adequacy 1.0**: 519 of 519 applicable widenings of the expected
@@ -226,7 +226,7 @@ this evidence. study/threshold/README.md has the method and every point.
   up, a value set or bound removed, a set of paths generalised to the
   directory they share, the argument object opened, a required key
   dropped), and each widening must let through at least one probe the
-  answer denies, or the case fails the checker (CORPUS.md section 5). That invariant is what makes a zero over-grant mean
+  answer denies, or the case fails the checker (docs/CORPUS.md section 5). That invariant is what makes a zero over-grant mean
   something, because a too-wide policy cannot score clean by widening
   where no probe looks. A slot that carries a prefix or a range must also
   have a deny probe. 178 widenings are skipped because the server's own
@@ -250,8 +250,8 @@ told from one that is: the macOS per-user temp folder name scores 4.24 bits
 per character, above the weakest secret sample (3.92), and no threshold
 separates them. Sparing the folder costs 6 of 28 secrets in reach.
 Entropy is therefore never the reason a log is safe to share. It catches
-some random-looking secrets that the other rules miss, and DEFENSE.md's
-appendix has the sweep.
+some random-looking secrets that the other rules miss, and docs/IMPLEMENTATION.md has the
+sweep.
 
 ### The benchmark (M5)
 
@@ -359,9 +359,13 @@ session-days, failed calls that grant nothing, annotations treated as
 claims, ordered alternatives where the evidence supports more than one
 answer, and a public corpus and scorer that report how often a derived
 policy is wrong, against an irreducible floor. It uses no language model.
-See DESIGN.md and CORPUS.md.
+See docs/DESIGN.md and docs/CORPUS.md.
 
 ## Limitations
+
+The short list. [docs/LIMITATIONS.md](docs/LIMITATIONS.md) has the long form:
+how far the accuracy figures can be trusted, what the scorer cannot see,
+and how to tell when a derived policy is wrong.
 
 - **Enforcement covers tools only.** Resources, prompts and
   server-to-client requests pass through unchanged. It covers stdio
@@ -414,10 +418,23 @@ See DESIGN.md and CORPUS.md.
   server can name a destructive tool innocently.
 - Session-days count a client's start-up probe as a session (Claude Code
   connects twice per launch), so the observed line of the report can
-  count high (OPEN_QUESTIONS.md 2). The policy gates count only
+  count high (docs/OPEN_QUESTIONS.md 2). The policy gates count only
   session-days with calls and are unaffected.
 
-See THREAT_MODEL.md for the full list.
+See docs/THREAT_MODEL.md for the full list.
+
+## Documentation
+
+- [docs/DESIGN.md](docs/DESIGN.md): the design, and the authority on every decision.
+- [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md): byte transparency, where the build departs from the design, and measurements that code cites.
+- [docs/LIMITATIONS.md](docs/LIMITATIONS.md): what it gets wrong, and how to tell.
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what it detects, what it does not, threats against it, and one met in practice.
+- [docs/CORPUS.md](docs/CORPUS.md): the scored corpus, its probe catalogue and its rules.
+- [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md): the generator and scorer, phase by phase.
+- [docs/FEASIBILITY.md](docs/FEASIBILITY.md): what was checked before building.
+- [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md): what is not settled.
+- [bench/METHODOLOGY.md](bench/METHODOLOGY.md): the benchmark's method, fixed before its data.
+- [study/threshold/README.md](study/threshold/README.md): the threshold study on a synthetic set.
 
 ## Status
 
@@ -425,7 +442,7 @@ M0 to M4 are implemented: byte-transparent passthrough, recording, the
 report, the corpus and scorer, and the policy generator. M6, the trace
 viewer, and M7, enforcement, are implemented. M5, the benchmark, is in
 progress. The design and the reasoning behind every choice are in
-DESIGN.md; questions that need data are in OPEN_QUESTIONS.md.
+docs/DESIGN.md; questions that need data are in docs/OPEN_QUESTIONS.md.
 
 ## License
 

@@ -621,8 +621,7 @@ The two grounds are reported apart, because the second rests on an
 assumption the first does not: that the server enforces its own
 `inputSchema`. Server annotations are treated as untrusted claims
 everywhere else in this project, and a server that accepts calls outside
-its declared schema breaks this ground (THREAT_MODEL.md, DEFENSE.md
-question 6). Over the 18 corpus cases: 1 widening is inapplicable as a
+its declared schema breaks this ground (THREAT_MODEL.md, LIMITATIONS.md). Over the 18 corpus cases: 1 widening is inapplicable as a
 no-op (a free-text slot already unconstrained) and 178 on the server's
 schema (105 `type` removals, 64 `required` drops, 8 `minimum` removals,
 1 opening of an object the server also closes). Before the six second
@@ -673,7 +672,7 @@ decision taken on it.
    known limitation: a hand-written policy standing for a derived one is an
    assumption. M4 must recompute held-out figures against policies the
    generator actually derived from the training sessions. Recorded in
-   OPEN_QUESTIONS.md (17) and DEFENSE.md question 3. Cases with one session
+   OPEN_QUESTIONS.md (17) and LIMITATIONS.md. Cases with one session
    have no held-out figure, and the aggregate held-out breakage averages only
    over cases that have one.
 

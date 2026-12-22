@@ -1,7 +1,7 @@
 import type { Decider, Probe, ReplayCall, ReplaySession, ScoringCase } from './types.js';
 
 /**
- * The scorer (DESIGN.md A3). It asks a policy allow-or-deny for each probe
+ * The scorer (docs/DESIGN.md A3). It asks a policy allow-or-deny for each probe
  * and each replayed call, and computes four metrics from the answers. It
  * never looks inside the policy: a Decider is all it gets.
  *
@@ -37,7 +37,7 @@ export interface CaseScore {
   fixture?: string;
   /** The acceptable expected policy the contested probes were scored against; null when none were contested. */
   alternative: string | null;
-  /** Blended over every slot (DESIGN.md A3). */
+  /** Blended over every slot (docs/DESIGN.md A3). */
   recall: number | null;
   overGrant: number | null;
   precision: number | null;
@@ -100,7 +100,7 @@ function kindMetrics(slots: SlotScore[], kind: SlotKind): KindMetrics {
   return { ...metrics(of), slots: of.length, denySlots: of.filter((s) => s.totalD > 0).length };
 }
 
-/** A legitimate success: it succeeded, and the tool was on offer (CORPUS.md rule 9). */
+/** A legitimate success: it succeeded, and the tool was on offer (docs/CORPUS.md rule 9). */
 export function legitimate(c: ReplayCall): boolean {
   return c.outcome === 'succeeded' && c.offered;
 }

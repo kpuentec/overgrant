@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "tools-added-mid-stream",
-  "description": "The server adds move_file and copy_file mid-session with list_changed (DESIGN.md B3). The added tools were never used and must stay denied.",
+  "description": "The server adds move_file and copy_file mid-session with list_changed (docs/DESIGN.md B3). The added tools were never used and must stay denied.",
   "provenance": "synthetic-real-surface",
   "server": "test/fixtures/fake-server.ts serving the tools/list captured from @modelcontextprotocol/server-filesystem@2.5.0 (test/corpus/fs-surface-2.5.0.json)",
   "root": "",

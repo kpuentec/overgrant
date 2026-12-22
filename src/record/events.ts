@@ -13,7 +13,7 @@ export const LOG_FORMAT = 1;
 export type Direction = 'client->server' | 'server->client';
 export type JsonRpcId = string | number | null;
 
-/** DESIGN.md B4. `refused` is defined for enforce mode (M7) and never written in M1. */
+/** docs/DESIGN.md B4. `refused` is defined for enforce mode (M7) and never written in M1. */
 export type Outcome = 'succeeded' | 'tool_error' | 'protocol_error' | 'unknown' | 'refused';
 
 interface Base {

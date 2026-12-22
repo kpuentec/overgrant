@@ -166,7 +166,7 @@ function surface(b: BindingView, n: number): string {
   const c = b.report.surfaceChanges;
   return `<section id="surface-${n}">
 <h3>Surface changes (${c.length})</h3>
-${c.length ? `<p class="muted">Graded as DESIGN.md B3 grades them. A change within one session, or one between sessions with the same server version and launch spec, is a rug-pull signal: a definition that changes after approval is how a poisoned one would arrive. A change between sessions that comes with a new server version or launch spec is an update.</p><table><thead><tr><th>grade</th><th>when</th><th>what</th></tr></thead><tbody>${c.map(change).join('')}</tbody></table>` : '<p>None: the tool list did not change.</p>'}
+${c.length ? `<p class="muted">Graded as docs/DESIGN.md B3 grades them. A change within one session, or one between sessions with the same server version and launch spec, is a rug-pull signal: a definition that changes after approval is how a poisoned one would arrive. A change between sessions that comes with a new server version or launch spec is an update.</p><table><thead><tr><th>grade</th><th>when</th><th>what</th></tr></thead><tbody>${c.map(change).join('')}</tbody></table>` : '<p>None: the tool list did not change.</p>'}
 </section>`;
 }
 

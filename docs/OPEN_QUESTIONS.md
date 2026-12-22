@@ -93,7 +93,7 @@ M2.
 8. **Which registry figures are right?** RESOLVED 2026-12-22, by a
    complete crawl (DESIGN.md B8, revised): the complete-crawl figures
    replace the incomplete ones. The definition of publisher is written
-   (METHODOLOGY.md section 3). The brief's 1,505 and 578 were date
+   (bench/METHODOLOGY.md section 3). The brief's 1,505 and 578 were date
    mismatches against third-party crawls of 2026-09-10 and 2026-07-28, and
    their rates held (5.0% vs 4.3%, 3.1% vs 3.0%). The two placeholder
    strings occur in 29 servers (0.028%). The original entry follows. **Which registry figures are right?** Complete the crawl past `io.usefulapi`,
@@ -155,7 +155,7 @@ M2.
     characters are missed; prose such as "Bearer authentication" is matched.
 
 13. **Do the entropy thresholds hold on real traffic?** They were set from
-    synthetic samples (DEFENSE.md appendix). Measure the false-positive rate
+    synthetic samples (IMPLEMENTATION.md, measurements). Measure the false-positive rate
     on real argument values from dogfooding, by shape class, and the
     false-negative rate on a set of real-format test credentials.
     Evidence, 2026-12-21: recording the PyPI servers, the entropy layer
@@ -163,7 +163,7 @@ M2.
     command (`[redacted:entropy]`). A pinned package spec is not a secret.
     The parsed `launch` field kept the name and version, so identity was
     not lost, but the raw command was. Fixed in M4 phase 0: `=` is part of
-    a run only as trailing base64 padding (DEFENSE.md appendix, with the
+    a run only as trailing base64 padding (IMPLEMENTATION.md, with the
     re-derivation against every known false positive). Still open: the
     false-positive rate on real dogfood traffic, by shape class.
 
@@ -192,8 +192,8 @@ M2.
     with a hand label per tool, before quoting it as anything but a judgement.
 
 16. **Should DESIGN.md B5 be amended for per-segment redaction?** RESOLVED
-    2026-12-21: amended, with a dated revision note in B5 and DEFENSE.md
-    question 7. The original entry follows. B5 says a
+    2026-12-21: amended, with a dated revision note in B5 and IMPLEMENTATION.md
+    (departures from DESIGN.md). The original entry follows. B5 says a
     value the entropy test matches is "stored as hash and length only". Since
     2026-12-21 the recorder departs from that in two places, on the
     repository owner's instruction: a path keeps every segment that passes

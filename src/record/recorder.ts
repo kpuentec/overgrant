@@ -276,7 +276,7 @@ export class Recorder implements Observer {
       }
       return this.malformed(direction, f, parsed.reason);
     }
-    // A JSON array is a batch: each element is a message. DESIGN.md "One loose end".
+    // A JSON array is a batch: each element is a message. docs/DESIGN.md "One loose end".
     const messages = Array.isArray(parsed.value) ? parsed.value : [parsed.value];
     if (messages.length === 0) return this.malformed(direction, f, 'empty-batch');
     for (const m of messages) {
@@ -318,7 +318,7 @@ export class Recorder implements Observer {
         this.requestStates.delete(params.requestState);
         this.awaitingRetry.delete(idKey(continues));
       }
-      // A retry after input_required is the same call, per DESIGN.md B4.
+      // A retry after input_required is the same call, per docs/DESIGN.md B4.
       if (continues === undefined) this.counts.toolCalls++;
       this.write({
         ts: this.ts(),

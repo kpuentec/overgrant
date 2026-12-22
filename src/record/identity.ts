@@ -4,7 +4,7 @@ import { redactArgs } from './redact.js';
 import { resolveProfile, type Binding } from './binding.js';
 
 /**
- * Binding, per DESIGN.md A1: a policy binds to (profile, server identity).
+ * Binding, per docs/DESIGN.md A1: a policy binds to (profile, server identity).
  *
  *   profile   --profile flag, else clientInfo.name (without version), else "unknown-client"
  *   server    --server-id flag, else a hash of the normalised launch spec

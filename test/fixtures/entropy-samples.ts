@@ -1,7 +1,7 @@
 /**
  * The entropy layer's known false positives, kept as a fixture so the
  * threshold is judged against them and not only against secrets
- * (M4 phase 0; DEFENSE.md appendix). Every value is invented in the shape
+ * (M4 phase 0; docs/IMPLEMENTATION.md, measurements). Every value is invented in the shape
  * that was observed; none is copied from a real machine.
  *
  * `after` is the decided outcome: spared by the run rule, or still flagged

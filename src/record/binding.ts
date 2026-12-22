@@ -3,7 +3,7 @@ import { sanitize } from '../text.js';
 /**
  * The parts of binding resolution that need no Node built-ins, so the
  * trace viewer can resolve a profile exactly as the recorder does
- * (DESIGN.md A1). identity.ts adds the launch hash, which needs a digest.
+ * (docs/DESIGN.md A1). identity.ts adds the launch hash, which needs a digest.
  */
 
 export interface Binding {

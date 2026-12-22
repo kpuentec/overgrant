@@ -324,7 +324,7 @@ test('entropy: every true-positive sample with a mixed run of 20 or more is stil
   assert.ok(highEntropyRun('dXNlcjpwYXNzd29yZA=='), 'base64 padding counts toward the length');
 });
 
-test('entropy: no threshold separates random non-secrets from secrets (the claim in DEFENSE.md)', () => {
+test('entropy: no threshold separates random non-secrets from secrets (the claim in docs/IMPLEMENTATION.md)', () => {
   const best = (v: string) => Math.max(0, ...(v.match(/[A-Za-z0-9+_-]{20,}={0,2}/g) ?? []).filter((r) => /[A-Za-z]/.test(r) && /[0-9]/.test(r)).map(shannonEntropy));
   const accepted = ENTROPY_FALSE_POSITIVES.filter((f) => f.after !== 'spared').map((f) => best(f.value));
   const secrets = TRUE_POSITIVES.map((s) => best(s.value)).filter((h) => h > 0);

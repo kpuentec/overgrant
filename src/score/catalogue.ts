@@ -4,7 +4,7 @@ import { leaves, slotName, UNDECLARED, UNDECLARED_KEY } from './slots.js';
 import type { Probe, ReplayCall, ToolCall } from './types.js';
 
 /**
- * The probe catalogue (CORPUS.md section 2). Perturbations (rules 1–8, 10–14)
+ * The probe catalogue (docs/CORPUS.md section 2). Perturbations (rules 1–8, 10–14)
  * change one slot of an observed call; observed denials (rule 9) use a call
  * from the trace as it was. Every choice is deterministic.
  *

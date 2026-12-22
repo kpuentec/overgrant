@@ -1,5 +1,5 @@
 /**
- * M5 phase 4: the measurements of METHODOLOGY.md section 8, on invented
+ * M5 phase 4: the measurements of bench/METHODOLOGY.md section 8, on invented
  * tool lists. No network, no containers.
  */
 import { test } from 'node:test';

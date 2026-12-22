@@ -8,10 +8,10 @@ import type { Decider } from '../score/types.js';
  * to start when the document is not ready to be enforced:
  *
  *  - not an overgrant policy the scorer's adapter can evaluate
- *  - a pending slot (DESIGN.md B6), unless every pending slot is resolved
+ *  - a pending slot (docs/DESIGN.md B6), unless every pending slot is resolved
  *    to its literal set, the always-available smallest candidate
  *  - an allowed tool judged destructive from its name and schema
- *    (DESIGN.md D2), unless approved: a destructive grant learned from a
+ *    (docs/DESIGN.md D2), unless approved: a destructive grant learned from a
  *    recording may be an attack the recording captured
  *
  * Calls are decided by the scorer's own adapter, so enforce and the scorer
@@ -28,7 +28,7 @@ export interface PrepareOptions {
 export interface AllowedTool {
   /** The derived constraint on the arguments, when there is one. */
   arguments?: Record<string, unknown>;
-  /** The tool's definition fingerprint at derivation (DESIGN.md B3). */
+  /** The tool's definition fingerprint at derivation (docs/DESIGN.md B3). */
   fingerprint?: string;
 }
 
@@ -107,7 +107,7 @@ export function preparePolicy(doc: unknown, opts: PrepareOptions = {}): Prepared
   if (destructive.length && !opts.approveDestructive) {
     throw new EnforceSetupError(
       `the policy allows ${destructive.length} tool${destructive.length === 1 ? '' : 's'} judged destructive from name and schema (${destructive.join(', ')}). ` +
-        'A destructive grant learned from a recording may be an attack the recording captured (DESIGN.md D2), so it is not enforced without approval. ' +
+        'A destructive grant learned from a recording may be an attack the recording captured (docs/DESIGN.md D2), so it is not enforced without approval. ' +
         'Review the evidence for each, then pass --approve-destructive.',
     );
   }

@@ -98,7 +98,7 @@ const CHECKED = '2026-12-21';
 
 /**
  * Known secret formats, checked against vendor documentation and RFCs on
- * 2026-12-21 (OPEN_QUESTIONS.md item 12). Order matters: the first pattern
+ * 2026-12-21 (docs/OPEN_QUESTIONS.md item 12). Order matters: the first pattern
  * that matches names the redaction reason, so specific formats come before
  * general ones (GitHub's ghs_ JWT before the JWT pattern).
  *
@@ -302,7 +302,7 @@ export function scrubTokens(s: string): string {
 
 /**
  * Entropy test. Thresholds were chosen by measurement, not intuition
- * (scratch measurement, 2,000 samples per class, recorded in DEFENSE.md):
+ * (scratch measurement, 2,000 samples per class, recorded in docs/IMPLEMENTATION.md):
  *
  *   random base62, 20 chars    median 4.02 bits/char, 5th percentile 3.78
  *   random base62, 32 chars    median 4.54, 5th percentile 4.30
@@ -320,7 +320,7 @@ export function scrubTokens(s: string): string {
  * ENTROPY_MIN_LENGTH characters. '/' and '.' split runs, so path segments
  * are tested one at a time and a path as a whole is not. '=' belongs to a
  * run only as trailing base64 padding: an '=' with run characters after it
- * splits the run (M4 phase 0, re-derived from measurement; DEFENSE.md
+ * splits the run (M4 phase 0, re-derived from measurement; docs/IMPLEMENTATION.md
  * appendix). So `mcp-server-git==2026.12.18` is the pieces
  * `mcp-server-git` and `2026`, neither long enough, while
  * `dXNlcjpwYXNzd29yZA==` keeps its padding and its length.

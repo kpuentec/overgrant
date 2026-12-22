@@ -472,7 +472,7 @@ Omitting the policy-mining literature reads as not knowing the field.
 MCPProxy's issue #1700 rejects a learning mode on safety grounds: *"A 'learning mode'
 profile that logs instead of blocking. Faster to tune but it runs the calls, so it is
 the wrong tool for the destructive ones."* That objection is correct and must be
-answered in DEFENSE.md, not dodged. The partial answer: Overgrant records what an
+answered in DESIGN.md D2, not dodged. The partial answer: Overgrant records what an
 agent *already does* under grants the user has already given, and grants nothing new —
 but it is still true that the first session is unprotected, and that a destructive
 call observed once becomes a permission. The honest framing is that Overgrant derives

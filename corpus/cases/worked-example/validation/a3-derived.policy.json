@@ -1,6 +1,6 @@
 {
   "format": "overgrant-policy/0",
-  "description": "The derived policy of DESIGN.md A3: read_file under src, list_directory under /w/app (one directory too wide).",
+  "description": "The derived policy of docs/DESIGN.md A3: read_file under src, list_directory under /w/app (one directory too wide).",
   "default": "deny",
   "tools": {
     "read_file": {

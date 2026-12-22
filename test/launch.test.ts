@@ -1,6 +1,6 @@
 /**
  * M5 phase 3: how a registry package entry becomes the harness's command
- * line, and when it cannot (METHODOLOGY.md section 7). No network.
+ * line, and when it cannot (bench/METHODOLOGY.md section 7). No network.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

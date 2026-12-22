@@ -157,7 +157,7 @@ for (const era of ['modern', 'legacy'] as const) {
     assert.equal(end.exit.code, direct.exit.code, 'session_end carries the exit code');
     assert.equal(end.binding.profile, 'overgrant-integration', 'profile from clientInfo');
 
-    // Arguments of the failed call are not evidence (DESIGN.md B4).
+    // Arguments of the failed call are not evidence (docs/DESIGN.md B4).
     const r = await runCli(['report', '--json'], { env });
     assert.equal(r.code, 0, r.stderr.toString());
     const report = JSON.parse(r.stdout.toString());

@@ -1,5 +1,5 @@
 /**
- * Catalogue rule 14 (CORPUS.md section 2): a number between observed
+ * Catalogue rule 14 (docs/CORPUS.md section 2): a number between observed
  * values. Rule 5 probes only outside the observed range, so a range from
  * the observed minimum to the observed maximum could never be caught
  * admitting what lies between. Rule 14 probes the midpoint of the widest
@@ -7,7 +7,7 @@
  * the expected answer is a range it is must-allow, where it is a literal
  * set it is must-deny.
  *
- * CORPUS.md standing rule: no generalisation type ships without a case
+ * docs/CORPUS.md standing rule: no generalisation type ships without a case
  * where it is the wrong answer. For ranges that case is discrete-ports-
  * not-a-range (synthetic, fake server): ports are service selectors, not
  * magnitudes, and the tuned generator's range must show over-grant there.

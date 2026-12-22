@@ -20,10 +20,10 @@ import { normalizePath, pathUnder, pathUnderPattern, POLICY_FORMAT } from '../sc
  *     reason (`free-text`);
  *   - a slot whose value the recorder did not keep is unconstrained with
  *     the CAPTURE-LIMITED reason `value-not-kept` and its cause: another
- *     capture level would constrain it (DESIGN.md A2, revision 2026-12-21).
+ *     capture level would constrain it (docs/DESIGN.md A2, revision 2026-12-21).
  * No prefixes, ranges or format classes.
  *
- * Phase 2 (`prefix`): the floor, plus path prefixes per DESIGN.md A2,
+ * Phase 2 (`prefix`): the floor, plus path prefixes per docs/DESIGN.md A2,
  * trace-only (the default knowledge source; the filesystem check is not
  * implemented). For a slot whose values are all absolute paths, a directory
  * D becomes a prefix when the successful calls touched at least
@@ -43,7 +43,7 @@ import { normalizePath, pathUnder, pathUnderPattern, POLICY_FORMAT } from '../sc
  */
 
 export const GENERATOR_PHASES = ['literal', 'prefix', 'tuned'] as const;
-/** Gate 1 (DESIGN.md A2): no generalisation beyond a literal set on evidence from fewer than two session-days. */
+/** Gate 1 (docs/DESIGN.md A2): no generalisation beyond a literal set on evidence from fewer than two session-days. */
 export const PREFIX_MIN_SESSION_DAYS = 2;
 /** A directory is generalised only when the agent touched several distinct children of it (A2): here, two. */
 export const PREFIX_MIN_CHILDREN = 2;
@@ -104,7 +104,7 @@ export type NoveltyRank = 'settled' | 'mixed' | 'all-new' | 'unrated';
  * Per constrained slot: how often the units its rule admits were new from
  * one session-day to the next (a rank, not a probability of breakage),
  * and a tier from raw counts. A literal slot whose units keep changing is
- * kept constrained and reported as known brittle (DESIGN.md A2, revised).
+ * kept constrained and reported as known brittle (docs/DESIGN.md A2, revised).
  */
 export interface Confidence {
   /** The Good-Turing estimate. Ordinal: compare it, do not read it as a probability. */
@@ -125,9 +125,9 @@ export function rankOf(novelty: number | null, tier: Tier): NoveltyRank {
   return novelty === 0 ? 'settled' : novelty === 1 ? 'all-new' : 'mixed';
 }
 
-/** DESIGN.md A2: nothing about the data lets any policy constrain the slot. */
+/** docs/DESIGN.md A2: nothing about the data lets any policy constrain the slot. */
 export type IntrinsicReason = 'free-text' | 'insufficient-observations' | 'high-cardinality-no-structure' | 'opaque-identifier';
-/** DESIGN.md A2 (revised): this tool, at this capture level, did not keep what a constraint needs. */
+/** docs/DESIGN.md A2 (revised): this tool, at this capture level, did not keep what a constraint needs. */
 export type CaptureLimitedReason = 'value-not-kept';
 /**
  * Why the value was not kept, from the recorder's `withheld` field:
@@ -183,13 +183,13 @@ export interface DerivedSlot {
   unconstrained?: Unconstrained;
   evidence: SlotEvidence;
   confidence?: Confidence;
-  /** M4 phase 4 (DESIGN.md B6): the pick, and the next tighter and looser candidates on the slot's chain. */
+  /** M4 phase 4 (docs/DESIGN.md B6): the pick, and the next tighter and looser candidates on the slot's chain. */
   alternatives?: Alternatives;
 }
 
 export interface PathPrefix {
   prefix: string;
-  /** Where the knowledge that justified the prefix came from (DESIGN.md A2). */
+  /** Where the knowledge that justified the prefix came from (docs/DESIGN.md A2). */
   knowledge: 'trace-only';
   children: string[];
   sessionDays: number;
@@ -216,7 +216,7 @@ export interface Derivation {
   intrinsic: Partial<Record<IntrinsicReason, number>>;
   /** Capture-limited slots, each listed: the actionable ones. */
   captureLimited: { slot: string; causes: WithheldCause[]; shapes: string[] }[];
-  /** Constrained but known brittle (DESIGN.md A2, revised): kept constrained, reported. */
+  /** Constrained but known brittle (docs/DESIGN.md A2, revised): kept constrained, reported. */
   brittle: string[];
 }
 
@@ -297,7 +297,7 @@ const node = (): Node => ({ children: new Map() });
 
 const parentOf = (p: string) => (p === '/' ? null : p.slice(0, p.lastIndexOf('/')) || '/');
 
-/** The prefix gate and rule (DESIGN.md A2): the fixed gates, then the rule's threshold. */
+/** The prefix gate and rule (docs/DESIGN.md A2): the fixed gates, then the rule's threshold. */
 const prefixPasses = (rule: PrefixRule) => (children: number, sessionDays: number, mm: number) =>
   children >= PREFIX_MIN_CHILDREN &&
   sessionDays >= PREFIX_MIN_SESSION_DAYS &&
@@ -343,7 +343,7 @@ function rangeFor(leaf: Leaf, values: number[], rule: PrefixRule): DerivedSlot['
 }
 
 /**
- * The confidence of a constrained slot (DESIGN.md A2): the Good-Turing
+ * The confidence of a constrained slot (docs/DESIGN.md A2): the Good-Turing
  * chance that the next session-day uses a value the rule does not admit,
  * over the units the rule admits (each literal value, each scheme and host,
  * each prefix as one unit), with the tier beside it.
@@ -544,7 +544,7 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     const alternatives = Object.fromEntries(slots.filter((x) => x.alternatives).map((x) => [x.slot.slice(tool.length + 1), x.alternatives]));
     policyTools[tool] = {
       decision: 'allow',
-      // DESIGN.md B3: the definition the grant was derived against. Enforce hides and refuses the tool if it changes.
+      // docs/DESIGN.md B3: the definition the grant was derived against. Enforce hides and refuses the tool if it changes.
       evidence: { ...(fingerprints.has(tool) ? { fingerprint: fingerprints.get(tool)! } : {}), ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}), ...(Object.keys(alternatives).length ? { alternatives } : {}) },
       arguments: args,
     };

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "worked-example",
-  "description": "DESIGN.md A3 worked example, reproduced exactly: five tools, two training sessions with seven successful calls and one failed read, one held-out session that drifts to package.json.",
+  "description": "docs/DESIGN.md A3 worked example, reproduced exactly: five tools, two training sessions with seven successful calls and one failed read, one held-out session that drifts to package.json.",
   "provenance": "synthetic",
   "fixture": "scorer-validation",
   "server": "test/fixtures/fake-server.ts serving the five tools of the A3 example; the read of /w/app/secrets/.env fails with isError",

@@ -3,7 +3,7 @@ import { loadPolicy, normalizePath, pathUnderPattern } from './policy.js';
 import type { Probe } from './types.js';
 
 /**
- * Probe adequacy (DESIGN.md A3; CORPUS.md decision 6). An over-grant no probe
+ * Probe adequacy (docs/DESIGN.md A3; docs/CORPUS.md decision 6). An over-grant no probe
  * touches is invisible, so the corpus is itself tested: each constraint of
  * each expected policy is widened in turn, and the widening is caught if at
  * least one probe that expected policy denies becomes allowed. Probes the
@@ -36,7 +36,7 @@ export interface Widening {
    * For inapplicable: why. no-op: the slot is already unconstrained, or the
    * constraint is already as wide as it goes. server-schema: the server's
    * own inputSchema rejects everything the widening would admit, which
-   * trusts the server schema (THREAT_MODEL.md, DEFENSE.md 6).
+   * trusts the server schema (docs/THREAT_MODEL.md, docs/LIMITATIONS.md).
    */
   ground?: 'no-op' | 'server-schema';
   /** For caught: a probe that the widening newly allows. For inapplicable: why. */
@@ -124,7 +124,7 @@ function widenings(site: Site): { keyword: string; change: string; inapplicable?
     if (u.schemes) out.push({ keyword: 'x-overgrant-url.schemes', change: 'any scheme', apply: (x) => { delete x['x-overgrant-url'].schemes; x.pattern = x.pattern.replace(/^\^(?:https?|\(\?:[^)]*\))/, '^[a-z][a-z0-9+.-]*'); } });
   }
   // A literal set of absolute paths generalised to the deepest directory
-  // their parents share: the generator's prefix step (DESIGN.md A2), applied
+  // their parents share: the generator's prefix step (docs/DESIGN.md A2), applied
   // to an answer that is a literal set. Only an unvisited child inside that
   // directory (catalogue rule 12) can catch it.
   const lits: unknown[] | null = Array.isArray(s.enum) ? s.enum : 'const' in s ? [s.const] : null;

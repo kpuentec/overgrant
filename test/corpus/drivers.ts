@@ -43,7 +43,7 @@ export interface Driver {
 const obj = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required });
 const str = { type: 'string' };
 
-/** DESIGN.md A3 worked example: the five tools, and the sessions of the example. */
+/** docs/DESIGN.md A3 worked example: the five tools, and the sessions of the example. */
 const a3: Driver = {
   case: 'worked-example',
   server: {

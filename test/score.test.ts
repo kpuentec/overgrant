@@ -27,7 +27,7 @@ function a3(policy: string) {
   return scoreCase(scoringCase(c), policy, d);
 }
 
-// ---------------------------------------------------------------- DESIGN.md A3, by hand
+// ---------------------------------------------------------------- docs/DESIGN.md A3, by hand
 
 test('A3 worked example: the derived policy reproduces 0.83 / 0.20 / 0.75 / 0 / 0.25', () => {
   const s = a3('a3-derived');

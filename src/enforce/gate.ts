@@ -17,7 +17,7 @@ export type { Refusal, RefusalKind } from '../record/events.js';
  * The only frames enforce writes itself are tools/list results (filtered
  * and narrowed) and its own replies to refused requests.
  *
- * Parser differentials (DESIGN.md D3): a frame that cannot be parsed
+ * Parser differentials (docs/DESIGN.md D3): a frame that cannot be parsed
  * unambiguously (invalid UTF-8 or JSON, a duplicate key, a batch, an
  * oversized frame) is refused, not forwarded. Tool names are compared as
  * the exact decoded string, never normalised, so a look-alike character is
@@ -120,7 +120,7 @@ export class Gate {
     if (this.listed === null) return { kind: 'surface-unverified', rule: 'surface', reason: 'no tools/list has been seen in this session, so the tool\u2019s definition cannot be checked', admitWith: 'none in the policy: the client lists tools before calling them' };
     if (rule) {
       const state = this.listed.get(tool);
-      if (state === 'changed') return { kind: 'definition-changed', rule: `tools.${tool}.evidence.fingerprint`, reason: `${tool}'s definition has changed since the policy was derived (DESIGN.md B3)`, admitWith: `review the changed definition of ${tool}, then re-derive from sessions recorded against it` };
+      if (state === 'changed') return { kind: 'definition-changed', rule: `tools.${tool}.evidence.fingerprint`, reason: `${tool}'s definition has changed since the policy was derived (docs/DESIGN.md B3)`, admitWith: `review the changed definition of ${tool}, then re-derive from sessions recorded against it` };
       if (state === undefined) return { kind: 'surface-unverified', rule: 'surface', reason: `${tool} is not in the server's latest tools/list`, admitWith: `none in the policy: the server does not offer ${tool} now` };
     }
     if (this.p.decider.decide({ tool, arguments: (isObject(args) ? args : (args as Record<string, unknown>)) }) === 'allow') return null;

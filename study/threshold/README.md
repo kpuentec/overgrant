@@ -67,6 +67,6 @@ session-days and 0.2 at 4; counts' is 4 children at 3 or 4 session-days.
   0.1; another mix moves it. That is why this curve is reported beside the
   corpus result, labelled synthetic, and the shipped threshold is not
   changed on its strength. Dogfood traces, with their real mix, are what
-  could move it (OPEN_QUESTIONS.md 4 and 23).
+  could move it (docs/OPEN_QUESTIONS.md 4 and 23).
 - Counts' optimum at 4 children is partly an artefact of the child grid:
   closed named sets of 2 and 3 files cannot pass it, those of 6 can.

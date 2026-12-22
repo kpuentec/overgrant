@@ -1,5 +1,5 @@
 /**
- * M4 phase 4 (DESIGN.md B6): ordered alternatives. Each slot type has one
+ * M4 phase 4 (docs/DESIGN.md B6): ordered alternatives. Each slot type has one
  * generalisation axis, so a slot's candidates form a chain, from the
  * literal set to looser and looser constraints. The generator picks by
  * threshold and lists the next tighter and next looser candidate beside

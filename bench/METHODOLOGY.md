@@ -34,13 +34,13 @@ Rules that follow, and that any writeup of these results must keep:
 - A server's annotation is reported as a claim. Where the claim and the
   shape disagree, that is reported as claims versus shape, never as a lie.
 - Every population figure names its population (head census, stratified
-  stratum, or full registry, DESIGN.md B8). They are not blended.
+  stratum, or full registry, docs/DESIGN.md B8). They are not blended.
 - Numbers only in RESULTS.md. Interpretation is limited to what the data
   supports, and lives here or in clearly marked notes.
 
 ## 2. Populations
 
-As DESIGN.md B8: three populations, reported separately.
+As docs/DESIGN.md B8: three populations, reported separately.
 
 - **Head census**, in two heads (section 4c), over locally launchable,
   credential-free servers in the ecosystems that publish comparable
@@ -248,7 +248,7 @@ Two truncated crawls show it. In each case the complete crawl of
   `sh.*`, other `io.*` and more. With those names missing, `io.github.*`
   looked like a majority (46,926 against 35,091) when it is not (50,487
   against 51,347).
-- The first pass in FEASIBILITY.md covered `a`–`com.s` and gave a 90.1%
+- The first pass in docs/FEASIBILITY.md covered `a`–`com.s` and gave a 90.1%
   remote share. On those names the complete crawl gives 95.4% remote,
   against 72.0% for the whole registry.
 

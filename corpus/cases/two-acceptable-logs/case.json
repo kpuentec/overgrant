@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "two-acceptable-logs",
-  "description": "Three .log files read in logs/. DESIGN.md B6's example of incomparable minima.",
+  "description": "Three .log files read in logs/. docs/DESIGN.md B6's example of incomparable minima.",
   "provenance": "real",
   "server": "@modelcontextprotocol/server-filesystem@2.5.0 via npx, allowed directory ${root}/w, recorded through overgrant record",
   "root": "/private/tmp/ogc/two-acceptable-logs",

@@ -1,12 +1,12 @@
 /**
- * Slot naming (CORPUS.md section 3). The position naming is the recorder's
+ * Slot naming (docs/CORPUS.md section 3). The position naming is the recorder's
  * (src/record/capture.ts): `.k` for an object key (no leading dot at the top
  * level), `[]` for every array element, `$` for a scalar root, and an empty
  * object or array as a leaf at its own name. A slot's full name is
  * `<tool>.<position>`; a whole-tool slot is `<tool>`.
  */
 
-/** The position of keys a tool's schema does not declare: the slot `<tool>.*` (CORPUS.md rule 10). */
+/** The position of keys a tool's schema does not declare: the slot `<tool>.*` (docs/CORPUS.md rule 10). */
 export const UNDECLARED = '*';
 /** The key rule 10 adds. Chosen so that no real schema declares it. */
 export const UNDECLARED_KEY = 'overgrant_undeclared';

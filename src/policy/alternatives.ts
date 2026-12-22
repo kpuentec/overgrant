@@ -1,5 +1,5 @@
 /**
- * M4 phase 4 (DESIGN.md B6): ordered alternatives.
+ * M4 phase 4 (docs/DESIGN.md B6): ordered alternatives.
  *
  * Each slot type has exactly one generalisation axis: a path generalises
  * by directory, a number by range, a URL by host. So the candidates for a
@@ -7,7 +7,7 @@
  * looser and looser constraints along that axis. No two candidates are
  * incomparable, so no slot is ever pending (B6's antichain case needs a
  * second axis, such as a format class, which the grammar does not have;
- * OPEN_QUESTIONS.md 6 and 25).
+ * docs/OPEN_QUESTIONS.md 6 and 25).
  *
  * The generator picks by threshold, as before. This lists the next tighter
  * and the next looser candidate beside the pick, each with the observed
@@ -91,7 +91,7 @@ export function alternativesFor(x: ChainInput): Alternatives {
     return {
       pick: { constraint: 'any', summary: `unconstrained (${u.reason})`, covers: { calls: of, of }, admits: [], evidence: { class: u.class, reason: u.reason }, gated: true, gate: 'nothing to constrain' },
       tighter: null,
-      tighterNone: u.class === 'intrinsic' ? 'free text has no structure to list or generalise (DESIGN.md A2)' : 'the recorder kept no value to list, so no tighter candidate can be built',
+      tighterNone: u.class === 'intrinsic' ? 'free text has no structure to list or generalise (docs/DESIGN.md A2)' : 'the recorder kept no value to list, so no tighter candidate can be built',
       looser: null,
       looserNone: 'nothing is looser than unconstrained',
     };
@@ -151,7 +151,7 @@ function pathChain(x: ChainInput, of: number): Alternatives {
     return { dir, direct: false, children: new Set(under.map((r) => child(r.v))).size, sessionDays: new Set(under.map((r) => r.day)).size, missingMass: x.mass(under.map((r) => [r.day, child(r.v)])) };
   };
   const why = (e: ReturnType<typeof dirEvidence>): string | null => {
-    if (!e.direct) return `${e.dir} is above the directories holding the values; the generator never generalises past the directory itself (DESIGN.md A2)`;
+    if (!e.direct) return `${e.dir} is above the directories holding the values; the generator never generalises past the directory itself (docs/DESIGN.md A2)`;
     if (x.phase === 'literal') return 'prefixes apply in phase prefix and tuned only';
     if (x.prefixPasses(e.children, e.sessionDays, e.missingMass)) return null;
     const out: string[] = [];
@@ -300,7 +300,7 @@ function otherChain(x: ChainInput, of: number): Alternatives {
       admits: bools ? [String(!values[0])] : [`<a ${type} not in the trace>`],
       evidence: {},
       gated: false,
-      gate: 'no structure to generalise to: a format class is deferred (OPEN_QUESTIONS.md 25); an approver\'s choice',
+      gate: 'no structure to generalise to: a format class is deferred (docs/OPEN_QUESTIONS.md 25); an approver\'s choice',
     },
   };
 }

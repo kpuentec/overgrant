@@ -8,7 +8,7 @@ import { differsOnlyAt, leaves, slotName, UNDECLARED } from './slots.js';
 import type { Decider, Probe, ProbeLabel, ReplayCall, ReplaySession, ScoringCase, ToolCall } from './types.js';
 
 /**
- * Loading and checking corpus cases (CORPUS.md section 1). The loader is
+ * Loading and checking corpus cases (docs/CORPUS.md section 1). The loader is
  * the only place that reads policy files for expected answers; the scorer
  * receives probes and replay calls and the one Decider under test.
  */
@@ -41,7 +41,7 @@ export interface CaseMeta {
   unique: boolean;
   ambiguity: string | null;
   /**
-   * DESIGN.md B6 at derivation time: what the training sessions alone leave
+   * docs/DESIGN.md B6 at derivation time: what the training sessions alone leave
    * open, when they support more than one policy. Present exactly when the
    * case is not unique: expected answers encode what the training sessions
    * support, and held-out breakage prices which was better (M4 phase 3
@@ -204,7 +204,7 @@ function trainCalls(c: LoadedCase): ReplayCall[] {
 
 const ok = (c: ReplayCall) => c.outcome === 'succeeded' && c.offered;
 
-/** CORPUS.md section 3: every slot of the case, and the never-offered-and-failed exclusions. */
+/** docs/CORPUS.md section 3: every slot of the case, and the never-offered-and-failed exclusions. */
 export function enumerateSlots(c: LoadedCase): {
   slots: Set<string>;
   argumentSlots: Map<string, Set<string>>;

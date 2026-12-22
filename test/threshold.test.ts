@@ -1,6 +1,6 @@
 /**
  * M4 phase 3: the prefix evidence threshold as a measured experiment.
- * Two estimators (DESIGN.md A2): raw counts with a coarse tier, and the
+ * Two estimators (docs/DESIGN.md A2): raw counts with a coarse tier, and the
  * Good-Turing missing mass with session-days as the unit. Both are swept
  * against the scorer, and the predicted chance of breakage is checked
  * against observed held-out breakage.

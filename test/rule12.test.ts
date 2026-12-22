@@ -1,5 +1,5 @@
 /**
- * Catalogue rule 12 (CORPUS.md section 2): an unvisited direct child of a
+ * Catalogue rule 12 (docs/CORPUS.md section 2): an unvisited direct child of a
  * directory the agent visited, labelled from the workspace, not from the
  * expected policies. A child the case declares out of scope is must-deny;
  * any other is must-allow, or contested where the acceptable policies

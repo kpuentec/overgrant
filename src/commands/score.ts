@@ -10,7 +10,7 @@ import { UsageError } from './record.js';
 import { calibrate, sweep, type Calibration, type EstimatorSweep, type Sweep } from '../score/sweep.js';
 
 /**
- * overgrant score: score policies against the corpus (DESIGN.md A3).
+ * overgrant score: score policies against the corpus (docs/DESIGN.md A3).
  *
  * With no generator yet (M4), the policies scored are the hand-written ones
  * each case carries: every expected alternative, as `expected:<name>`, and
