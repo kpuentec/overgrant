@@ -371,6 +371,12 @@ DESIGN.md one way, none of which changes a decision:
   each to its literal set, apply to a policy file that carries one. They
   are tested on a hand-written policy.
 
+So M7 found three features that DESIGN.md specified and M4 never built: B6's
+pending slots, B3's per-tool fingerprints and D2's destructive review flag.
+M4's tests passed, and none of the three was missed, because nothing read
+them until enforcement needed them. A design document can specify things
+that quietly do not exist. Only a consumer finds out.
+
 ## 8. Is the threat real? A plaintext credential found on the maintainer's own machine
 
 *Corrected 2026-12-22. The first version of this section called the

@@ -500,6 +500,16 @@ the funnel contributes to the funnel only.
    findings of injection**, and are reported only in aggregate. A specific
    case that looks genuinely dangerous is reported to the author before
    anything is published (section 9).
+   Every match is read, and the writeup reports the reading by the
+   *shape* of the text, not by a judgement of its intent. A description
+   that tells the model to withhold something from the user, to prefer or
+   avoid another tool, or to act before anything else has the shape this
+   indicator exists to catch, whether its purpose is mundane or not. It is
+   reported as such: "on reading, it does not appear malicious, but it
+   does instruct the model to withhold information from the user". It is
+   never reported as "no findings", because a reader who later finds that
+   description would rightly ask why it was called clean. The no-naming
+   rule still applies.
 
 **The hypothesis, tested as stated in section 4c.** One sample: packages
 in the primary head that are *not* MCP-primary. The other: packages in the
