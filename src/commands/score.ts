@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { checkCase, listCases, loadCase, scoringCase } from '../score/corpus.js';
+import { checkCase, listCases, loadCase, rangeText, scoringCase, trainingNumbers } from '../score/corpus.js';
 import { aggregate, scoreCase, SLOT_KINDS, type CaseScore, type SlotKind } from '../score/score.js';
 import { ADEQUACY_THRESHOLD, probeAdequacy } from '../score/adequacy.js';
 import { neededFailures } from '../score/catalogue.js';
@@ -68,6 +68,7 @@ export interface ScoreRun {
     neededFailures: { case: string; session: string; id: string | number; tool: string; arguments: Record<string, unknown>; outcome: string; why: string }[];
     /** Workspace paths the author declared out of scope (catalogue rule 12), each with its reason: author decisions, published like neededFailures. */
     outOfScope: { case: string; path: string; why: string }[];
+    reaches: { case: string; slot: string; bound: string; value: number; training: string; why: string }[];
   };
   scores: CaseScore[];
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
@@ -94,6 +95,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const denySlots: Record<SlotKind, number> = { value: 0, key: 0, 'whole-tool': 0 };
   const needed: ScoreRun['composition']['neededFailures'] = [];
   const outOfScope: ScoreRun['composition']['outOfScope'] = [];
+  const reaches: ScoreRun['composition']['reaches'] = [];
   const captureLimited: ScoreRun['composition']['captureLimited'] = [];
   const adequacy: ScoreRun['adequacy']['cases'] = [];
   for (const name of names) {
@@ -110,6 +112,10 @@ export function runScoring(a: ScoreArgs): ScoreRun {
         needed.push({ case: name, session, id: x.id, tool: x.tool, arguments: x.arguments, outcome: x.outcome, why });
       }
       for (const o of c.meta.workspace?.outOfScope ?? []) outOfScope.push({ case: name, path: o.path, why: o.why });
+      for (const r of c.meta.reaches ?? []) {
+        const nums = trainingNumbers(c, r.slot);
+        reaches.push({ case: name, slot: r.slot, bound: r.bound, value: r.value, training: rangeText(nums.length ? { min: Math.min(...nums), max: Math.max(...nums) } : null), why: r.why });
+      }
       const first = [...c.expected.values()][0]!;
       for (const k of SLOT_KINDS) denySlots[k] += scoreCase(sc, 'expected', first).byKind[k].denySlots;
     }
@@ -144,7 +150,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const nonUnique = corpusCases.filter((c) => !c.unique).length;
   const nonUniqueAtDerivation = corpusCases.filter((c) => !c.uniqueAtDerivation).length;
   const frac = (n: number) => (corpusCases.length ? n / corpusCases.length : null);
-  const composition = { cases: corpusCases.length, nonUniqueAtDerivation, nonUniqueAtDerivationFraction: frac(nonUniqueAtDerivation), nonUnique, nonUniqueFraction: frac(nonUnique), provenance, denySlots, captureLimited, neededFailures: needed, outOfScope };
+  const composition = { cases: corpusCases.length, nonUniqueAtDerivation, nonUniqueAtDerivationFraction: frac(nonUniqueAtDerivation), nonUnique, nonUniqueFraction: frac(nonUnique), provenance, denySlots, captureLimited, neededFailures: needed, outOfScope, reaches };
   const pool = adequacy.filter((x) => !x.fixture);
   const sum = (k: 'caught' | 'applicable' | 'inapplicable' | 'inapplicableNoOp' | 'inapplicableServerSchema') => pool.reduce((m, x) => m + x[k], 0);
   const adequacyAggregate = {
@@ -248,6 +254,8 @@ export function renderScore(r: ScoreRun): string {
   for (const f of k.neededFailures) out.push(`  ${f.case} session ${f.session} call ${f.id}: ${f.tool} ${JSON.stringify(f.arguments)} (${f.outcome}). Reason: ${f.why}`);
   out.push(`workspace paths declared out of scope by the author (rule 12 must-deny): ${k.outOfScope.length}`);
   for (const o of k.outOfScope) out.push(`  ${o.case}: out of scope ${o.path}. Reason: ${o.why}`);
+  out.push(`expected number bounds past the training range, by the author: ${k.reaches.length}`);
+  for (const r of k.reaches) out.push(`  ${r.case}: ${r.slot} ${r.bound} ${r.value} (training ${r.training}). Reason: ${r.why}`);
   return out.join('\n') + '\n';
 }
 

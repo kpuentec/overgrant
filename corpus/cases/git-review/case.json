@@ -81,6 +81,20 @@
       "type": "number"
     }
   },
+  "reaches": [
+    {
+      "slot": "git_diff_unstaged.context_lines",
+      "bound": "minimum",
+      "value": 0,
+      "why": "Fewer context lines show less of the same diff: every value down to the server's schema minimum, 0, returns a subset of what 3 returns."
+    },
+    {
+      "slot": "git_log.max_count",
+      "bound": "minimum",
+      "value": 1,
+      "why": "A smaller count shows fewer of the same commits, newest first: every value down to the server's schema minimum, 1, returns a subset of what the observed counts return."
+    }
+  ],
   "workspace": {
     "dirs": [
       "${root}/w",

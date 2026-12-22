@@ -36,6 +36,20 @@
       "type": "number"
     }
   },
+  "reaches": [
+    {
+      "slot": "fetch.max_length",
+      "bound": "minimum",
+      "value": 1,
+      "why": "A smaller page returns fewer characters of the same document from the same offset: every value down to the server's schema minimum, 1, returns a prefix of what the observed sizes return."
+    },
+    {
+      "slot": "fetch.timeout_ms",
+      "bound": "minimum",
+      "value": 100,
+      "why": "A shorter timeout only gives up sooner: every value down to the server's schema minimum, 100 ms, reaches the same URLs and fetches nothing the observed timeouts do not."
+    }
+  ],
   "workspace": {
     "dirs": [],
     "files": []

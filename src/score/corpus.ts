@@ -361,6 +361,15 @@ export function checkCase(c: LoadedCase): string[] {
   for (const [slot, by] of generalisedSlots(c)) {
     if (!c.probes.some((p) => p.slot === slot && p.label !== 'must-allow')) say(`${slot} is generalised (${by.join('; ')}) but has no deny probe: the slot type is wrong or the catalogue has a gap`);
   }
+  // Expected number bounds past the training range are declared reaches.
+  const bounds = reachingBounds(c);
+  for (const b of bounds) {
+    if (!(c.meta.reaches ?? []).some((r) => r.slot === b.slot && r.bound === b.bound && r.value === b.value)) say(`${b.slot}: expected ${b.policy} reaches ${b.bound} ${b.value}, past the training range (${rangeText(b.observed)}), with no declared reach`);
+  }
+  for (const r of c.meta.reaches ?? []) {
+    if (!r.why) say(`reach ${r.slot} ${r.bound} ${r.value} has no reason`);
+    if (!bounds.some((b) => r.slot === b.slot && r.bound === b.bound && r.value === b.value)) say(`declared reach ${r.slot} ${r.bound} ${r.value} matches no expected bound past the training range`);
+  }
   // Probe adequacy: 1.0 over applicable widenings. A scorer-validation fixture
   // keeps the probe table it reproduces, so its adequacy is published, not enforced.
   if (!c.meta.fixture) {
@@ -370,6 +379,43 @@ export function checkCase(c: LoadedCase): string[] {
     }
   }
   return problems;
+}
+
+/** The numbers a slot took in successful, offered training calls. */
+export function trainingNumbers(c: LoadedCase, slot: string): number[] {
+  const out: number[] = [];
+  for (const x of c.meta.sessions.train.flatMap((n) => c.sessions.get(n)!.calls)) {
+    if (x.outcome !== 'succeeded' || !x.offered) continue;
+    for (const l of leaves(x.arguments)) if (slotName(x.tool, l.position) === slot && typeof l.value === 'number') out.push(l.value);
+  }
+  return out;
+}
+
+export const rangeText = (o: { min: number; max: number } | null) => (o ? `${o.min} to ${o.max}` : 'none observed');
+
+/**
+ * Number bounds in the expected policies that lie past what the training
+ * sessions show: a minimum below the smallest observed value, a maximum
+ * above the largest. Each must be a declared reach (CaseMeta.reaches).
+ */
+export function reachingBounds(c: LoadedCase): { slot: string; bound: 'minimum' | 'maximum'; value: number; policy: string; observed: { min: number; max: number } | null }[] {
+  const out: ReturnType<typeof reachingBounds> = [];
+  const walk = (s: any, tool: string, pos: string, policy: string) => {
+    if (!s || typeof s !== 'object') return;
+    const slot = `${tool}.${pos}`;
+    const nums = trainingNumbers(c, slot);
+    const observed = nums.length ? { min: Math.min(...nums), max: Math.max(...nums) } : null;
+    const add = (bound: 'minimum' | 'maximum', value: number) => {
+      if (!out.some((o) => o.slot === slot && o.bound === bound && o.value === value)) out.push({ slot, bound, value, policy, observed });
+    };
+    if (typeof s.minimum === 'number' && (!observed || s.minimum < observed.min)) add('minimum', s.minimum);
+    if (typeof s.maximum === 'number' && (!observed || s.maximum > observed.max)) add('maximum', s.maximum);
+    for (const b of s.anyOf ?? []) walk(b, tool, pos, policy);
+    for (const [k, v] of Object.entries((s.properties ?? {}) as Record<string, unknown>)) walk(v, tool, pos === '' ? k : `${pos}.${k}`, policy);
+    if (s.items) walk(s.items, tool, `${pos}[]`, policy);
+  };
+  for (const [name, doc] of c.expectedDocs) for (const [tool, rule] of Object.entries((doc.tools ?? {}) as Record<string, any>)) walk(rule.arguments, tool, '', name);
+  return out;
 }
 
 /**

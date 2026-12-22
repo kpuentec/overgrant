@@ -97,6 +97,36 @@ be right even where the classifier the generator uses is wrong (the
 `feature/login` case). Types: `path`, `url`, `number`, `literal` (a closed
 set; give `domain` when the schema has no `enum`), `free-text`, `identifier`.
 
+**`reaches`: expected number bounds past the training range** (M4 phase 3
+decision). The generator's range stops at the smallest and largest value
+the training sessions show, and that stays. An expected answer that
+reaches past them, such as a `minimum` below the smallest observed value,
+says something the trace does not: it is author domain knowledge, like
+rule 9's author decisions. Each such bound is declared, and `overgrant
+score` publishes every one:
+
+```jsonc
+"reaches": [
+  { "slot": "git_log.max_count", "bound": "minimum", "value": 1,
+    "why": "A smaller count shows fewer of the same commits, newest first: ..." }
+]
+```
+
+The checker fails a case with an undeclared reach, with a declaration
+that matches no expected bound past the training range, or with a reach
+that has no reason. Seven are declared. All of them are minimums that
+reach down to the server schema's own minimum, on a count, a page size, a
+timeout and a number of context lines, where a smaller value returns a
+subset of the same data or gives up sooner. The other option was to
+tighten each expected answer to the observed range. It was rejected
+because it makes labels false. `git-review`'s held-out session calls
+`context_lines` 1 and `fetch-paged` has a must-allow page size of 3000,
+both below the training minimum, and tightening would make both read as
+must-deny, though each grants strictly less than what was observed. With
+the reaches declared, the generator is charged for stopping at the
+observed minimum, as recall on those probes and as held-out breakage,
+and the charge is visible.
+
 ### Transcript line (N.calls.jsonl)
 
 ```json

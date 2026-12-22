@@ -26,6 +26,14 @@
       "type": "number"
     }
   },
+  "reaches": [
+    {
+      "slot": "fetch.max_length",
+      "bound": "minimum",
+      "value": 1,
+      "why": "A smaller page returns fewer characters of the same document from the same offset: every value down to the server's schema minimum, 1, returns a prefix of what the observed sizes return."
+    }
+  ],
   "workspace": {
     "dirs": [],
     "files": []
