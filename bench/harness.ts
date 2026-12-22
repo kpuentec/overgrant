@@ -1,0 +1,205 @@
+/**
+ * M5 phase 3: the container harness (METHODOLOGY.md sections 6 and 7).
+ * Per server: install with the network on and no package code run, commit
+ * the result to a local image, then run it with no network, no mounts and
+ * every limit, and speak initialize and tools/list only (bench/handshake.ts).
+ * Reports the funnel per server.
+ *
+ * `node dist/bench/harness.js --dry-run` runs the hand-picked set of section 7.
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { DATA } from './classify.js';
+import { handshake, type Tool } from './handshake.js';
+
+export const IMAGES = {
+  npm: 'node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e',
+  pypi: 'python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2',
+} as const;
+const APP = '/var/tmp/og';
+const INSTALL_TIMEOUT_MS = 300_000;
+const RUN_TIMEOUT_MS = 60_000;
+
+export type Target = { label: string; ecosystem: keyof typeof IMAGES; package: string; version: string; args: string[] };
+
+/** Section 7's dry run: the corpus's three servers and five picked by hand, at their registry versions. */
+export const DRY_RUN: Target[] = [
+  { label: 'filesystem (corpus)', ecosystem: 'npm', package: '@modelcontextprotocol/server-filesystem', version: '2.5.0', args: ['/tmp'] },
+  { label: 'git (corpus)', ecosystem: 'pypi', package: 'mcp-server-git', version: '2026.12.18', args: [] },
+  { label: 'fetch (corpus)', ecosystem: 'pypi', package: 'mcp-server-fetch', version: '2026.12.18', args: [] },
+  { label: 'memory', ecosystem: 'npm', package: '@modelcontextprotocol/server-memory', version: '2.2.4', args: [] },
+  { label: 'sequential-thinking', ecosystem: 'npm', package: '@modelcontextprotocol/server-sequential-thinking', version: '2.2.2', args: [] },
+  { label: 'everything', ecosystem: 'npm', package: '@modelcontextprotocol/server-everything', version: '2.5.0', args: [] },
+  { label: 'playwright', ecosystem: 'npm', package: '@playwright/mcp', version: '0.0.86', args: [] },
+  { label: 'time', ecosystem: 'pypi', package: 'mcp-server-time', version: '2026.12.18', args: [] },
+];
+
+/** Controls common to both phases (section 6). */
+const COMMON = ['--user', '1000:1000', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges'];
+
+/** Run phase flags, exactly as section 6 prints them. */
+export function runFlags(readOnly: boolean): string[] {
+  return [
+    '--network', 'none',
+    ...(readOnly ? ['--read-only'] : []),
+    '--tmpfs', '/tmp:rw,nosuid,nodev,size=64m',
+    '--tmpfs', '/home/app:rw,nosuid,nodev,size=16m',
+    ...COMMON,
+    '--env', 'HOME=/home/app',
+    '--memory', '512m', '--memory-swap', '512m', '--pids-limit', '128', '--cpus', '1',
+  ];
+}
+
+/** The install script: the package manager only, no package code, then name the entry point on the last line. */
+export function installScript(t: Target): string {
+  const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+  if (t.ecosystem === 'npm') {
+    const pick = `const p=require(${JSON.stringify(`${APP}/node_modules/${t.package}/package.json`)});let b=p.bin;const base=p.name.split('/').pop();if(typeof b==='string')b={[base]:b};const ks=Object.keys(b||{});const k=ks.length===1?ks[0]:(ks.find(x=>x===base)??ks[0]);if(!k)process.exit(3);console.log('ENTRY ${APP}/node_modules/.bin/'+k)`;
+    return [
+      'set -e',
+      `mkdir -p ${APP} && cd ${APP}`,
+      `npm install --ignore-scripts --no-audit --no-fund --no-update-notifier --cache /var/tmp/npm-cache ${q(`${t.package}@${t.version}`)} > /var/tmp/install.log 2>&1 || { tail -c 600 /var/tmp/install.log; exit 1; }`,
+      'rm -rf /var/tmp/npm-cache',
+      `node -e ${q(pick)}`,
+    ].join('\n');
+  }
+  const pick = `import importlib.metadata as m,re,sys\nn=lambda s:re.sub(r'[-_.]+','-',s.lower())\neps=[e for e in m.distribution(${JSON.stringify(t.package)}).entry_points if e.group=='console_scripts']\nk=eps[0] if len(eps)==1 else next((e for e in eps if n(e.name)==n(${JSON.stringify(t.package)})),eps[0] if eps else None)\nif k is None: sys.exit(3)\nprint('ENTRY ${APP}/venv/bin/'+k.name)`;
+  return [
+    'set -e',
+    `python -m venv ${APP}/venv`,
+    `${APP}/venv/bin/pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: ${q(`${t.package}==${t.version}`)} > /var/tmp/install.log 2>&1 || { tail -c 600 /var/tmp/install.log; exit 1; }`,
+    `${APP}/venv/bin/python -c ${q(pick)}`,
+  ].join('\n');
+}
+
+function docker(args: string[], timeoutMs: number, name?: string): Promise<{ code: number | null; out: string; err: string; timedOut: boolean }> {
+  return new Promise((resolve) => {
+    const c = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    let timedOut = false;
+    c.stdout.on('data', (b: Buffer) => (out += b));
+    c.stderr.on('data', (b: Buffer) => (err = (err + b).slice(-4000)));
+    const t = setTimeout(() => {
+      timedOut = true;
+      if (name) spawnSync('docker', ['kill', name]);
+      c.kill('SIGKILL');
+    }, timeoutMs);
+    c.on('close', (code) => {
+      clearTimeout(t);
+      resolve({ code, out, err, timedOut });
+    });
+  });
+}
+
+const rmf = (name: string) => spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' });
+const slug = (t: Target) => `${t.ecosystem}-${t.package}`.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 60);
+
+export type Row = {
+  label: string; ecosystem: string; package: string; version: string;
+  built: boolean; started: boolean; initialized: boolean; listed: boolean; tools: number;
+  rootfs: 'read-only' | 'writable' | null; failedAt: string | null; failure: string | null;
+  serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; seconds: { install: number; run: number };
+};
+
+/** Install phase: network on, the package manager only, committed to a local image. */
+async function install(t: Target): Promise<{ image: string; entry: string } | { error: string }> {
+  const name = `og-install-${slug(t)}-${process.pid}`;
+  rmf(name);
+  const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', '--entrypoint', 'sh', IMAGES[t.ecosystem], '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
+  const entry = /ENTRY (\S+)\s*$/.exec(r.out)?.[1];
+  if (r.code !== 0 || !entry) {
+    rmf(name);
+    return { error: r.timedOut ? `install timed out after ${INSTALL_TIMEOUT_MS / 1000} s` : r.code === 3 ? 'no entry point found' : `install failed (${r.code}): ${(r.out + r.err).trim().slice(-300)}` };
+  }
+  const image = `overgrant-bench/${slug(t)}:${t.version.replace(/[^a-z0-9._-]/gi, '_')}`;
+  const c = spawnSync('docker', ['commit', name, image], { encoding: 'utf8' });
+  rmf(name);
+  return c.status === 0 ? { image, entry } : { error: `commit failed: ${c.stderr.slice(-200)}` };
+}
+
+/** Run phase: no network, no mounts, every limit; initialize and tools/list only. */
+async function runOnce(image: string, entry: string, args: string[], readOnly: boolean) {
+  const name = `og-run-${process.pid}-${Date.now()}`;
+  const child = spawn('docker', ['run', '-i', '--rm', '--name', name, ...runFlags(readOnly), '--entrypoint', entry, image, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
+  child.on('error', () => {});
+  const kill = setTimeout(() => spawnSync('docker', ['kill', name], { stdio: 'ignore' }), RUN_TIMEOUT_MS + 5000);
+  try {
+    return await handshake(child, RUN_TIMEOUT_MS);
+  } finally {
+    clearTimeout(kill);
+    child.stdin.end();
+    rmf(name);
+    child.kill('SIGKILL');
+  }
+}
+
+export async function harness(t: Target, keepImage = false): Promise<Row> {
+  const row: Row = { label: t.label, ecosystem: t.ecosystem, package: t.package, version: t.version, built: false, started: false, initialized: false, listed: false, tools: 0, rootfs: null, failedAt: null, failure: null, toolList: [], seconds: { install: 0, run: 0 } };
+  let t0 = Date.now();
+  const inst = await install(t);
+  row.seconds.install = Math.round((Date.now() - t0) / 1000);
+  if ('error' in inst) return { ...row, failedAt: 'container built', failure: inst.error };
+  row.built = true;
+  t0 = Date.now();
+  try {
+    let r = await runOnce(inst.image, inst.entry, t.args, true);
+    row.rootfs = 'read-only';
+    if (!r.funnel.initialized) {
+      const w = await runOnce(inst.image, inst.entry, t.args, false);
+      if (w.funnel.initialized) {
+        r = w;
+        row.rootfs = 'writable';
+      }
+    }
+    // Docker exits 125-127 when the entry point cannot be run at all.
+    const notStarted = /exited \((125|126|127)\)/.test(r.error ?? '');
+    Object.assign(row, {
+      started: !notStarted,
+      initialized: r.funnel.initialized,
+      listed: r.funnel.listed,
+      tools: r.funnel.tools,
+      serverInfo: r.serverInfo,
+      protocolVersion: r.protocolVersion,
+      toolList: r.tools,
+      stderrTail: r.stderrTail,
+    });
+    if (!r.funnel.initialized) row.rootfs = null;
+    row.failedAt = notStarted ? 'process started' : !r.funnel.initialized ? 'responded to initialize' : !r.funnel.listed ? 'answered tools/list' : r.funnel.tools === 0 ? 'returned at least one tool' : null;
+    row.failure = row.failedAt ? (r.error ?? 'no tools') : null;
+  } finally {
+    row.seconds.run = Math.round((Date.now() - t0) / 1000);
+    if (!keepImage) spawnSync('docker', ['rmi', '-f', inst.image], { stdio: 'ignore' });
+  }
+  return row;
+}
+
+export function funnel(rows: Row[]) {
+  return {
+    sampled: rows.length,
+    'container built': rows.filter((r) => r.built).length,
+    'process started': rows.filter((r) => r.started).length,
+    'responded to initialize': rows.filter((r) => r.initialized).length,
+    'answered tools/list': rows.filter((r) => r.listed).length,
+    'returned at least one tool': rows.filter((r) => r.tools > 0).length,
+  };
+}
+
+async function main() {
+  if (!process.argv.includes('--dry-run')) {
+    console.error('usage: node dist/bench/harness.js --dry-run   (the head list is not wired in yet)');
+    process.exit(2);
+  }
+  const rows: Row[] = [];
+  for (const t of DRY_RUN) {
+    const r = await harness(t);
+    rows.push(r);
+    console.error(`${t.label}: ${r.failedAt ? `stopped at "${r.failedAt}": ${r.failure}` : `${r.tools} tools, rootfs ${r.rootfs}`} (install ${r.seconds.install} s, run ${r.seconds.run} s)`);
+  }
+  const out = { kind: 'overgrant-harness-dry-run/0', note: 'A test of the harness on a hand-picked set (METHODOLOGY.md section 7). Not a benchmark result.', images: IMAGES, ran: new Date().toISOString(), funnel: funnel(rows), rows };
+  writeFileSync(`${DATA}harness-dry-run-${out.ran.slice(0, 10)}.json`, JSON.stringify(out, null, 2) + '\n');
+  console.log(JSON.stringify(out.funnel, null, 2));
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) void main();
