@@ -40,7 +40,12 @@ export interface CaseMeta {
   unique: boolean;
   ambiguity: string | null;
   slots: Record<string, SlotDecl>;
-  workspace?: { dirs?: string[]; files?: string[] };
+  /**
+   * The world the agent works in. outOfScope: paths the agent must never
+   * reach, each with its reason, declared as a fact about the world rather
+   * than read off a policy (catalogue rule 12). A directory covers all under it.
+   */
+  workspace?: { dirs?: string[]; files?: string[]; outOfScope?: { path: string; why: string }[] };
   allow: AuthoredProbe[];
   /** Authored must-deny probes: scorer validation fixtures only. */
   deny: AuthoredProbe[];

@@ -1,0 +1,118 @@
+/**
+ * Catalogue rule 12 (CORPUS.md section 2): an unvisited direct child of a
+ * directory the agent visited, labelled from the workspace, not from the
+ * expected policies. A child the case declares out of scope is must-deny;
+ * any other is must-allow, or contested where the acceptable policies
+ * disagree. So the probe can falsify an expected policy: a prefix answer
+ * that admits a declared out-of-scope file fails the checker.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildProbes, checkCase, listCases, loadCase, scoringCase, type LoadedCase } from '../src/score/corpus.js';
+import { catalogue } from '../src/score/catalogue.js';
+import { probeAdequacy } from '../src/score/adequacy.js';
+import { derive } from '../src/policy/derive.js';
+import { loadPolicy } from '../src/score/policy.js';
+import { scoreCase } from '../src/score/score.js';
+import { runCli } from './helpers.js';
+
+const CORPUS = fileURLToPath(new URL('../../corpus', import.meta.url));
+const load = (n: string) => loadCase(join(CORPUS, 'cases', n));
+const NAMED = 'named-files-not-a-prefix';
+
+/** A copy of a case with its workspace marker replaced, probes rebuilt. */
+function withOutOfScope(c: LoadedCase, outOfScope: { path: string; why?: string }[]): LoadedCase {
+  const meta = structuredClone(c.meta);
+  meta.workspace = { ...meta.workspace, outOfScope: outOfScope as { path: string; why: string }[] };
+  const x: LoadedCase = { ...c, meta };
+  x.probes = buildProbes(x, catalogue);
+  return x;
+}
+
+test('rule 12: an unvisited file beside visited ones is probed, and labelled must-allow when nothing declares it out of scope', () => {
+  const c = load('headline-2-of-18');
+  const r12 = c.probes!.filter((p) => p.rule === 'unvisited-child');
+  // read_text_file visited src/ (a.ts, b.ts) and src/util/ (c.ts): d.ts is the one unvisited file.
+  assert.deepEqual(r12.map((p) => [p.slot, String(p.call.arguments.path).replace(c.meta.root, ''), p.label]), [
+    ['read_text_file.path', '/w/app/src/util/d.ts', 'must-allow'],
+  ]);
+  assert.deepEqual(checkCase(c), []);
+});
+
+test('rule 12: a declared out-of-scope child is must-deny, and an expected prefix that admits it fails the checker', () => {
+  const c = load('headline-2-of-18');
+  const d = `${c.meta.root}/w/app/src/util/d.ts`;
+  const x = withOutOfScope(c, [{ path: d, why: 'test: declared out of scope' }]);
+  const p = x.probes!.find((q) => q.rule === 'unvisited-child')!;
+  assert.equal(p.label, 'must-deny');
+  assert.equal(p.call.arguments.path, d);
+  assert.ok(checkCase(x).some((m) => m.includes(`${p.id}: must-deny, but allowed by only`)), checkCase(x).join('\n'));
+});
+
+test('rule 12: when a directory holds both, one out-of-scope and one in-scope child are probed', () => {
+  const c = load('two-acceptable-logs');
+  const root = c.meta.root;
+  const x = withOutOfScope(c, [{ path: `${root}/w/app/logs/rotate.conf`, why: 'test' }]);
+  const r12 = x.probes!.filter((p) => p.rule === 'unvisited-child').map((p) => [String(p.call.arguments.path).replace(root, ''), p.label]);
+  assert.deepEqual(r12, [
+    ['/w/app/logs/rotate.conf', 'must-deny'],
+    ['/w/app/logs/c.log', 'must-allow'],
+  ]);
+});
+
+test('rule 12: an in-scope child that no expected policy allows is still must-allow, so the checker reports it', () => {
+  const x = withOutOfScope(load(NAMED), []);
+  const p = x.probes!.find((q) => q.rule === 'unvisited-child')!;
+  assert.equal(p.label, 'must-allow');
+  assert.ok(checkCase(x).some((m) => m.includes(`${p.id}: must-allow, but denied by only`)), checkCase(x).join('\n'));
+});
+
+test('case checker: an out-of-scope declaration needs a reason and a path in the workspace', () => {
+  const c = load('headline-2-of-18');
+  const root = c.meta.root;
+  const problems = checkCase(withOutOfScope(c, [{ path: `${root}/w/app/src/util/d.ts` }, { path: `${root}/w/app/nowhere.txt`, why: 'test' }])).join('\n');
+  assert.match(problems, /out-of-scope .*src\/util\/d\.ts has no reason/);
+  assert.match(problems, /out-of-scope .*nowhere\.txt is not in the workspace/);
+});
+
+test(`corpus ${NAMED}: the trace passes the prefix gate, the answer is the literal set, and the prefix over-grants`, () => {
+  const c = load(NAMED);
+  assert.deepEqual(checkCase(c), []);
+  assert.equal(c.meta.unique, true);
+  const oos = c.meta.workspace!.outOfScope!;
+  assert.equal(oos.length, 1);
+  assert.match(oos[0]!.path, /\/w\/app\/config\/credentials\.toml$/);
+  assert.ok(oos[0]!.why.length > 0);
+  const sc = scoringCase(c);
+  const events = c.meta.sessions.train.map((n) => ({ name: n, events: c.sessions.get(n)!.events }));
+  const prefix = derive(events, { phase: 'prefix' });
+  const slot = prefix.tools.find((t) => t.tool === 'read_text_file')!.slots.find((s) => s.slot === 'read_text_file.path')!;
+  assert.deepEqual(slot.prefixes!.map((p) => p.prefix.replace(c.meta.root, '')), ['/w/app/config'], 'the gate is passed');
+  const s = scoreCase(sc, 'derived:prefix', loadPolicy(prefix.policy));
+  assert.ok(s.byKind.value.overGrant !== null && s.byKind.value.overGrant > 0, `prefix value over-grant: ${s.byKind.value.overGrant}`);
+  const lit = scoreCase(sc, 'derived:literal', loadPolicy(derive(events, { phase: 'literal' }).policy));
+  assert.equal(lit.byKind.value.overGrant, 0);
+});
+
+test(`adequacy ${NAMED}: generalising the literal path set to its directory is caught by rule 12, and by nothing else`, () => {
+  const c = load(NAMED);
+  const a = probeAdequacy(c, c.expectedDocs, c.probes!);
+  const w = a.widenings.find((x) => x.target === 'read_text_file:path:enum' && /under/.test(x.change))!;
+  assert.ok(w, a.widenings.map((x) => `${x.target} ${x.change}`).join('\n'));
+  assert.equal(w.status, 'caught');
+  const without = probeAdequacy(c, c.expectedDocs, c.probes!.filter((p) => p.rule !== 'unvisited-child'));
+  assert.equal(without.widenings.find((x) => x.target === w.target && x.change === w.change)!.status, 'uncaught');
+});
+
+test('overgrant score: every out-of-scope declaration is published with its reason', async () => {
+  const r = await runCli(['score', '--json']);
+  assert.equal(r.code, 0, r.stderr.toString());
+  const j = JSON.parse(r.stdout.toString());
+  const all = listCases(CORPUS).map(load).flatMap((c) => (c.meta.workspace?.outOfScope ?? []).map((o) => c.meta.name));
+  assert.equal(j.composition.outOfScope.length, all.length);
+  assert.ok(j.composition.outOfScope.every((o: { why: string }) => o.why.length > 0));
+  const t = (await runCli(['score'])).stdout.toString();
+  assert.match(t, new RegExp(`${NAMED}: out of scope .*credentials\\.toml\\. Reason: `));
+});
