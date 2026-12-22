@@ -9,23 +9,37 @@ import { highEntropyRun, isSensitiveKey, scrubTokens } from '../src/record/redac
 export const STDERR_CAP = 16_384;
 
 const MARK = '<redacted>';
-const count = (s: string, needle: string) => s.split(needle).length - 1;
 // NAME=value, NAME: value, "name": "value". The value stops at whitespace, a quote, or a separator.
 const ASSIGNMENT = /(["']?)([A-Za-z][A-Za-z0-9_.-]{0,80})\1(\s*[=:]\s*)(["']?)([^\s"',;}]+)\4/g;
+const TOKEN_MARK = /\[redacted:([a-z0-9-]+)\]/g;
 
-/** The last STDERR_CAP characters, through token shapes, sensitive assignments and high-entropy runs, in that order. */
+/** Length and character classes of a value: enough to tell a placeholder from a key, and nothing of the value. */
+function shape(v: string): string {
+  const classes = [/[0-9]/.test(v) && 'digit', /[a-z]/.test(v) && 'lower', /[A-Z]/.test(v) && 'upper', /[^A-Za-z0-9]/.test(v) && 'punct'].filter(Boolean).join('+');
+  return `${v.length} chars, ${classes || 'empty'}`;
+}
+
+const tokenMarks = (s: string) => [...s.matchAll(TOKEN_MARK)].map((m) => m[1]);
+
+/**
+ * The last STDERR_CAP characters, through token shapes, sensitive
+ * assignments and high-entropy runs, in that order. Each replacement is
+ * described in notes, for the review of METHODOLOGY.md section 9.
+ */
 export function storedStderr(raw: string): { text: string; redactions: number; truncated: boolean; notes: string[] } {
   const truncated = raw.length > STDERR_CAP;
   let text = raw.slice(-STDERR_CAP);
-  let redactions = 0;
+  const notes: string[] = [];
 
-  const before = count(text, '[redacted:');
+  const before = tokenMarks(text);
   text = scrubTokens(text);
-  redactions += count(text, '[redacted:') - before;
+  const after = tokenMarks(text);
+  for (const name of before) after.splice(after.indexOf(name), 1);
+  for (const name of after) notes.push(`token ${name}`);
 
   text = text.replace(ASSIGNMENT, (whole, q1: string, name: string, sep: string, q2: string, value: string) => {
     if (!isSensitiveKey(name) || value === MARK || value.startsWith('[redacted:')) return whole;
-    redactions++;
+    notes.push(`assignment ${name}: ${shape(value)}`);
     return `${q1}${name}${q1}${sep}${q2}${MARK}${q2}`;
   });
 
@@ -33,12 +47,13 @@ export function storedStderr(raw: string): { text: string; redactions: number; t
     .split('\n')
     .map((line) => {
       for (let run = highEntropyRun(line); run; run = highEntropyRun(line)) {
+        const n = line.split(run).length - 1;
         line = line.split(run).join(MARK);
-        redactions++;
+        for (let i = 0; i < n; i++) notes.push(`entropy: ${shape(run)}`);
       }
       return line;
     })
     .join('\n');
 
-  return { text, redactions, truncated, notes: [] as string[] };
+  return { text, redactions: notes.length, truncated, notes };
 }

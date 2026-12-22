@@ -28,3 +28,13 @@ test('the failure text is redacted too, and a row with no stderr gets a zero cou
   const none = retroRedact({ package: 'q', failure: null }, 500, '2026-12-22').row;
   assert.equal(none.stderrRedactions, 0);
 });
+
+test('the review shows each replacement by description and context, never the value', async () => {
+  const { reviewLines } = await import('../bench/review-redactions.js');
+  const { row } = retroRedact({ package: 'p', failedAt: 'responded to initialize', stderrTail: 'boot\nexport SERVICE_API_TOKEN=s3cr3tvalue\nfatal', failure: null }, 500, '2026-12-22');
+  const lines = reviewLines(row);
+  assert.match(lines.join('\n'), /assignment SERVICE_API_TOKEN: 11 chars, digit\+lower/);
+  assert.match(lines.join('\n'), /SERVICE_API_TOKEN=<redacted>/);
+  assert.doesNotMatch(lines.join('\n'), /s3cr3tvalue/);
+  assert.deepEqual(reviewLines({ package: 'q', stderrRedactions: 0 }), []);
+});

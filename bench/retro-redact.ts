@@ -28,6 +28,7 @@ export function retroRedact(row: Record<string, unknown>, writtenCap: number, da
   }
   if (failure) out.failure = failure.text;
   out.stderrRedactions = (tail?.redactions ?? 0) + (failure?.redactions ?? 0);
+  out.stderrRedactionNotes = [...(tail?.notes ?? []), ...(failure?.notes ?? []).map((n) => `failure: ${n}`)];
   out.stderrCap = writtenCap;
   out.redactedRetroactively = date;
   return { row: out, tail: tail?.redactions ?? 0, failure: failure?.redactions ?? 0 };

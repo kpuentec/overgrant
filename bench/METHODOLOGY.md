@@ -725,8 +725,13 @@ republish someone else's secret. A placeholder, a commit hash, a UUID or
 a function name is not such a case. The rule:
 
 1. *Review before commit.* Every row with `stderrRedactions > 0` is read
-   by a person, in a masked view that shows each match's surroundings and
-   character classes, never the value, before the data file is committed.
+   by a person before the data file is committed, with
+   `node dist/bench/review-redactions.js <file>`. It shows what each
+   replacement was (rule, variable name, length and character classes,
+   recorded by the redactor as `stderrRedactionNotes`) and the text around
+   it, never the value. It exits non-zero while there is anything to
+   review, so a script cannot skip it silently. The PyPI first pass was
+   reviewed this way on 2026-12-22: 4 rows, 5 replacements, no stop.
 2. *Stop.* A match that looks like a real credential stops the commit of
    that row. The row is held out of the published data file. It is not
    deleted, and its existence is not hidden.
