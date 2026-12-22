@@ -23,6 +23,8 @@ export interface SweepPoint {
   breakageHeldOut: number | null;
   /** Prefixes earned over the corpus at this threshold. */
   prefixes?: number;
+  /** Numeric ranges earned over the corpus at this threshold: the same rule gates them. */
+  ranges?: number;
 }
 
 export interface EstimatorSweep {
@@ -34,8 +36,13 @@ export interface EstimatorSweep {
 
 export interface Sweep {
   cases: number;
+  /** The generator phase swept: tuned, where the rule gates prefixes and ranges alike. */
+  phase?: 'tuned';
   floor: SweepPoint;
+  /** M4 phase 2 as published: prefixes at the fixed gates, no ranges. */
   phase2: SweepPoint;
+  /** The swept phase at the fixed gates alone: every curve's minimum threshold. */
+  gates?: SweepPoint;
   counts: EstimatorSweep;
   goodTuring: EstimatorSweep;
   /** The objective the optimum minimises, stated. */

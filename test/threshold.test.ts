@@ -105,13 +105,17 @@ test('optimum: the best point on a sweep, and whether it sits at the minimum thr
 
 const cases = listCases(CORPUS).map((n) => loadCase(join(CORPUS, 'cases', n))).filter((c) => !c.meta.fixture);
 
-test('sweep on the corpus: the minimum threshold of each estimator is the phase 2 generator; the top is the floor', () => {
+test('sweep on the corpus: the threshold gates prefixes and ranges together, so the sweep runs in phase tuned; the minimum is the fixed gates, the top is the floor', () => {
   const s = sweep(cases);
+  assert.equal(s.phase, 'tuned');
+  // The ports case earns a range at every threshold up to its novelty, 1.
+  assert.ok(s.goodTuring.points.every((p) => (p.threshold.startsWith('missing mass > 1') ? p.ranges === 0 : p.ranges! > 0)), JSON.stringify(s.goodTuring.points.map((p) => p.ranges)));
   for (const e of [s.counts, s.goodTuring]) {
     const lo = e.points[0]!;
     const hi = e.points[e.points.length - 1]!;
-    close(lo.recall, s.phase2.recall, `${e.estimator} minimum: recall`);
-    close(lo.breakageHeldOut, s.phase2.breakageHeldOut, `${e.estimator} minimum: held-out`);
+    close(lo.recall, s.gates!.recall, `${e.estimator} minimum: recall`);
+    close(lo.breakageHeldOut, s.gates!.breakageHeldOut, `${e.estimator} minimum: held-out`);
+    assert.ok(lo.overGrantValue! >= 0.03 - 1e-9, `${e.estimator} minimum sees the wrong range: ${lo.overGrantValue}`);
     close(hi.recall, s.floor.recall, `${e.estimator} top: recall`);
     close(hi.breakageHeldOut, s.floor.breakageHeldOut, `${e.estimator} top: held-out`);
   }
