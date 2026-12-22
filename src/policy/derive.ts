@@ -1,6 +1,7 @@
 import type { SlotRecord } from '../record/capture.js';
 import type { SessionEvent, ToolCall as LoggedCall, ToolResult, ToolsList } from '../record/events.js';
 import { VERSION } from '../version.js';
+import type { Alternatives } from './alternatives.js';
 import { normalizePath, pathUnder, pathUnderPattern, POLICY_FORMAT } from '../score/policy.js';
 
 /**
@@ -182,6 +183,8 @@ export interface DerivedSlot {
   unconstrained?: Unconstrained;
   evidence: SlotEvidence;
   confidence?: Confidence;
+  /** M4 phase 4 (DESIGN.md B6): the pick, and the next tighter and looser candidates on the slot's chain. */
+  alternatives?: Alternatives;
 }
 
 export interface PathPrefix {
