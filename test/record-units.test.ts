@@ -301,3 +301,35 @@ test('identity: binding resolution order', () => {
   assert.equal(resolveBinding({ launch }).profile, 'unknown-client');
   assert.equal(resolveBinding({ clientInfoName: '\u001b[31m', launch }).profile, 'unknown-client');
 });
+
+// ---------------------------------------------------------------- entropy, re-derived (M4 phase 0)
+import { ENTROPY_FALSE_POSITIVES, RANDOM_IDENTIFIERS } from './fixtures/entropy-samples.js';
+import { SECRET_SAMPLES as TRUE_POSITIVES, prng as seeded } from './helpers.js';
+import { shannonEntropy, ENTROPY_THRESHOLD } from '../src/record/redact.js';
+
+test('entropy: each known false positive has its decided outcome', () => {
+  for (const fp of ENTROPY_FALSE_POSITIVES) assert.equal(highEntropyRun(fp.value) !== null, fp.after !== 'spared', `${fp.value}: ${fp.after}`);
+  for (const id of RANDOM_IDENTIFIERS) assert.ok(highEntropyRun(id), `${id}: random, flagged by design`);
+  assert.deepEqual(redactArgs(['mcp-server-git==2026.12.18', '--repository', '/w/repo']), ['mcp-server-git==2026.12.18', '--repository', '/w/repo']);
+});
+
+test('entropy: every true-positive sample with a mixed run of 20 or more is still caught, padding included', () => {
+  const eligible = TRUE_POSITIVES.filter((s) => (s.value.match(/[A-Za-z0-9+=_-]{20,}/g) ?? []).some((r) => /[A-Za-z]/.test(r) && /[0-9]/.test(r)));
+  assert.equal(eligible.length, 28, 'the other 8 have no such run and are the token-shape layer alone');
+  for (const s of eligible) assert.ok(highEntropyRun(s.value), `${s.name}: ${s.note}`);
+  assert.ok(highEntropyRun('dXNlcjpwYXNzd29yZA=='), 'base64 padding counts toward the length');
+});
+
+test('entropy: no threshold separates random non-secrets from secrets (the claim in DEFENSE.md)', () => {
+  const best = (v: string) => Math.max(0, ...(v.match(/[A-Za-z0-9+_-]{20,}={0,2}/g) ?? []).filter((r) => /[A-Za-z]/.test(r) && /[0-9]/.test(r)).map(shannonEntropy));
+  const accepted = ENTROPY_FALSE_POSITIVES.filter((f) => f.after !== 'spared').map((f) => best(f.value));
+  const secrets = TRUE_POSITIVES.map((s) => best(s.value)).filter((h) => h > 0);
+  assert.ok(Math.max(...accepted) > Math.min(...secrets), 'a random temp folder name scores above some secret');
+  // Raising the threshold far enough to spare the temp folder would lose most random 20-character tokens.
+  const rnd = seeded(7);
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const tokens = Array.from({ length: 2000 }, () => [...rnd(20)].map((x) => A[x % 62]).join(''));
+  const above = (t: number) => tokens.filter((x) => /[A-Za-z]/.test(x) && /[0-9]/.test(x) && shannonEntropy(x) >= t).length / tokens.length;
+  assert.ok(above(Math.max(...accepted) + 0.01) < 0.2, 'sparing the temp folders keeps under a fifth of random 20-char tokens');
+  assert.ok(above(ENTROPY_THRESHOLD) > 0.95, 'the chosen threshold keeps over 95%');
+});

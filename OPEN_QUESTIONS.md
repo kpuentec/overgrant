@@ -107,7 +107,10 @@ M2.
     redacted the argument `mcp-server-git==2026.12.18` in the logged launch
     command (`[redacted:entropy]`). A pinned package spec is not a secret.
     The parsed `launch` field kept the name and version, so identity was
-    not lost, but the raw command was. Not fixed in M4 phase 0.
+    not lost, but the raw command was. Fixed in M4 phase 0: `=` is part of
+    a run only as trailing base64 padding (DEFENSE.md appendix, with the
+    re-derivation against every known false positive). Still open: the
+    false-positive rate on real dogfood traffic, by shape class.
 
 14. **Are the client configuration paths `wedge` looks in correct?** PARTLY
     RESOLVED 2026-12-21. Checked against official documentation:
@@ -171,3 +174,20 @@ M2.
     rule 9 needs to tell a not-found inside the workspace from a denial. The
     session log keeps no error content (B5), so that signal may have to
     come from the sequence (a later successful write to the same path).
+
+19. **Should the recorder capture an error class?** Future option, not
+    built. The session log keeps no error content, so the catalogue cannot
+    tell "not found" from "permission denied": opposite outcomes for a
+    policy. Rule 9 therefore needs the author to say when a failed call
+    was a need (CORPUS.md, rule 9; one case so far). Capturing a
+    classification only, never content, would let rule 9 decide without
+    the author: a closed set such as `not-found`, `denied`, `invalid-input`,
+    `server-error`, `other`, derived from the error by the recorder. Open
+    sub-questions before building it: whether servers report these
+    distinguishably (MCP has no standard error codes for tool failures; the
+    filesystem server reports both as text in an `isError` result), whether
+    a classifier over error text leaks content through its choice of class,
+    and whether it would be stable across server versions. Raise it if the
+    count of author-labelled failures grows past a handful (`overgrant
+    score` says so above 5).
+

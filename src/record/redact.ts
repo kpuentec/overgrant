@@ -318,7 +318,12 @@ export function scrubTokens(s: string): string {
  *
  * A candidate run is a maximal sequence of [A-Za-z0-9+=_-] of at least
  * ENTROPY_MIN_LENGTH characters. '/' and '.' split runs, so path segments
- * are tested one at a time and a path as a whole is not.
+ * are tested one at a time and a path as a whole is not. '=' belongs to a
+ * run only as trailing base64 padding: an '=' with run characters after it
+ * splits the run (M4 phase 0, re-derived from measurement; DEFENSE.md
+ * appendix). So `mcp-server-git==2026.12.18` is the pieces
+ * `mcp-server-git` and `2026`, neither long enough, while
+ * `dXNlcjpwYXNzd29yZA==` keeps its padding and its length.
  *
  * Flagged when the run contains a letter and a digit and its Shannon
  * entropy is at least ENTROPY_THRESHOLD_HEX bits/char for hex-only runs
@@ -326,9 +331,11 @@ export function scrubTokens(s: string): string {
  *
  * Known misses: random strings shorter than 20 characters, random strings
  * with no digit (about 3% of 20-character base62 strings), secrets split by
- * '/' into short pieces, and low-entropy passwords. Known false positives:
- * commit hashes, UUIDs, and identifiers with embedded numbers; these are
- * stored as hash and length, which loses readability but not counts.
+ * '/' into short pieces, and low-entropy passwords. Known false positives,
+ * measured (test/fixtures/entropy-samples.ts): random identifiers that are
+ * not secrets, such as the macOS per-user temp folder name, commit hashes,
+ * digests and UUIDs. No threshold separates these from random secrets; they
+ * are random. Within a path or URL host only the failing segment is lost.
  */
 export const ENTROPY_MIN_LENGTH = 20;
 export const ENTROPY_THRESHOLD = 3.5;
@@ -347,8 +354,7 @@ export function shannonEntropy(s: string): number {
 }
 
 export function highEntropyRun(s: string): string | null {
-  const runs = s.match(/[A-Za-z0-9+=_-]{20,}/g);
-  if (!runs) return null;
+  const runs = (s.match(/[A-Za-z0-9+=_-]{20,}/g) ?? []).flatMap((r) => r.split(/=+(?=[A-Za-z0-9+_-])/)).filter((r) => r.length >= ENTROPY_MIN_LENGTH);
   for (const run of runs) {
     if (!/[A-Za-z]/.test(run) || !/[0-9]/.test(run)) continue;
     const hexOnly = /^[0-9a-fA-F-]+$/.test(run);

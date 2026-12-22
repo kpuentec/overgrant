@@ -296,6 +296,62 @@ threshold of 3.5 bits per character, or 3.0 for runs that are hex digits and
 hyphens only. The samples are synthetic; how the rule behaves on real
 argument traffic is not known.
 
+#### Re-derived against known false positives (M4 phase 0, 2026-12-21)
+
+The thresholds above were set against random tokens and English
+identifiers only. Real recordings then produced false positives: the
+macOS per-user temp folder name (M2), and the pinned package specs
+`mcp-server-git==2026.12.18` and `mcp-server-fetch==2026.12.18` (M4 phase 0,
+in the launch command). `test/fixtures/entropy-samples.ts` keeps every
+known false positive, in invented values of the observed shape. The other
+side is the 36 secret samples of `SECRET_SAMPLES`, 28 of which contain a
+letter-and-digit run of 20 or more and so are within the entropy layer's
+reach. The other 8 (PEM armor, Bearer, URL user:password, and the Slack
+webhook's placeholder secret) are caught by token shape alone.
+
+Sweep of the non-hex threshold, measured with a seeded throwaway script
+and asserted in `test/record-units.test.ts`:
+
+| Threshold | Secrets caught (of 36) | Random base62 caught, 20 / 24 / 32 chars | Known false positives flagged (of 5) |
+|---|---|---|---|
+| 3.0 to 3.5 | 28 | 0.968 / 0.989 / 0.996 | 5 |
+| 3.7 | 28 | 0.940 / 0.988 / 0.996 | 4 |
+| 3.9 | 28 | 0.789 / 0.972 / 0.996 | 2 (the temp folders) |
+| 4.1 | 27 | 0.406 / 0.819 / 0.993 | 1 |
+| 4.3 | 22 | 0.030 / 0.383 / 0.958 | 0 |
+
+**No threshold separates them cleanly.** The temp folder name scores 3.94
+and 4.24 bits per character, above the weakest secret (a base64 Basic
+credential, 3.92) and above most random 20-character tokens. Sparing it
+needs 4.3, which loses 6 of the 28 secrets and 97% of random 20-character
+tokens. That is expected: the folder name is random. So are commit ids,
+digests and UUIDs, which the hex rule flags by design. Entropy measures
+randomness, not secrecy. A random string that is not a secret cannot be
+told from one that is.
+
+The package specs were a different failure, and it is structural: `=` was
+in the run alphabet for base64 padding, so `mcp-server-git==2026` was one
+20-character run (3.82 bits). `=` now belongs to a run only as trailing
+padding, and an `=` followed by more run characters splits it. All 28
+reachable secrets are still caught, the Basic credential included, because
+its padding is trailing and still counts toward the length. The three
+package specs are spared.
+
+**Decision.** The thresholds stay at 3.5 bits per character, and 3.0 for
+hex. On these samples every value from 3.0 to 3.5 behaves the same, and
+3.5 is the highest before recall on random 20-character tokens starts to
+fall (0.962 at 3.6). The run rule changes. The temp folder name stays a
+false positive, accepted: per-segment redaction keeps the rest of the path,
+and the folder name identifies the user's account, so losing it costs
+little.
+
+**What this implies about relying on entropy.** It is a backstop with a
+bounded blast radius, not a detector to lean on. It catches random-looking
+secrets that no token shape knows. It flags every random identifier. It
+misses every secret that is not random: passwords, passphrases, short
+tokens. Key-name rules and token shapes are the primary layers. Entropy
+must never be the reason the project calls a log safe to share.
+
 In a path, the test is applied per segment and only failing segments are
 replaced, because a path is the input to path constraints and one random
 directory name (the macOS per-user temp folder `/var/folders/<random>/T`)
