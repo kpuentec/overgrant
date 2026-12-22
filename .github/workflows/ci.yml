@@ -47,10 +47,14 @@ jobs:
       - run: npm run build
       - run: node --test --test-concurrency=1 dist/test/integration/*.test.js
 
-  # corpus/ is public and holds raw argument values, so no real credential
-  # may ever enter it. gitleaks is pinned by digest (v8.30.1). The first step
-  # is a positive control: a scanner that stops detecting fails the job
-  # instead of passing silently. The planted token is assembled at runtime.
+  # corpus/ and bench/data/ are public. corpus/ holds raw argument values,
+  # and bench/data/ holds third-party servers' stderr and registry
+  # snapshots, so no real credential may ever enter either. gitleaks is
+  # pinned by digest (v8.30.1). The first steps are positive controls: a
+  # scanner that stops detecting fails the job instead of passing
+  # silently. The planted token is assembled at runtime, and planted again
+  # inside a gzip file, because bench/data/ keeps snapshots gzipped and
+  # gitleaks reads into archives only with --max-archive-depth.
   corpus-secrets:
     runs-on: ubuntu-latest
     env:
@@ -64,5 +68,14 @@ jobs:
           if docker run --rm -v "$d:/scan:ro" "$GITLEAKS" dir /scan --no-banner --redact; then
             echo "gitleaks did not flag a planted token"; exit 1
           fi
+      - name: gitleaks flags a planted token inside gzip (positive control)
+        run: |
+          d=$(mktemp -d)
+          printf '{"token":"%s%s"}\n' "ghp_" "k3J9xQ2mZ7vB4nR8tY1wE6pL5sD0aF3gH9jK" | gzip > "$d/probe.jsonl.gz"
+          if docker run --rm -v "$d:/scan:ro" "$GITLEAKS" dir /scan --no-banner --redact --max-archive-depth 2; then
+            echo "gitleaks did not flag a planted token inside gzip"; exit 1
+          fi
       - name: no secrets in corpus/
-        run: docker run --rm -v "$PWD/corpus:/corpus:ro" "$GITLEAKS" dir /corpus --no-banner --redact
+        run: docker run --rm -v "$PWD/corpus:/corpus:ro" "$GITLEAKS" dir /corpus --no-banner --redact --max-archive-depth 2
+      - name: no secrets in bench/data/
+        run: docker run --rm -v "$PWD/bench/data:/data:ro" "$GITLEAKS" dir /data --no-banner --redact --max-archive-depth 2
