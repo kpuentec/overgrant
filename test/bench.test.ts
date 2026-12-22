@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { credentialFree, credentialFreeStrict, locallyLaunchable, npmPackage, type Package, type Server } from '../bench/classify.js';
 import { phase1 } from '../bench/frame.js';
+import { responseState, stateOf } from '../bench/rows.js';
 
 const flag = (name: string, isRequired = false, isSecret = false) => ({ name, type: null, isRequired, isSecret });
 const pkg = (identifier: string, env: ReturnType<typeof flag>[] = [], over: Partial<Package> = {}): Package => ({ registryType: 'npm', identifier, version: '1.0.0', transport: 'stdio', environmentVariables: env, packageArguments: [], runtimeArguments: [], ...over });
@@ -59,4 +60,34 @@ test('phase 1 figures: coverage, the distribution and the head, by the rule fixe
   assert.equal(f.ecosystems.npm.head.top100Overlap, 2);
   assert.deepEqual(f.frame.combined.head.top100.map((r) => r.package), ['npm:a', 'pypi:e', 'npm:b']);
   assert.equal(f.decision.installSignal, false, 'fewer than 300 servers with a non-zero signal');
+});
+
+test('no data is never zero: a genuine zero, a failed or unattempted query, and a package absent from its registry are distinct states', () => {
+  // How a response becomes a state, for both download services.
+  assert.equal(responseState(200, true), 'counted');
+  assert.equal(responseState(200, false), 'absent', 'npm bulk: the package is null in a 200');
+  assert.equal(responseState(404, false), 'absent');
+  assert.equal(responseState(403, false), 'failed', 'any other status is a failure, never an absence');
+  assert.equal(responseState(400, false), 'failed');
+  assert.equal(stateOf(undefined), 'unattempted');
+  assert.equal(stateOf({ package: 'x', found: false, early: null, late: null, days: 0, error: 'HTTP 429 persisted' }), 'failed');
+  assert.equal(stateOf({ package: 'x', found: true, early: 0, late: 0, days: 60 }), 'counted');
+
+  const servers = ['a', 'zero', 'failed', 'gone', 'quiet', 'never'].map((n) => server(`p/${n}`, [pkg(n)]));
+  const rows = [
+    { package: 'a', found: true, early: 40, late: 50, days: 60 },
+    { package: 'zero', found: true, early: 0, late: 0, days: 60 },
+    { package: 'failed', found: false, early: null, late: null, days: 0, error: 'HTTP 429 persisted' },
+    { package: 'gone', found: false, early: null, late: null, days: 0 },
+    { package: 'quiet', found: false, early: null, late: null, days: 0 },
+  ];
+  const f = phase1(servers, { npm: rows }, { npm: { gone: false, quiet: true } });
+  const want = { counted: 2, countedZero: 1, absent: 2, absentNotOnRegistry: 1, absentPublishedNoData: 1, absentUnchecked: 0, failed: 1, unattempted: 1 };
+  assert.deepEqual(f.ecosystems.npm.states.packages, want);
+  assert.deepEqual(f.ecosystems.npm.states.servers, want);
+  assert.equal(f.ecosystems.npm.coverageOfCredentialFree, 2 / 6, 'only counted packages cover');
+  assert.equal(f.ecosystems.npm.distribution.packages, 2);
+  assert.equal(f.ecosystems.npm.distribution.zero, 1, 'the genuine zero, and only it');
+  assert.deepEqual(f.ecosystems.npm.head.top100.map((r) => r.package), ['a', 'zero'], 'nothing without a count is ranked, not even last');
+  assert.deepEqual(f.frame.combined.head.top100.map((r) => r.package), ['npm:a', 'npm:zero']);
 });
