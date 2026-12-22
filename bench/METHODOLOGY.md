@@ -335,6 +335,31 @@ up.**
   release, 3.13 and then 3.14, with everything else unchanged. The row
   records which interpreter was used.
 
+**The declared base: a standard developer environment, fixed 2026-12-22.**
+Each base image above gets the same small set of system tools, installed
+from Debian bookworm with apt when the base is built, and recorded with
+exact package versions in `bench/data/base-images-<date>.json`:
+
+`ca-certificates curl git openssh-client procps unzip xz-utils`
+
+The reason: these are on essentially every developer machine. macOS has
+them with the command-line tools that git itself needs, and a Linux
+workstation has them in any normal install. Common install and runtime
+paths assume them: git for libraries that shell out to it, curl and CA
+certificates for TLS, unzip and xz for archives, ps for process
+management. What is deliberately left out: compilers and build
+toolchains, browsers, ffmpeg and media tools, database clients, Docker,
+and a second language runtime (no Node in the Python images, no Python in
+the Node image).
+
+**Hard rule: the set is never changed because a specific server failed.**
+Fitting the container to the sample would empty the failure bucket of its
+meaning. A server that needs anything outside the declared base fails,
+and the funnel records what was missing, where the error says so (for
+example `spawn ffmpeg ENOENT`, `sh: chromium: not found`). "Servers that
+need system tools beyond a standard developer environment" is a
+reportable category, not a defect to engineer away.
+
 **Install phase: network on, no package code.**
 - npm: `npm install --ignore-scripts --no-audit --no-fund` of the exact
   registry version. Lifecycle scripts (preinstall, install, postinstall)
@@ -486,6 +511,22 @@ approximation with a tie correction, computed in `bench/measure.ts` with
 no dependency. The samples are small and not random, so the result is
 about these two heads, not about libraries in general. `unclear` packages
 are in neither sample.
+
+> **Amendment, 2026-12-22, before any harness row was analysed.**
+> *Originally stated:* the two samples were the primary head's packages
+> that are not MCP-primary, and the MCP-primary head. *Why it changed:*
+> the MCP-primary head runs down the download ranking to the 100th
+> MCP-primary package (rank 213 on PyPI). So its packages are, by
+> construction, less downloaded than the other sample's, and download
+> tier would be confounded with the grouping. (The samples were disjoint,
+> because no package is in both. The flaw is the confound, not overlap,
+> although the change was first raised as an overlap.) *Now:* both
+> samples come from the same download-ranked top 100: the MCP-primary
+> packages against the not-MCP-primary packages, with `unclear` packages
+> excluded. The decision rule is unchanged: compare medians, then a
+> one-sided Mann-Whitney U at p < 0.05. It is reported per ecosystem and
+> pooled across npm and PyPI. The original grouping is kept here so the
+> correction stays visible.
 
 ## 9. Ethics
 
