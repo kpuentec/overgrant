@@ -96,6 +96,12 @@ const q = (xs: number[], p: number) => {
   return s[Math.floor(i)]! + (s[Math.ceil(i)]! - s[Math.floor(i)]!) * (i - Math.floor(i));
 };
 
+/** Section 8, as amended: within the download top 100, MCP-primary against not-MCP-primary; unclear and toolless rows excluded. */
+export function hypothesisSamples(rows: { rank: number; verdict: string; tools: number }[]) {
+  const top = rows.filter((r) => r.rank <= 100 && r.tools > 0);
+  return { notMcpPrimary: top.filter((r) => r.verdict === 'not-mcp-primary').map((r) => r.tools), mcpPrimary: top.filter((r) => r.verdict === 'mcp-primary').map((r) => r.tools) };
+}
+
 type HRow = { package: string; heads: string[]; tools: number; toolList: Tool[]; failedAt: string | null; ecosystem: string };
 
 function headFigures(rows: HRow[]) {
@@ -132,8 +138,8 @@ function main() {
   const primary = rows.filter((r) => r.heads.includes('primary'));
   const mcp = rows.filter((r) => r.heads.includes('mcp-primary'));
   const bolted = primary.filter((r) => r.verdict === 'not-mcp-primary');
-  const A = bolted.filter((r) => r.tools > 0).map((r) => r.tools);
-  const B = mcp.filter((r) => r.tools > 0).map((r) => r.tools);
+  const purpose = primary.filter((r) => r.verdict === 'mcp-primary');
+  const { notMcpPrimary: A, mcpPrimary: B } = hypothesisSamples(rows as any);
   const mw = A.length && B.length ? mannWhitneyGreater(A, B) : null;
   const medA = q(A, 0.5);
   const medB = q(B, 0.5);
@@ -142,8 +148,9 @@ function main() {
     kind: 'overgrant-measure/0',
     note: 'Aggregates only (METHODOLOGY.md sections 8 and 9). Destructive judgement and injection indicators are heuristics.',
     ecosystems: ecos,
-    heads: { primary: headFigures(primary), 'mcp-primary': headFigures(mcp), 'primary, not MCP-primary': headFigures(bolted) },
-    hypothesis: { statement: 'packages that add an MCP server to an existing library expose larger tool surfaces than purpose-built servers', samples: { 'primary head, not MCP-primary': A.length, 'MCP-primary head': B.length }, medians: { 'primary head, not MCP-primary': medA, 'MCP-primary head': medB }, mannWhitney: mw, verdict },
+    heads: { primary: headFigures(primary), 'mcp-primary': headFigures(mcp), 'top 100, not MCP-primary': headFigures(bolted), 'top 100, MCP-primary': headFigures(purpose) },
+    missingSystemTools: Object.entries(rows.reduce((m: Record<string, number>, r: any) => (r.missing ? ((m[r.missing] = (m[r.missing] ?? 0) + 1), m) : m), {})).sort((a, b) => b[1] - a[1]),
+    hypothesis: { statement: 'packages that add an MCP server to an existing library expose larger tool surfaces than purpose-built servers', samples: 'within the download top 100: not MCP-primary against MCP-primary (section 8, amended 2026-12-22)', n: { notMcpPrimary: A.length, mcpPrimary: B.length }, medians: { notMcpPrimary: medA, mcpPrimary: medB }, mannWhitney: mw, verdict },
   };
   writeFileSync(`${DATA}measure-${which}-${date}.json`, JSON.stringify(out, null, 2) + '\n');
   console.log(JSON.stringify(out, null, 2));

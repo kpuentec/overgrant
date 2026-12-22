@@ -25,6 +25,55 @@ export const IMAGES = {
   'pypi-3.14': 'python@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85',
 } as const;
 const APP = '/var/tmp/og';
+
+/**
+ * The declared base (METHODOLOGY.md section 6): what any developer machine
+ * has. Fixed; never extended because a specific server failed.
+ */
+export const BASE_TOOLS = ['ca-certificates', 'curl', 'git', 'openssh-client', 'procps', 'unzip', 'xz-utils'];
+
+export function baseDockerfile(from: string): string {
+  return `FROM ${from}\nRUN apt-get update && apt-get install -y --no-install-recommends ${BASE_TOOLS.join(' ')} && rm -rf /var/lib/apt/lists/*\n`;
+}
+
+const baseTag = (k: keyof typeof IMAGES) => `overgrant-bench-base/${k.replace('.', '')}:1`;
+
+/** Build each declared base once (network on, apt only, no package code) and record exact versions. */
+export function buildBases(file?: string): Record<string, { from: string; image: string; packages: Record<string, string> }> {
+  const out: Record<string, { from: string; image: string; packages: Record<string, string> }> = {};
+  for (const k of Object.keys(IMAGES) as (keyof typeof IMAGES)[]) {
+    const tag = baseTag(k);
+    if (spawnSync('docker', ['image', 'inspect', tag], { stdio: 'ignore' }).status !== 0) {
+      const b = spawnSync('docker', ['build', '-q', '-t', tag, '-'], { input: baseDockerfile(IMAGES[k]), encoding: 'utf8' });
+      if (b.status !== 0) throw new Error(`base ${k} failed to build: ${b.stderr.slice(-300)}`);
+    }
+    const id = spawnSync('docker', ['image', 'inspect', '--format', '{{.Id}}', tag], { encoding: 'utf8' }).stdout.trim();
+    const v = spawnSync('docker', ['run', '--rm', '--network', 'none', '--entrypoint', 'dpkg-query', tag, '-W', '-f', '${Package} ${Version}\\n', ...BASE_TOOLS], { encoding: 'utf8' }).stdout;
+    out[k] = { from: IMAGES[k], image: id, packages: Object.fromEntries(v.trim().split('\n').map((l) => l.split(' ') as [string, string])) };
+  }
+  if (file) writeFileSync(file, JSON.stringify({ kind: 'overgrant-base-images/0', tools: BASE_TOOLS, built: new Date().toISOString(), bases: out }, null, 2) + '\n');
+  return out;
+}
+
+/**
+ * The system tool an error says was missing, when it says so; never a guess.
+ * A missing Python module or a missing file is not a missing tool.
+ */
+export function missingTool(text: string): string | null {
+  const pats = [
+    /spawn ([\w.+-]+) ENOENT/,
+    /(?:^|\n)(?:\/bin\/)?(?:sh|bash|zsh)(?:: \d+)?: ([\w.+-]+): (?:command )?not found/,
+    /No such file or directory: '([\w.+-]+)'/,
+    /\b([\w.+-]+) executable not found/,
+    /executable ['"]?([\w.+-]+)['"]? (?:was )?not found/i,
+    /which: no ([\w.+-]+) in/,
+  ];
+  for (const p of pats) {
+    const m = p.exec(text);
+    if (m && !m[1]!.includes('.json') && !/^\d+$/.test(m[1]!)) return m[1]!;
+  }
+  return null;
+}
 const INSTALL_TIMEOUT_MS = 300_000;
 const RUN_TIMEOUT_MS = 60_000;
 
@@ -111,6 +160,8 @@ export type Row = {
   label: string; ecosystem: string; package: string; version: string;
   built: boolean; started: boolean; initialized: boolean; listed: boolean; tools: number;
   rootfs: 'read-only' | 'writable' | null; python?: string | null; failedAt: string | null; failure: string | null;
+  /** A system tool outside the declared base that the error names (section 6). */
+  missing?: string | null;
   serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; seconds: { install: number; run: number };
 };
 
@@ -133,7 +184,7 @@ async function install(t: Target): Promise<Installed | { error: string }> {
 async function installWith(t: Target, imageKey: keyof typeof IMAGES): Promise<Installed | { error: string }> {
   const name = `og-install-${slug(t)}-${process.pid}`;
   rmf(name);
-  const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', '--entrypoint', 'sh', IMAGES[imageKey], '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
+  const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', '--entrypoint', 'sh', baseTag(imageKey), '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
   const fail = (error: string) => (rmf(name), { error });
   if (r.code !== 0) return fail(r.timedOut ? `install timed out after ${INSTALL_TIMEOUT_MS / 1000} s` : `install failed (${r.code}): ${(r.out + r.err).trim().slice(-300)}`);
   let entry = /ENTRY (\S+)\s*$/m.exec(r.out)?.[1];
@@ -176,7 +227,7 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
   let t0 = Date.now();
   const inst = await install(t);
   row.seconds.install = Math.round((Date.now() - t0) / 1000);
-  if ('error' in inst) return { ...row, failedAt: 'container built', failure: inst.error };
+  if ('error' in inst) return { ...row, failedAt: 'container built', failure: inst.error, missing: missingTool(inst.error) };
   row.built = true;
   row.python = inst.python;
   const args = [...inst.leading, ...t.args];
@@ -206,6 +257,7 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
     if (!r.funnel.initialized) row.rootfs = null;
     row.failedAt = notStarted ? 'process started' : !r.funnel.initialized ? 'responded to initialize' : !r.funnel.listed ? 'answered tools/list' : r.funnel.tools === 0 ? 'returned at least one tool' : null;
     row.failure = row.failedAt ? (r.error ?? 'no tools') : null;
+    row.missing = row.failedAt ? missingTool(`${r.error ?? ''}\n${r.stderrTail ?? ''}`) : null;
   } finally {
     row.seconds.run = Math.round((Date.now() - t0) / 1000);
     if (!keepImage) spawnSync('docker', ['rmi', '-f', inst.image], { stdio: 'ignore' });
@@ -227,6 +279,7 @@ export function funnel(rows: Row[]) {
 
 async function head(eco: 'pypi' | 'npm') {
   const date = String(readSnapshot().header.finished).slice(0, 10);
+  buildBases(`${DATA}base-images-${date}.json`);
   const targets = readFileSync(`${DATA}launch-${eco}-${date}.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   const file = `${DATA}harness-${eco}-${date}.jsonl`;
   const done = new Set(existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l).package) : []);
@@ -254,6 +307,7 @@ async function main() {
     console.error('usage: node dist/bench/harness.js --dry-run | --head pypi|npm');
     process.exit(2);
   }
+  buildBases();
   const rows: Row[] = [];
   for (const t of DRY_RUN) {
     const r = await harness(t);
