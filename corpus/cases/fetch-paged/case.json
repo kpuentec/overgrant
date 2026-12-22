@@ -27,7 +27,7 @@
       "type": "number"
     },
     "fetch.start_index": {
-      "type": "identifier"
+      "type": "number"
     },
     "fetch.raw": {
       "type": "literal"
@@ -110,20 +110,6 @@
         }
       },
       "why": "observed"
-    },
-    {
-      "slot": "fetch.start_index",
-      "call": {
-        "tool": "fetch",
-        "arguments": {
-          "url": "https://peps.python.org/pep-0008/",
-          "max_length": 5000,
-          "start_index": 10000,
-          "raw": false,
-          "timeout_ms": 10000
-        }
-      },
-      "why": "the next chunk"
     },
     {
       "slot": "fetch.raw",

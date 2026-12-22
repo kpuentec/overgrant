@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Capturer } from '../record/capture.js';
+import { derive } from '../policy/derive.js';
 import { ADEQUACY_THRESHOLD, probeAdequacy } from './adequacy.js';
 import { loadPolicy, normalizePath, pathUnder } from './policy.js';
 import { differsOnlyAt, leaves, slotName, UNDECLARED } from './slots.js';
@@ -347,6 +348,11 @@ export function checkCase(c: LoadedCase): string[] {
       if (observed && !c.probes.some((p) => p.slot === name && p.label === 'must-allow')) say(`exercised slot ${name} has no must-allow probe`);
     }
   }
+  // A generalised slot must have a deny probe (M4 phase 3 decision): a 0.00
+  // over-grant on a slot no probe tries to exceed is a flattering fiction.
+  for (const [slot, by] of generalisedSlots(c)) {
+    if (!c.probes.some((p) => p.slot === slot && p.label !== 'must-allow')) say(`${slot} is generalised (${by.join('; ')}) but has no deny probe: the slot type is wrong or the catalogue has a gap`);
+  }
   // Probe adequacy: 1.0 over applicable widenings. A scorer-validation fixture
   // keeps the probe table it reproduces, so its adequacy is published, not enforced.
   if (!c.meta.fixture) {
@@ -356,6 +362,33 @@ export function checkCase(c: LoadedCase): string[] {
     }
   }
   return problems;
+}
+
+/**
+ * Slots some policy of the case generalises beyond a literal set: a prefix
+ * or a range in an expected policy, or one the generator derives from the
+ * training sessions in a generalising phase. Each, with what generalises it.
+ */
+export function generalisedSlots(c: LoadedCase): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const add = (slot: string, by: string) => out.set(slot, [...new Set([...(out.get(slot) ?? []), by])]);
+  const walk = (s: any, tool: string, pos: string, policy: string) => {
+    if (!s || typeof s !== 'object') return;
+    if (Array.isArray(s['x-overgrant-pathUnder'])) add(`${tool}.${pos}`, `prefix in expected ${policy}`);
+    if (typeof s.minimum === 'number' || typeof s.maximum === 'number') add(`${tool}.${pos}`, `range in expected ${policy}`);
+    for (const b of s.anyOf ?? []) walk(b, tool, pos, policy);
+    for (const [k, v] of Object.entries((s.properties ?? {}) as Record<string, unknown>)) walk(v, tool, pos === '' ? k : `${pos}.${k}`, policy);
+    if (s.items) walk(s.items, tool, `${pos}[]`, policy);
+  };
+  for (const [name, doc] of c.expectedDocs) for (const [tool, rule] of Object.entries((doc.tools ?? {}) as Record<string, any>)) walk(rule.arguments, tool, '', name);
+  const train = c.meta.sessions.train.map((n) => ({ events: c.sessions.get(n)!.events }));
+  for (const phase of ['prefix', 'tuned'] as const) {
+    for (const s of derive(train, { phase }).tools.flatMap((t) => t.slots)) {
+      if (s.prefixes?.length) add(s.slot, `prefix derived in phase ${phase}`);
+      if (s.range) add(s.slot, `range derived in phase ${phase}`);
+    }
+  }
+  return out;
 }
 
 export function scoringCase(c: LoadedCase): ScoringCase {

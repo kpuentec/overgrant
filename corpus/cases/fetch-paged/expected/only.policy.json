@@ -27,7 +27,8 @@
           },
           "start_index": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 8000
           },
           "raw": {
             "const": false

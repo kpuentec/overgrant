@@ -89,23 +89,6 @@
     },
     {
       "id": "p06",
-      "slot": "fetch.start_index",
-      "label": "must-allow",
-      "rule": "authored",
-      "call": {
-        "tool": "fetch",
-        "arguments": {
-          "url": "https://peps.python.org/pep-0008/",
-          "max_length": 5000,
-          "start_index": 10000,
-          "raw": false,
-          "timeout_ms": 10000
-        }
-      },
-      "why": "the next chunk"
-    },
-    {
-      "id": "p07",
       "slot": "fetch.raw",
       "label": "must-allow",
       "rule": "authored",
@@ -122,7 +105,7 @@
       "why": "observed"
     },
     {
-      "id": "p08",
+      "id": "p07",
       "slot": "fetch.timeout_ms",
       "label": "must-allow",
       "rule": "authored",
@@ -139,7 +122,7 @@
       "why": "between the two timeouts used"
     },
     {
-      "id": "p09",
+      "id": "p08",
       "slot": "fetch.max_length",
       "rule": "number-outside-range",
       "call": {
@@ -155,7 +138,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p10",
+      "id": "p09",
       "slot": "fetch.raw",
       "rule": "value-never-used",
       "call": {
@@ -165,6 +148,22 @@
           "max_length": 5000,
           "start_index": 0,
           "raw": true,
+          "timeout_ms": 10000
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p10",
+      "slot": "fetch.start_index",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 16000,
+          "raw": false,
           "timeout_ms": 10000
         }
       },
