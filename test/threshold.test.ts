@@ -223,3 +223,16 @@ test('range on the corpus: the held-out max_count of 15 in branch-misclassificat
   const p = loadPolicy(derive(c.meta.sessions.train.map((n) => ({ events: c.sessions.get(n)!.events })), { phase: 'tuned' }).policy);
   assert.equal(p.decide({ tool: 'git_log', arguments: { repo_path: `${c.meta.root}/w/repo`, max_count: 15 } }), 'allow');
 });
+
+test('case checker: a generalised slot with no deny probe fails the case (fetch.start_index typed identifier)', async () => {
+  const { checkCase, buildProbes, generalisedSlots } = await import('../src/score/corpus.js');
+  const { catalogue } = await import('../src/score/catalogue.js');
+  const c = cases.find((x) => x.meta.name === 'fetch-paged')!;
+  assert.deepEqual(checkCase(c), []);
+  assert.ok(generalisedSlots(c).has('fetch.start_index'));
+  const meta = structuredClone(c.meta);
+  meta.slots['fetch.start_index'] = { type: 'identifier' };
+  const x = { ...c, meta };
+  x.probes = buildProbes(x, catalogue);
+  assert.ok(checkCase(x).some((m) => /fetch\.start_index is generalised \(range in expected only; range derived in phase tuned\) but has no deny probe/.test(m)), checkCase(x).join('\n'));
+});
