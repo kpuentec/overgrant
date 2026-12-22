@@ -87,6 +87,14 @@ export function renderDerivation(id: string, d: Derivation): string {
             ? `any value: unconstrained, intrinsic (${u!.reason})`
             : `any value: unconstrained, CAPTURE-LIMITED (${u!.reason})`;
       out.push(`    ${sanitize(s.slot.slice(t.tool.length + 1))}  ${what}`);
+      // M4 phase 4: the slot's chain beside the pick, so the approver can move along it by hand.
+      const a = s.alternatives;
+      if (a) {
+        const side = (c: typeof a.tighter, none: string | undefined) =>
+          c ? `${sanitize(c.summary)} (${c.gated ? (c.gate === 'always available' ? 'always available' : 'passes the gates') : `not earned: ${sanitize(c.gate)}`})${c.admits.length ? `; admits beyond: ${c.admits.map(sanitize).join(', ')}` : ''}` : `none (${none})`;
+        out.push(`      tighter: ${side(a.tighter, a.tighterNone)}`);
+        out.push(`      looser: ${side(a.looser, a.looserNone)}`);
+      }
     }
   }
   out.push('', `deny   ${denied.length} tools, and any tool not listed`);

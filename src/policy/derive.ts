@@ -1,7 +1,7 @@
 import type { SlotRecord } from '../record/capture.js';
 import type { SessionEvent, ToolCall as LoggedCall, ToolResult, ToolsList } from '../record/events.js';
 import { VERSION } from '../version.js';
-import type { Alternatives } from './alternatives.js';
+import { alternativesFor, type Alternatives } from './alternatives.js';
 import { normalizePath, pathUnder, pathUnderPattern, POLICY_FORMAT } from '../score/policy.js';
 
 /**
@@ -231,8 +231,9 @@ interface Observed {
 }
 
 /** Calls of each session, joined with their final outcome, in log order. */
-function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string[]; surfaceFingerprint: string | null } {
+function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string[]; surfaceFingerprint: string | null; schemas: Map<string, Schema>; pathsSeen: string[] } {
   const calls: Observed[] = [];
+  const schemas = new Map<string, Schema>();
   const offered = new Set<string>();
   let surface: string[] = [];
   let surfaceFingerprint: string | null = null;
@@ -243,6 +244,7 @@ function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string
       if (e.type === 'tools_list') {
         const l = e as ToolsList;
         for (const t of l.tools) offered.add(t.name);
+        for (const t of l.tools) if (t.inputSchema && typeof t.inputSchema === 'object') schemas.set(t.name, t.inputSchema as Schema);
         surface = l.tools.map((t) => t.name);
         surfaceFingerprint = l.fingerprint;
       } else if (e.type === 'tool_call') {
@@ -251,7 +253,8 @@ function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string
       }
     }
   });
-  return { calls, surface, surfaceFingerprint };
+  const pathsSeen = [...new Set(calls.flatMap((c) => c.args.slots.filter((r) => r.shape === 'path' && typeof r.value === 'string').map((r) => normalizePath(r.value as string)).filter((v): v is string => v !== null)))].sort();
+  return { calls, surface, surfaceFingerprint, schemas, pathsSeen };
 }
 
 /** Each slot record of each granting call (successful, while offered), named as derived slots are: `T.position`. */
@@ -292,6 +295,12 @@ const node = (): Node => ({ children: new Map() });
 
 const parentOf = (p: string) => (p === '/' ? null : p.slice(0, p.lastIndexOf('/')) || '/');
 
+/** The prefix gate and rule (DESIGN.md A2): the fixed gates, then the rule's threshold. */
+const prefixPasses = (rule: PrefixRule) => (children: number, sessionDays: number, mm: number) =>
+  children >= PREFIX_MIN_CHILDREN &&
+  sessionDays >= PREFIX_MIN_SESSION_DAYS &&
+  (rule.estimator === 'counts' ? children >= rule.minChildren && sessionDays >= rule.minSessionDays : mm >= rule.minMissingMass);
+
 /** Phase 2: which directories of a path slot earn a prefix. */
 function prefixesFor(leaf: Leaf, rule: PrefixRule): PathPrefix[] {
   const byDir = new Map<string, { children: Set<string>; calls: Observed[] }>();
@@ -309,10 +318,7 @@ function prefixesFor(leaf: Leaf, rule: PrefixRule): PathPrefix[] {
       const v = typeof r.value === 'string' ? normalizePath(r.value) : null;
       return v !== null && parentOf(v) === d ? [[dayKey(call), v] as [string, string]] : [];
     })).estimate ?? 0;
-  const passes = (children: number, sessionDays: number, mm: number) =>
-    children >= PREFIX_MIN_CHILDREN &&
-    sessionDays >= PREFIX_MIN_SESSION_DAYS &&
-    (rule.estimator === 'counts' ? children >= rule.minChildren && sessionDays >= rule.minSessionDays : mm >= rule.minMissingMass);
+  const passes = prefixPasses(rule);
   const earned = [...byDir.entries()]
     .map(([prefix, g]) => ({ prefix, knowledge: 'trace-only' as const, children: [...g.children].sort(), sessionDays: days(g.calls), missingMass: mass(prefix) }))
     .filter((p) => passes(p.children.length, p.sessionDays, p.missingMass))
@@ -431,23 +437,44 @@ function evidence(leaf: Leaf): SlotEvidence {
 }
 
 /** Build the schema of one node; collect the slot entries on the way. */
-function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[], phase: GeneratorPhase, rule: PrefixRule): Schema {
+interface Context {
+  phase: GeneratorPhase;
+  rule: PrefixRule;
+  schema?: Schema;
+  pathsSeen: string[];
+}
+
+function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[], ctx: Context): Schema {
+  const { phase, rule } = ctx;
   const name = (p: string[]) => `${tool}.${p.join('.').replace(/\.\[\]/g, '[]')}`;
   const arr = n.children.get('[]');
   const props = [...n.children.entries()].filter(([k]) => k !== '[]');
   if (props.length > 0) {
     const properties: Record<string, Schema> = {};
-    for (const [k, child] of props.sort(([a], [b]) => (a < b ? -1 : 1))) properties[k] = schemaOf(child, [...path, k], tool, out, phase, rule);
+    for (const [k, child] of props.sort(([a], [b]) => (a < b ? -1 : 1))) properties[k] = schemaOf(child, [...path, k], tool, out, ctx);
     return { type: 'object', properties, additionalProperties: false };
   }
-  if (arr) return { type: 'array', items: schemaOf(arr, [...path, '[]'], tool, out, phase, rule) };
+  if (arr) return { type: 'array', items: schemaOf(arr, [...path, '[]'], tool, out, ctx) };
   if (n.leaf) {
     const shapes = new Set(n.leaf.records.map((x) => x.r.shape));
     if (shapes.size === 1 && shapes.has('empty-object')) return { type: 'object', additionalProperties: false };
     if (shapes.size === 1 && shapes.has('empty-array')) return { type: 'array', items: { enum: [] } };
     const { schema, slot } = constrain(n.leaf, phase, rule);
     const conf = confidence(n.leaf, slot);
-    out.push({ slot: name(path), ...slot, evidence: evidence(n.leaf), ...(conf ? { confidence: conf } : {}) });
+    const leaf = n.leaf;
+    const props = path.length === 1 ? ((ctx.schema?.properties ?? {}) as Record<string, Schema>)[path[0]!] : undefined;
+    const alternatives = alternativesFor({
+      phase,
+      derived: slot,
+      records: leaf.records.map(({ r, call }) => ({ r, day: dayKey(call) })),
+      ...(props && typeof props === 'object' ? { schema: props } : {}),
+      pathsSeen: ctx.pathsSeen,
+      prefixPasses: prefixPasses(rule),
+      rangePasses: () => rangeFor(leaf, (slot.values ?? []) as number[], rule) !== null,
+      mass: (inc) => missingMass(inc).estimate ?? 0,
+      rule,
+    });
+    out.push({ slot: name(path), ...slot, evidence: evidence(n.leaf), ...(conf ? { confidence: conf } : {}), alternatives });
     return schema;
   }
   return { type: 'object', additionalProperties: false };
@@ -457,7 +484,7 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
   const phase = opts.phase ?? 'literal';
   const rule = opts.prefixRule ?? (phase === 'tuned' ? TUNED_RULE : GATES_ONLY);
   checkRule(rule);
-  const { calls, surface, surfaceFingerprint } = observe(sessions);
+  const { calls, surface, surfaceFingerprint, schemas, pathsSeen } = observe(sessions);
   const granting = calls.filter((c) => c.ok && c.offered);
   const toolNames = [...new Set([...surface, ...calls.filter((c) => c.offered).map((c) => c.tool)])].sort();
   const tools: DerivedTool[] = [];
@@ -498,7 +525,8 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
       }
     }
     const slots: DerivedSlot[] = [];
-    const args = schemaOf(root, [], tool, slots, phase, rule);
+    const toolSchema = schemas.get(tool);
+    const args = schemaOf(root, [], tool, slots, { phase, rule, ...(toolSchema ? { schema: toolSchema } : {}), pathsSeen });
     // Keys present in every granting call are required; the rest are optional, but still the only keys allowed.
     const required = [...new Set(mine.flatMap((c) => c.args.keys))].filter((k) => mine.every((c) => c.args.keys.includes(k))).sort();
     if (required.length) args.required = required;
@@ -511,7 +539,12 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     tools.push({ tool, decision: 'allow', evidence: ev, slots });
     // A call whose arguments were not an object cannot be described by a closed object; it is not granted.
     const confidences = Object.fromEntries(slots.filter((x) => x.confidence).map((x) => [x.slot.slice(tool.length + 1), x.confidence]));
-    policyTools[tool] = { decision: 'allow', evidence: { ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}) }, arguments: args };
+    const alternatives = Object.fromEntries(slots.filter((x) => x.alternatives).map((x) => [x.slot.slice(tool.length + 1), x.alternatives]));
+    policyTools[tool] = {
+      decision: 'allow',
+      evidence: { ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}), ...(Object.keys(alternatives).length ? { alternatives } : {}) },
+      arguments: args,
+    };
   }
 
   const ungranted = [...new Set(calls.filter((c) => !c.offered && c.ok).map((c) => c.tool))].sort().map((tool) => ({ tool, calls: calls.filter((c) => c.tool === tool && c.ok && !c.offered).length }));

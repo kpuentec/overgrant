@@ -158,7 +158,7 @@ test('overgrant policy: the default phase is tuned; --phase picks the floor or p
   assert.match(tuned, /phase tuned: .*Good-Turing/);
   // The two config files are re-read on both days: missing mass 0, so the tuned rule keeps the literal set.
   assert.match(tuned, /path {2}one of 2: .*app\.toml.*logging\.toml/);
-  assert.doesNotMatch(tuned, /under /);
+  assert.doesNotMatch(tuned, /^ {4}path {2}under /m, 'the pick is the literal set; the directory is only its looser alternative');
   const phase2 = (await runCli(['policy', '--phase', 'prefix'], { env })).stdout.toString();
   assert.match(phase2, /path {2}under \/private\/tmp\/ogc\/named-files-not-a-prefix\/w\/app\/config \(trace-only: 2 distinct children across 2 session-days, missing mass 0\.00\)/);
   const floor = (await runCli(['policy', '--phase', 'literal'], { env })).stdout.toString();

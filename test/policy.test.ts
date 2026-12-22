@@ -154,7 +154,7 @@ test('overgrant policy: one binding derives without --binding; several need it; 
   assert.match(two.stderr.toString(), /needs --binding[\s\S]*corpus:git-review[\s\S]*corpus:url-hosts/);
   const one = await runCli(['policy', '--binding', 'corpus:url-hosts'], { env });
   assert.equal(one.code, 0);
-  assert.match(one.stdout.toString(), /fetch .*\n {4}max_length {2}one of 1: 5000 .*\n {4}url {2}scheme and host one of 1: "https:\/\/docs\.python\.org"/);
+  assert.match(one.stdout.toString(), /fetch .*\n {4}max_length {2}one of 1: 5000 .*(?:\n {6}.*)*\n {4}url {2}scheme and host one of 1: "https:\/\/docs\.python\.org"/);
   // Phase 3: each constrained slot shows its novelty rank. One session-day: the estimate is always 1, so it is unrated.
   assert.match(one.stdout.toString(), /max_length {2}one of 1: 5000 {2}\[novelty unrated: one session-day\]/);
   const none = await runCli(['policy', '--binding', 'nope'], { env });
