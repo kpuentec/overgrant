@@ -200,8 +200,14 @@ test('viewer build: the committed page is the build of the current source', () =
   assert.equal(readFileSync(join(root, VIEWER_FILE), 'utf8'), buildViewer(), 'run: npm run viewer');
 });
 
-test('viewer build: the samples are corpus recordings', () => {
-  for (const c of SAMPLE_CASES) assert.equal(JSON.parse(readFileSync(join(casesDir, c, 'case.json'), 'utf8')).provenance, 'real', c);
+test('viewer build: the samples come from the corpus, the one shown on load is a real recording, and the page states each provenance', () => {
+  const prov = (c: string) => JSON.parse(readFileSync(join(casesDir, c, 'case.json'), 'utf8')).provenance as string;
+  assert.equal(prov(SAMPLE_CASES[0]!), 'real');
+  const html = buildViewer();
+  for (const c of SAMPLE_CASES) {
+    assert.ok(['real', 'synthetic-real-surface'].includes(prov(c)), c);
+    assert.match(html, new RegExp(`"id":"${c}"[^}]*Provenance: ${prov(c) === 'real' ? 'a real recording' : 'synthetic'}`), c);
+  }
 });
 
 test('viewer build: no network API, no external resource, and a policy that forbids both', () => {
@@ -211,7 +217,9 @@ test('viewer build: no network API, no external resource, and a policy that forb
   }
   assert.doesNotMatch(html, /<(link|iframe|img|object|embed|base|form)\b/i);
   assert.doesNotMatch(html, /\b(src|href|action|srcset)\s*=/i);
-  assert.doesNotMatch(html, /@import|url\(/i);
+  // CSS loads nothing: no @import, no url(). (The script's `new URL(v)` parses a policy value and fetches nothing.)
+  const css = /<style>([\s\S]*?)<\/style>/.exec(html)![1]!;
+  assert.doesNotMatch(css, /@import|url\(/i);
   const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
   assert.ok(csp, 'a CSP meta element');
   const policy = csp![1]!;

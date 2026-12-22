@@ -23,6 +23,7 @@
     "test:integration": "npm run build && node --test --test-concurrency=1 dist/test/integration/*.test.js",
     "corpus:record": "npm run build && node dist/test/corpus/record.js",
     "corpus:probes": "npm run build && node dist/test/corpus/build-probes.js",
+    "viewer": "npm run build && node dist/viewer/build.js",
     "bench:crawl": "npm run build && node dist/bench/crawl.js",
     "bench:downloads": "npm run build && node dist/bench/downloads.js",
     "bench:frame": "npm run build && node dist/bench/frame.js"
