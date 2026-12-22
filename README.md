@@ -143,6 +143,16 @@ Environment variables are never recorded.
 > against them. Treat the session directory as sensitive as the most sensitive
 > thing any of your agents handles.
 
+A concrete case: `{"label": "P@ssw0rd"}` is recorded as `P@ssw0rd`, in
+clear. The value is eight characters drawn from the enumerable class
+(letters, digits, `_ . : @ + -`), so it is kept as a short enumerable
+string, and its key name gives no hint. The same value under `password`
+is redacted, because the key name matches. This is not fixed with more
+shape analysis: the entropy measurements (DEFENSE.md, appendix) show that
+no threshold separates short passwords from the identifiers the generator
+needs, and every candidate punctuation character admits some password
+shape.
+
 The token-shape patterns were checked against vendor documentation and the
 relevant RFCs on 2026-12-21. Prefixes and structure are documented for all of
 them; for several, the vendor does not document a length, so the bound in the

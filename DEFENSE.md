@@ -213,6 +213,18 @@ numbers for overgrant's own policies to trust or distrust.
   implementations. The cases were written by the same person who wrote the
   scorer.
 
+**A correct fix that made a number worse.** Recording git revision
+expressions (`HEAD~1`) in clear, in M4 phase 1, raised the floor's held-out
+breakage from 0.67 to 0.68. Before the fix the `revision` slot was hashed,
+so the floor left it unconstrained, and an unconstrained slot admits any
+held-out revision: the held-out `HEAD~2` was allowed by accident. After the
+fix the slot is a literal set of the training revisions, `HEAD~2` is not in
+it, and the held-out call is denied. The number got worse because a slot
+that was permissive by accident is now constrained as intended. Value
+over-grant fell to 0.00 in the same change, for the same reason. A
+capture gap hides breakage as well as over-grant, and closing one can move
+either figure in either direction.
+
 Known limitation, recorded now: in M3 there is no generator, so a held-out
 breakage figure is computed for a hand-written policy that stands for a
 derived one. That is an assumption. M4 must recompute held-out figures
@@ -390,8 +402,9 @@ enumerable ref followed by `~n` or `^n` operators (`HEAD~1`, `HEAD^2`,
 remaining capture-limited slot is a search pattern, `*.ts`. That slot is
 free text by declaration and has no deny probe. Note that the class
 already kept `P@ssw0rd`, as `@` is in it: a short, low-entropy password
-under an innocent key is kept in clear, as the README's redaction paragraph
-warns.
+under an innocent key is kept in clear. The README's redaction paragraph
+names it as the concrete example. It is the entropy ceiling (above) in one
+value, and it is not closed by more shape analysis.
 
 In a path, the test is applied per segment and only failing segments are
 replaced, because a path is the input to path constraints and one random
