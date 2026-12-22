@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import { redactArgs } from './redact.js';
-import { sanitize } from '../text.js';
+import { resolveProfile, type Binding } from './binding.js';
 
 /**
  * Binding, per DESIGN.md A1: a policy binds to (profile, server identity).
@@ -150,20 +150,7 @@ export function launchHash(spec: LaunchSpec): string {
   return `launch-${h.slice(0, 16)}`;
 }
 
-export interface Binding {
-  id: string;
-  profile: string;
-  profileSource: 'flag' | 'clientInfo' | 'default';
-  serverId: string;
-  serverIdSource: 'flag' | 'launch-hash';
-}
-
-export const UNKNOWN_CLIENT = 'unknown-client';
-
-/** Strip control characters from a label; labels are printed later. */
-export function cleanLabel(s: string): string {
-  return sanitize(s).trim();
-}
+export { cleanLabel, UNKNOWN_CLIENT, type Binding } from './binding.js';
 
 export function resolveBinding(inputs: {
   profileFlag?: string | undefined;
@@ -171,18 +158,7 @@ export function resolveBinding(inputs: {
   clientInfoName?: string | undefined;
   launch: LaunchSpec;
 }): Binding {
-  let profile: string;
-  let profileSource: Binding['profileSource'];
-  if (inputs.profileFlag) {
-    profile = inputs.profileFlag;
-    profileSource = 'flag';
-  } else if (inputs.clientInfoName && cleanLabel(inputs.clientInfoName) !== '') {
-    profile = cleanLabel(inputs.clientInfoName);
-    profileSource = 'clientInfo';
-  } else {
-    profile = UNKNOWN_CLIENT;
-    profileSource = 'default';
-  }
+  const { profile, profileSource } = resolveProfile(inputs.profileFlag, inputs.clientInfoName);
   const serverId = inputs.serverIdFlag ?? launchHash(inputs.launch);
   const serverIdSource: Binding['serverIdSource'] = inputs.serverIdFlag ? 'flag' : 'launch-hash';
   return { id: `${profile}:${serverId}`, profile, profileSource, serverId, serverIdSource };

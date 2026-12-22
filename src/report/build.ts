@@ -3,7 +3,7 @@ import type { Outcome, RecordedTool, SessionEvent, ToolCall, ToolsList } from '.
 import type { LaunchSpec } from '../record/identity.js';
 import { judge, LEVEL_RANK, type Judgement } from './destructive.js';
 import { nearestGranted, type NearMiss } from './nearmiss.js';
-import type { LoadedSession, LoadResult } from './load.js';
+import type { LoadedSession, LoadResult } from './parse.js';
 
 /**
  * The report model. Both the human-readable and the --json output are

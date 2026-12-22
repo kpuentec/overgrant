@@ -1,9 +1,5 @@
-import { readFileSync } from 'node:fs';
-
-// Read once from the package manifest so the wedge line and session_start
-// always report the version that is actually running.
-const manifest = JSON.parse(
-  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
-) as { version: string };
-
-export const VERSION: string = manifest.version;
+// A constant, not a read of package.json, so that modules the trace viewer
+// runs in a browser can import it. test/version.test.ts asserts it equals
+// the manifest's version, so the wedge line and session_start still report
+// the version that is actually running.
+export const VERSION: string = '0.1.0';
