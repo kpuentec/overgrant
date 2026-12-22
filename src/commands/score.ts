@@ -244,7 +244,7 @@ export function renderScore(r: ScoreRun): string {
   const k = r.composition;
   out.push('', `corpus cases: ${k.cases}; ${Object.entries(k.provenance).sort().map(([p, n]) => `${p} ${n}`).join(', ')}`);
   out.push(`cases with more than one acceptable answer at derivation time (training sessions only): ${k.nonUniqueAtDerivation} of ${k.cases} (${num(k.nonUniqueAtDerivationFraction)})`);
-  out.push(`  of those, answers that survive contact with the held-out session: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)}); scoring uses these`);
+  out.push(`  scored with more than one expected answer: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)}); expected answers encode what the training sessions support`);
   out.push(`capture-limited slots in the derived floor (the recorder kept no value to list): ${k.captureLimited.length}`);
   for (const c of k.captureLimited) out.push(`  ${c.case} ${c.slot}: ${c.causes.join(', ')} (${c.shapes.join(', ')})`);
   out.push(`slots with deny probes: value ${k.denySlots.value}, key ${k.denySlots.key}, whole-tool ${k.denySlots['whole-tool']}`);

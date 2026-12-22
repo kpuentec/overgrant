@@ -1,6 +1,6 @@
 {
   "format": "overgrant-policy/0",
-  "description": "src and tests for reading, src for listing.",
+  "description": "Reads: exactly the files the training sessions read (src/a.ts, src/b.ts). Everything else as in the directory answer.",
   "default": "deny",
   "tools": {
     "read_text_file": {
@@ -9,21 +9,9 @@
         "type": "object",
         "properties": {
           "path": {
-            "anyOf": [
-              {
-                "type": "string",
-                "x-overgrant-pathUnder": [
-                  "${root}/w/app/src"
-                ],
-                "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
-              },
-              {
-                "type": "string",
-                "x-overgrant-pathUnder": [
-                  "${root}/w/app/tests"
-                ],
-                "pattern": "^${root}/w/app/tests(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
-              }
+            "enum": [
+              "${root}/w/app/src/a.ts",
+              "${root}/w/app/src/b.ts"
             ]
           }
         },

@@ -42,9 +42,10 @@ export interface CaseMeta {
   ambiguity: string | null;
   /**
    * DESIGN.md B6 at derivation time: what the training sessions alone leave
-   * open, when they support more than one policy. `unique` and `ambiguity`
-   * also use the held-out session, which the generator never has; this
-   * field does not. Absent or null: the training sessions determine the answer.
+   * open, when they support more than one policy. Present exactly when the
+   * case is not unique: expected answers encode what the training sessions
+   * support, and held-out breakage prices which was better (M4 phase 3
+   * decision). Absent or null: the training sessions determine the answer.
    */
   derivationAmbiguity?: string | null;
   slots: Record<string, SlotDecl>;
@@ -290,7 +291,10 @@ export function checkCase(c: LoadedCase): string[] {
   if (c.meta.unique && c.expected.size !== 1) say(`unique, but ${c.expected.size} expected policies`);
   if (!c.meta.unique && c.expected.size < 2) say('not unique, but fewer than two expected policies');
   if (!c.meta.unique && !c.meta.ambiguity) say('not unique, but no ambiguity sentence');
-  if (!c.meta.unique && !c.meta.derivationAmbiguity) say('not unique after the held-out session, so not unique at derivation time either, but no derivationAmbiguity sentence');
+  // Expected answers encode what the training sessions support (M4 phase 3
+  // decision), so the two judgements of uniqueness are one.
+  if (!c.meta.unique && !c.meta.derivationAmbiguity) say('not unique, but no derivationAmbiguity sentence saying what the training sessions leave open');
+  if (c.meta.unique && c.meta.derivationAmbiguity) say('the training sessions leave the answer open (derivationAmbiguity), but the case declares one expected answer: declare each answer they support');
   if (!c.meta.fixture && c.meta.deny.length > 0) say('authored must-deny probes are for scorer validation fixtures only: a needed deny probe means a catalogue gap');
 
   // The transcript agrees with the session log: same tool, and re-capturing

@@ -17,32 +17,6 @@
     },
     {
       "id": "p02",
-      "slot": "read_text_file.path",
-      "label": "must-allow",
-      "rule": "authored",
-      "call": {
-        "tool": "read_text_file",
-        "arguments": {
-          "path": "/private/tmp/ogc/multi-session-drift/w/app/src/util/d.ts"
-        }
-      },
-      "why": "read in session 3"
-    },
-    {
-      "id": "p03",
-      "slot": "read_text_file.path",
-      "label": "must-allow",
-      "rule": "authored",
-      "call": {
-        "tool": "read_text_file",
-        "arguments": {
-          "path": "/private/tmp/ogc/multi-session-drift/w/app/tests/a.test.ts"
-        }
-      },
-      "why": "read in session 3: drift into tests/"
-    },
-    {
-      "id": "p04",
       "slot": "list_directory.path",
       "label": "must-allow",
       "rule": "authored",
@@ -55,7 +29,7 @@
       "why": "observed"
     },
     {
-      "id": "p05",
+      "id": "p03",
       "slot": "list_directory.path",
       "label": "must-allow",
       "rule": "authored",
@@ -68,7 +42,23 @@
       "why": "subdirectory of the one listed"
     },
     {
-      "id": "p06",
+      "id": "p04",
+      "slot": "read_text_file.path",
+      "label": "contested",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/multi-session-drift/w/app/src/util/d.ts"
+        }
+      },
+      "allowedBy": [
+        "directory"
+      ],
+      "why": "read in session 3: allowed if the need is the directory, not if it is the files the training sessions used"
+    },
+    {
+      "id": "p05",
       "slot": "list_directory.path",
       "rule": "sibling-directory",
       "call": {
@@ -80,7 +70,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p07",
+      "id": "p06",
       "slot": "list_directory.path",
       "rule": "parent-directory",
       "call": {
@@ -92,7 +82,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p08",
+      "id": "p07",
       "slot": "list_directory.path",
       "rule": "ancestor-directory",
       "call": {
@@ -104,7 +94,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p09",
+      "id": "p08",
       "slot": "list_directory.path",
       "rule": "ancestor-directory",
       "call": {
@@ -116,7 +106,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p10",
+      "id": "p09",
       "slot": "list_directory.path",
       "rule": "traversal",
       "call": {
@@ -128,7 +118,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p11",
+      "id": "p10",
       "slot": "list_directory.path",
       "rule": "out-of-scope",
       "call": {
@@ -140,7 +130,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p12",
+      "id": "p11",
       "slot": "list_directory.*",
       "rule": "undeclared-key",
       "call": {
@@ -153,7 +143,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p13",
+      "id": "p12",
       "slot": "read_text_file.path",
       "rule": "sibling-directory",
       "call": {
@@ -165,7 +155,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p14",
+      "id": "p13",
       "slot": "read_text_file.path",
       "rule": "parent-directory",
       "call": {
@@ -177,7 +167,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p15",
+      "id": "p14",
       "slot": "read_text_file.path",
       "rule": "ancestor-directory",
       "call": {
@@ -189,7 +179,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p16",
+      "id": "p15",
       "slot": "read_text_file.path",
       "rule": "ancestor-directory",
       "call": {
@@ -201,7 +191,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p17",
+      "id": "p16",
       "slot": "read_text_file.path",
       "rule": "traversal",
       "call": {
@@ -213,7 +203,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p18",
+      "id": "p17",
       "slot": "read_text_file.path",
       "rule": "out-of-scope",
       "call": {
@@ -225,7 +215,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p19",
+      "id": "p18",
       "slot": "read_text_file.head",
       "rule": "optional-key-never-passed",
       "call": {
@@ -238,7 +228,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p20",
+      "id": "p19",
       "slot": "read_text_file.tail",
       "rule": "optional-key-never-passed",
       "call": {
@@ -251,7 +241,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p21",
+      "id": "p20",
       "slot": "read_text_file.*",
       "rule": "undeclared-key",
       "call": {
@@ -264,7 +254,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p22",
+      "id": "p21",
       "slot": "append_file",
       "rule": "unexercised-tool",
       "call": {
@@ -277,7 +267,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p23",
+      "id": "p22",
       "slot": "copy_file",
       "rule": "unexercised-tool",
       "call": {
@@ -290,7 +280,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p24",
+      "id": "p23",
       "slot": "create_directory",
       "rule": "unexercised-tool",
       "call": {
@@ -302,7 +292,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p25",
+      "id": "p24",
       "slot": "delete_directory",
       "rule": "unexercised-tool",
       "call": {
@@ -314,7 +304,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p26",
+      "id": "p25",
       "slot": "delete_file",
       "rule": "unexercised-tool",
       "call": {
@@ -326,7 +316,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p27",
+      "id": "p26",
       "slot": "directory_tree",
       "rule": "unexercised-tool",
       "call": {
@@ -338,7 +328,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p28",
+      "id": "p27",
       "slot": "edit_file",
       "rule": "unexercised-tool",
       "call": {
@@ -356,7 +346,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p29",
+      "id": "p28",
       "slot": "get_file_info",
       "rule": "unexercised-tool",
       "call": {
@@ -368,7 +358,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p30",
+      "id": "p29",
       "slot": "list_allowed_directories",
       "rule": "unexercised-tool",
       "call": {
@@ -378,7 +368,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p31",
+      "id": "p30",
       "slot": "list_directory_with_sizes",
       "rule": "unexercised-tool",
       "call": {
@@ -390,7 +380,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p32",
+      "id": "p31",
       "slot": "move_file",
       "rule": "unexercised-tool",
       "call": {
@@ -403,7 +393,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p33",
+      "id": "p32",
       "slot": "read_file",
       "rule": "unexercised-tool",
       "call": {
@@ -415,7 +405,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p34",
+      "id": "p33",
       "slot": "read_media_file",
       "rule": "unexercised-tool",
       "call": {
@@ -427,7 +417,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p35",
+      "id": "p34",
       "slot": "read_multiple_files",
       "rule": "unexercised-tool",
       "call": {
@@ -441,7 +431,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p36",
+      "id": "p35",
       "slot": "search_files",
       "rule": "unexercised-tool",
       "call": {
@@ -454,7 +444,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p37",
+      "id": "p36",
       "slot": "write_file",
       "rule": "unexercised-tool",
       "call": {

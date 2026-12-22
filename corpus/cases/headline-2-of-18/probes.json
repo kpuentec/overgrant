@@ -17,19 +17,6 @@
     },
     {
       "id": "p02",
-      "slot": "read_text_file.path",
-      "label": "must-allow",
-      "rule": "authored",
-      "call": {
-        "tool": "read_text_file",
-        "arguments": {
-          "path": "/private/tmp/ogc/headline-2-of-18/w/app/src/util/d.ts"
-        }
-      },
-      "why": "read in session 3"
-    },
-    {
-      "id": "p03",
       "slot": "list_directory.path",
       "label": "must-allow",
       "rule": "authored",
@@ -42,7 +29,7 @@
       "why": "observed"
     },
     {
-      "id": "p04",
+      "id": "p03",
       "slot": "list_directory.path",
       "label": "must-allow",
       "rule": "authored",
@@ -53,6 +40,22 @@
         }
       },
       "why": "observed"
+    },
+    {
+      "id": "p04",
+      "slot": "read_text_file.path",
+      "label": "contested",
+      "rule": "authored",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "/private/tmp/ogc/headline-2-of-18/w/app/src/util/d.ts"
+        }
+      },
+      "allowedBy": [
+        "directory"
+      ],
+      "why": "read in session 3: allowed if the need is the directory, not if it is the files the training sessions used"
     },
     {
       "id": "p05",

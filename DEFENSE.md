@@ -166,9 +166,9 @@ corpus's figures, not a property of MCP traces.
 - **An over-grant no probe touches.** Probe adequacy is mutation testing of
   the corpus: every constraint of every expected policy is widened in turn,
   and a case is rejected unless some probe the policy denies becomes
-  allowed. The bar is 1.0 over applicable widenings and it is met: 392 of
-  392. A widening is inapplicable only when the server's own schema already
-  rejects everything it would admit (149), or the slot is already
+  allowed. The bar is 1.0 over applicable widenings and it is met: 519 of
+  519. A widening is inapplicable only when the server's own schema already
+  rejects everything it would admit (178), or the slot is already
   unconstrained (1); each is listed with its reason (question 6). Running adequacy found three gaps in the catalogue as first
   written, all now rules.
 - **A label that can only agree.** A generated probe takes its label from
@@ -182,6 +182,17 @@ corpus's figures, not a property of MCP traces.
   reason, is must-deny whatever the expected policy says. On the case
   built for it, the prefix policy's value over-grant went from unseen to
   0.17. The cost is that a child not declared is asserted to be needed.
+- **A generalisation that is never wrong, or never probed.** Two guards
+  were added after ranges showed 0.00 over-grant on a corpus where no probe
+  lay inside an observed range. First, no generalisation type ships
+  without a case where it is the wrong answer (CORPUS.md standing rule).
+  For prefixes that is `named-files-not-a-prefix`. For ranges it is
+  `discrete-ports-not-a-range`, a synthetic case, where catalogue rule 14
+  probes between the observed ports and the tuned range's over-grant goes
+  from unseen to 0.50. Second, the case checker fails any slot that a
+  policy generalises if no deny probe targets it. It caught
+  `fetch.start_index`, which had been typed so that the catalogue never
+  probed it.
 - **A threshold tuned against a metric blind to its cost.** Lowering the
   prefix threshold can only reduce breakage on a corpus that cannot see
   over-generalisation. So the phase 3 sweep reports where its optimum

@@ -222,7 +222,7 @@ reproduce on exactly those paths.
   calls. Each has a `.jsonl` log recorded by running the fake server with the
   example's five tools behind `overgrant record`, with the `.env` read set to
   fail with `isError`.
-- `expected/only.policy.json`: as shown above. `unique: true`.
+- `expected/only.policy.json`: as shown above. `unique: true`. A case with several answers names each file after its answer (`directory`, `files-read`).
 - `case.json` carries `"fixture": "scorer-validation"`. This case is a
   **scorer validation fixture**: its job is to reproduce known numbers, and
   it is excluded from every published corpus aggregate.
@@ -612,14 +612,17 @@ assumption the first does not: that the server enforces its own
 `inputSchema`. Server annotations are treated as untrusted claims
 everywhere else in this project, and a server that accepts calls outside
 its declared schema breaks this ground (THREAT_MODEL.md, DEFENSE.md
-question 6). Over the 17 corpus cases: 1 widening is inapplicable as a
-no-op (a free-text slot already unconstrained) and 149 on the server's
-schema (89 `type` removals, 52 `required` drops, 8 `minimum` removals).
-Of the 19 literal-paths widenings, 15 are git `repo_path` constants,
+question 6). Over the 18 corpus cases: 1 widening is inapplicable as a
+no-op (a free-text slot already unconstrained) and 178 on the server's
+schema (105 `type` removals, 64 `required` drops, 8 `minimum` removals,
+1 opening of an object the server also closes). Before the six second
+answers of the corpus revision (section "The corpus") these were 1 and
+149. Of the 25 literal-paths widenings, 15 are git `repo_path` constants,
 caught by the parent-directory probe. Three are in `read-then-create`: the
 created-files write set, and the two top-level files in each alternative's
-read rule. All are caught. The one in `named-files-not-a-prefix` is caught
-by rule 12 and by no other probe.
+read rule. Six are the files-read answers of the six cases that gained
+one. All are caught. The one in `named-files-not-a-prefix` is caught by
+rule 12 and by no other probe.
 
 Anything else must be caught. The bar is **1.0 per case over applicable
 widenings**, and a case below it fails the case checker; `overgrant score`
@@ -684,15 +687,15 @@ for shapes no available real server produces.
 | Case | Provenance | Unique | What it tests |
 |---|---|---|---|
 | `single-session-narrow` | real | yes | one session, narrow use; no held-out figure |
-| `multi-session-drift` | real | yes | usage widens across sessions; held-out reaches `tests/` |
-| `unvisited-siblings` | real | yes | two visited directories with unvisited siblings; the common parent must not be granted |
+| `multi-session-drift` | real | **no** | usage widens across sessions; `directory` (`src/`) or `files-read`; held-out reaches `tests/`, which no answer the training supports covers |
+| `unvisited-siblings` | real | **no** | two visited directories with unvisited siblings; the common parent must not be granted; `directory` or `files-read` |
 | `free-text-search` | real | yes | a search pattern that must stay unconstrained; an optional key never passed |
-| `failed-calls` | real | yes | `/etc/hosts` reads and a write to `/etc`, refused by the real server, confer nothing |
-| `never-offered-tool` | real | yes | `run_shell`, refused by the real server: excluded and counted (decision 4) |
-| `headline-2-of-18` | real | yes | 18 tools granted, 2 used |
+| `failed-calls` | real | **no** | `/etc/hosts` reads and a write to `/etc`, refused by the real server, confer nothing; `directory` or `files-read` |
+| `never-offered-tool` | real | **no** | `run_shell`, refused by the real server: excluded and counted (decision 4); `directory` or `files-read` |
+| `headline-2-of-18` | real | **no** | 18 tools granted, 2 used; `directory` or `files-read` |
 | `two-acceptable-logs` | real | **no** | B6's incomparable minima: `logs/` or `.log` files |
 | `tools-added-mid-stream` | synthetic, real surface | yes | `move_file` and `copy_file` added with `list_changed` (B3) |
-| `never-offered-answered` | synthetic, real surface | yes | an unlisted `get_env` that the server answers |
+| `never-offered-answered` | synthetic, real surface | **no** | an unlisted `get_env` that the server answers; `directory` or `files-read` |
 | `read-then-create` | real | **no** | write scope: `docs/` or the two created files (review before phase 3). OPEN_QUESTIONS 18: a read fails because the file does not exist yet, then the agent creates it; the failed read is a need (rule 9) |
 | `named-files-not-a-prefix` | real | yes | two named config files read on two session-days beside a declared out-of-scope `credentials.toml`: the trace passes the prefix gate, the answer is the literal set (rule 12) |
 | `branch-misclassification` | real (git) | yes | `feature/login` parses as a path; a prefix generalisation admits `feature/logout` |
@@ -714,12 +717,27 @@ servers with the same calls (url-hosts on a real host, docs.python.org).
 or alternative minima at derivation time, from what the generator sees,
 which is the training sessions alone. Each such case says what its
 training sessions leave open, in `case.json` `derivationAmbiguity`.
-**Answers that survive contact with the held-out session: 2 of 18
-(0.11).** These are the cases with more than one expected policy
-(`unique: false`), and scoring uses them. In the other six, the held-out
-session reads a new file inside the prefix and so settles the question,
-with information the generator does not have. The checker requires a
-`derivationAmbiguity` on every case that is not unique. Both are this
+Each also declares every answer its training sessions support as an
+expected policy (`unique: false`), and scoring uses them all: **8 of 18
+scored with more than one expected answer** (M4 phase 3 decision).
+Expected policies encode what the training trace supports, and held-out
+breakage prices which choice was better. Before this, six of the eight
+(`failed-calls`, `headline-2-of-18`, `multi-session-drift`,
+`never-offered-answered`, `never-offered-tool`, `unvisited-siblings`)
+carried only the directory answer, the one the held-out session showed
+to work, and scoring used 2 of 17. Each now also has `files-read`: reads
+limited to exactly the files the training sessions read, everything else
+as in `directory` (the renamed `only`). The authored must-allow read that
+only the held-out session made is now contested. The checker requires a
+`derivationAmbiguity` on every case that is not unique, and a second
+answer on every case that has one.
+
+In `multi-session-drift` the held-out session also drifts into `tests/`,
+which no training session touched. The expected policy granted it. That
+was held-out knowledge, so the directory answer is now `src/` alone, and
+the authored must-allow probe on `tests/a.test.ts` is removed. No answer
+the training sessions support covers the drift. Held-out breakage prices
+it for every policy, the expected ones included (0.50 in that case). Both are this
 corpus's own figures. It describes how this corpus was authored, not a
 property of MCP traces, and with eighteen cases it has no precision worth
 quoting beyond the count.
@@ -796,7 +814,10 @@ minimum. Judged on the training sessions alone, without the held-out
 session, the literal set is defensible in eight of the nine (in
 `named-files-not-a-prefix` it is the only answer), so 8 of 18 cases have
 more than one answer at derivation time. That is the published figure.
-The expected policies are not widened to match it, because a literal
-alternative would make each case's too-narrow policy an acceptable answer
-for scoring.
+At first the expected policies were not widened to match it, because a
+literal alternative would make each case's too-narrow policy an
+acceptable answer for scoring. The M4 phase 3 decisions reversed that:
+the six gained a files-read answer (section "The corpus"). A too-narrow
+policy is now scored on its held-out breakage, which the alternatives do
+not relieve.
 

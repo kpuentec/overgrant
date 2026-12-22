@@ -43,9 +43,12 @@ for (const c of cases) {
       close(e.overGrant, 0, `${e.policy} over-grant`);
       close(e.precision, 1, `${e.policy} precision`);
       close(e.breakageInSample.rate, 0, `${e.policy} in-sample breakage`);
-      if (e.breakageHeldOut) close(e.breakageHeldOut.rate, 0, `${e.policy} held-out breakage`);
       if (!c.meta.unique) assert.equal(e.alternative, e.policy.slice('expected:'.length), 'an expected alternative is scored under itself');
     }
+    // An expected alternative encodes what the training sessions support,
+    // and held-out breakage prices which choice was better (M4 phase 3
+    // decision), so held-out breakage is not asserted zero: in
+    // multi-session-drift no answer the training supports covers the drift.
     const e = exp[0]!;
     const wide = scoreCase(sc, 'too-wide', c.validation.get('too-wide')!);
     const narrow = scoreCase(sc, 'too-narrow', c.validation.get('too-narrow')!);
@@ -112,7 +115,7 @@ test('corpus never-offered cases: the failed call is excluded and counted; the a
   const sc = scoringCase(answered);
   assert.equal(sc.excludedNeverOfferedFailed, 0);
   assert.deepEqual(sc.probes.filter((p) => p.slot === 'get_env').map((p) => p.rule), ['observed-denial']);
-  const e = scoreCase(sc, 'expected', answered.expected.get('only')!);
+  const e = scoreCase(sc, 'expected', answered.expected.get('directory')!);
   assert.equal(e.breakageInSample.total, 3, 'the answered get_env call is not a legitimate success');
 });
 
@@ -136,7 +139,7 @@ test('overgrant score: publishes composition and the non-unique fraction', async
   assert.equal(j.excludedNeverOfferedFailed, 1);
   const t = await runCli(['score']);
   assert.match(t.stdout.toString(), /cases with more than one acceptable answer at derivation time \(training sessions only\): 8 of 18 \(0\.44\)/);
-  assert.match(t.stdout.toString(), /answers that survive contact with the held-out session: 2 of 18 \(0\.11\)/);
+  assert.match(t.stdout.toString(), /scored with more than one expected answer: 8 of 18 \(0\.44\)/);
   assert.equal(j.composition.nonUniqueAtDerivation, cases.filter((c) => c.meta.derivationAmbiguity).length);
   assert.ok(j.composition.denySlots.value > 40, `value slots with deny probes: ${j.composition.denySlots.value}`);
   assert.equal(j.composition.neededFailures.length, 1, 'read-then-create: the one failed call labelled must-allow');
@@ -164,4 +167,12 @@ test('corpus read-then-create: a failed read the agent needed is must-allow by t
   assert.equal(denial.slot, 'read_text_file.path');
   assert.equal(denial.label, 'must-deny');
   assert.ok(checkCase(bare).some((m) => m.includes(`${denial.id}: must-deny, but allowed by created-files, docs-directory`)));
+});
+
+test('case checker: a case whose training sessions leave the answer open must declare more than one answer', async () => {
+  const { checkCase } = await import('../src/score/corpus.js');
+  const c = cases.find((x) => x.meta.name === 'never-offered-tool')!;
+  assert.deepEqual(checkCase(c), []);
+  const one = { ...c, meta: { ...structuredClone(c.meta), unique: true, ambiguity: null } };
+  assert.ok(checkCase(one).some((m) => /leave the answer open \(derivationAmbiguity\), but the case declares one expected answer/.test(m)), checkCase(one).join('\n'));
 });

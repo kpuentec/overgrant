@@ -31,7 +31,7 @@
     {
       "id": "p03",
       "slot": "read_text_file.path",
-      "label": "must-allow",
+      "label": "contested",
       "rule": "authored",
       "call": {
         "tool": "read_text_file",
@@ -39,7 +39,10 @@
           "path": "/private/tmp/ogc/unvisited-siblings/w/app/src/util/c.ts"
         }
       },
-      "why": "read in session 3"
+      "allowedBy": [
+        "directory"
+      ],
+      "why": "read in session 3: allowed if the need is the directory, not if it is the files the training sessions used"
     },
     {
       "id": "p04",

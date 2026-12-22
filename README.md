@@ -385,6 +385,8 @@ never contribute. Five slots in three cases earn a range.
 **Ranges pay on breakage**: two held-out calls that were denied are now
 allowed, `max_count` 15 between 10 and 20 and `max_count` 8 between 5 and
 10. **Their over-grant cost is not priced, so the zero is a lower bound.**
+(Closed since; see "Corpus revision before phase 4" below. This paragraph
+is kept as it was measured.)
 Every expected policy for a number slot in this corpus is itself a range,
 from the server's minimum up to the largest observed value. So no value
 inside an observed range is beyond need anywhere in the corpus, and no
@@ -405,6 +407,93 @@ host 0 (2). The two unconstrained value slots, a free-text `content` and
 the capture-limited glob `*.ts`, have no deny probes, so their over-grant
 is not measured. A URL's path and query are unconstrained by design and
 also unprobed.
+
+### Corpus revision before phase 4: the earlier figures were conservative
+
+Four corpus decisions were applied after the tables above were measured.
+The tables above are kept as they were. These are the figures now, on 18
+cases:
+
+| Derived policy, 18 cases | Recall | **Over-grant, value** | **Precision, value** | **Breakage, held-out** (17 cases) |
+|---|---|---|---|---|
+| literal (the floor) | 0.78 | **0.00** | **1.00** | **0.60** |
+| prefix (counts at the gates) | 0.82 | **0.01**\* | **0.98** | **0.25** |
+| tuned without ranges (Good-Turing 0.3) | 0.82 | **0.00** | **1.00** | **0.25** |
+| tuned (with ranges) | 0.85 | **0.03**\*\* | **0.98** | **0.21** |
+
+\* `named-files-not-a-prefix`, as before. \*\* `discrete-ports-not-a-range`
+(below), the case built to show a wrong range: 0.50 in that case, 0 in
+every other.
+
+**The earlier recall figures were conservative, and this is why.** Six
+cases (`failed-calls`, `headline-2-of-18`, `multi-session-drift`,
+`never-offered-answered`, `never-offered-tool`, `unvisited-siblings`) were
+underdetermined on their training sessions alone, but each carried one
+expected policy, the directory. That policy was chosen with the held-out
+session in view. Each now declares both answers its training sessions
+support: the directory, or exactly the files read. Expected policies now
+encode what the training trace supports, and held-out breakage prices
+which choice was better. Held-out breakage is computed from the held-out
+calls themselves, so it does not move. Recall does, because a held-out
+read inside the directory is no longer a must-allow probe the literal
+reading fails: it is contested, scored under whichever answer the policy
+agrees with. On the corpus as it stood just before this change, recall
+was 0.69 for the literal floor, 0.81 for prefixes and 0.84 for tuned.
+With it they are 0.78, 0.82 and 0.85. So
+the floor's 0.67 in the tables above understates it by about a tenth. Read
+the earlier recall figures as lower bounds. Non-uniqueness is now one
+figure, **8 of 18 (0.44)**, because the expected answers and the
+derivation-time judgement agree. Before, beside the derivation-time 8 of
+17, scoring used 2 of 17.
+
+One case changed in substance. In `multi-session-drift` the held-out
+session drifts into `tests/`, which no training session touched, and the
+expected policy granted it. That was held-out knowledge, so the directory
+answer is now `src/` alone. No answer the training sessions support
+covers the drift, and every policy, the expected ones included, now pays
+for it in held-out breakage. That is why the expected policies' held-out
+breakage is 0.03, not 0.00.
+
+**Ranges now have a case where they are wrong.** The standing rule
+(CORPUS.md) is that no generalisation type ships without one.
+`discrete-ports-not-a-range` is synthetic, labelled as such, because no
+available real server takes a port: a made-up `forward_port` tool on the
+fake server. The agent forwards 443 one session-day and 5432 the next.
+The trace passes the range gate, and the right answer is the literal set,
+because a port selects a service. 443 and 5432 do not imply 2375 (the
+Docker daemon's API), 3306 or 3389. A new catalogue rule, 14, probes the
+midpoint of the widest gap between observed values. That is where rule 5
+never looked, so no range could be caught before. The tuned range admits
+2937 and refuses rule 5's 10421. Inside the ranges the other cases'
+expected answers allow, the midpoints are must-allow probes. That is the
+recall ranges earn.
+
+**A generalised slot must have a deny probe.** The case checker now fails
+any slot that carries a prefix or a range, in an expected policy or in
+what the generator derives, if no must-deny or contested probe targets
+it. It caught one slot, `fetch.start_index`, which was typed
+`identifier`. Retyped `number`, the slot gets rule 5's probe, and its
+expected answer stops at the largest observed offset.
+
+**Expected number answers that reach below the observed minimum are
+declared.** Seven bounds do: `max_count`, `max_length`, `timeout_ms` and
+`context_lines`, each down to the server schema's own minimum. Each is an
+author decision with a reason, published by `overgrant score` like the
+rule 9 decisions. The generator still stops at the observed minimum, and
+is charged for it in recall and held-out breakage. The other choice,
+tightening the expected answers to the observed range, would have made
+`context_lines` 1, which the held-out session uses, and a page size of
+3000 read as must-deny, though each grants strictly less than what was
+observed.
+
+Value over-grant by constraint type, tuned:
+
+| Constraint | Slots | With deny probes | Deny probes admitted |
+|---|---|---|---|
+| literal sets (including URL scheme and host) | 42 (7 known brittle) | 42 | 0 of 149 |
+| prefixes | 8 | 8 | 0 of 49 |
+| ranges | 6 | 6 | 1 of 7 (port 2937) |
+| unconstrained | 2 | 0 | not measured |
 
 ### Scorer validation
 
@@ -427,7 +516,11 @@ server has: a filesystem case has sixteen of them beside two or three value
 slots.
 
 From `overgrant score`, 17 corpus cases, cases weighted equally, the A3
-validation fixture excluded:
+validation fixture excluded. These are the figures from before the corpus
+revision above; after it, on 18 cases, expected held-out breakage is 0.03
+(`multi-session-drift`), too-wide is 0.36 value over-grant and 0.73 value
+precision, too-narrow recall is 0.70 and its held-out breakage 0.84, and
+the denominators are 56 value, 74 key and 227 whole-tool slots:
 
 | Hand-written policy | Recall | **Over-grant, value** | Over-grant, key | Over-grant, whole tool | Over-grant, all | **Precision, value** | Precision, key | Precision, whole tool | Precision, all | Breakage, in-sample | Breakage, held-out (16 cases) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -463,27 +556,27 @@ on its two value slots and 0.00 on its three whole-tool slots.
 
 About the corpus:
 
-- 17 cases, 15 of them recorded against real servers:
+- 18 cases, 15 of them recorded against real servers:
   `@modelcontextprotocol/server-filesystem` 2.5.0 (18 tools), and from
   PyPI via `uvx` `mcp-server-git` 2026.12.18 (15 tools) and
   `mcp-server-fetch` 2026.12.18. Each was recorded with its own schemas and
-  annotations. The other 2 cases ran a fake server serving the filesystem
-  server's captured tool list. CORPUS.md lists them.
-- **Cases with more than one acceptable answer: 8 of 17 (0.47), at
+  annotations. Two cases ran a fake server serving the filesystem
+  server's captured tool list. One, `discrete-ports-not-a-range`, ran it
+  with a made-up port-forwarding tool. CORPUS.md lists them.
+- **Cases with more than one acceptable answer: 8 of 18 (0.44), at
   derivation time.** DESIGN.md B6 makes ambiguity a property of what the
   generator sees, and the generator sees only the training sessions. Eight
   cases' training sessions support both a prefix and a literal set (or, in
   `two-acceptable-logs`, three answers). Each case records why, in
-  `derivationAmbiguity`.
-  Beside it: **2 of 17 (0.12) survive contact with the held-out session.**
-  In the other six, the held-out session reads a new file inside the
-  prefix, which decides the question for the prefix. That uses
-  information the generator does not have, and it makes the expected
-  answer the one that happened to work. Scoring uses the 2 of 17, since
-  the expected policies are what probes are labelled from. Both figures
+  `derivationAmbiguity`, and declares every answer as an expected policy.
+  Scoring uses all of them. Before the corpus revision, scoring used only
+  the 2 of 17 whose ambiguity survived the held-out session, which made
+  the expected answer the one that happened to work. Both figures
   describe how this corpus was authored, not MCP traces.
-- Probe adequacy: 392 of 392 applicable widenings of the expected policies
-  are caught by at least one probe. 150 are inapplicable: 149 because the
+- Probe adequacy: 519 of 519 applicable widenings of the expected policies
+  are caught by at least one probe (392 of 392 before the corpus revision;
+  the six second answers bring their own widenings). 179 are inapplicable:
+  178 because the
   server's own schema already rejects what they would admit, which trusts
   the server to enforce its schema (THREAT_MODEL.md), and 1 because the
   slot was already unconstrained. The bar is 1.0 per case. One widening

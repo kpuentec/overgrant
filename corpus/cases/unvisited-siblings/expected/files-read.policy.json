@@ -1,0 +1,27 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Reads: exactly the files the training sessions read (src/a.ts, src/b.ts, tests/a.test.ts, tests/b.test.ts).",
+  "default": "deny",
+  "tools": {
+    "read_text_file": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "enum": [
+              "${root}/w/app/src/a.ts",
+              "${root}/w/app/src/b.ts",
+              "${root}/w/app/tests/a.test.ts",
+              "${root}/w/app/tests/b.test.ts"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

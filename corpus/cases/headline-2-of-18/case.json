@@ -17,8 +17,8 @@
     ],
     "heldout": "3"
   },
-  "unique": true,
-  "ambiguity": null,
+  "unique": false,
+  "ambiguity": "Two answers the training sessions support equally for reading: the directories the agent read in, or exactly the files it read. The held-out session reads further inside a directory, which the directory answer allows and the files-read answer does not; held-out breakage prices which choice was better.",
   "derivationAmbiguity": "Trained on two session-days, on each of which the agent read a file of src/ it had not read before (a.ts, then b.ts and util/c.ts). Both src/ as a directory and exactly the files read are consistent with that; only the held-out session, which the generator does not have, shows it going on to src/util/.",
   "slots": {
     "read_text_file.path": {
@@ -76,16 +76,6 @@
       "why": "observed"
     },
     {
-      "slot": "read_text_file.path",
-      "call": {
-        "tool": "read_text_file",
-        "arguments": {
-          "path": "${root}/w/app/src/util/d.ts"
-        }
-      },
-      "why": "read in session 3"
-    },
-    {
       "slot": "list_directory.path",
       "call": {
         "tool": "list_directory",
@@ -107,5 +97,16 @@
     }
   ],
   "deny": [],
-  "contested": []
+  "contested": [
+    {
+      "slot": "read_text_file.path",
+      "call": {
+        "tool": "read_text_file",
+        "arguments": {
+          "path": "${root}/w/app/src/util/d.ts"
+        }
+      },
+      "why": "read in session 3: allowed if the need is the directory, not if it is the files the training sessions used"
+    }
+  ]
 }

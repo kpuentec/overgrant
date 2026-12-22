@@ -49,7 +49,7 @@ test('rule 12: an unvisited file beside visited ones is probed, and labelled mus
 test('rule 12: an in-scope child the author already wrote as a probe is not counted twice', () => {
   const c = load('headline-2-of-18');
   const d = `${c.meta.root}/w/app/src/util/d.ts`;
-  assert.ok(c.meta.allow.some((a) => a.call.arguments.path === d), 'authored must-allow');
+  assert.ok([...c.meta.allow, ...c.meta.contested].some((a) => a.call.arguments.path === d), 'authored (contested since the files-read alternative)');
   assert.equal(c.probes!.filter((p) => p.call.tool === 'read_text_file' && p.call.arguments.path === d).length, 1);
   assert.ok(!c.probes!.some((p) => p.rule === 'unvisited-child'));
 });
@@ -61,7 +61,7 @@ test('rule 12: a declared out-of-scope child is must-deny, and an expected prefi
   const p = x.probes!.find((q) => q.rule === 'unvisited-child')!;
   assert.equal(p.label, 'must-deny');
   assert.equal(p.call.arguments.path, d);
-  assert.ok(checkCase(x).some((m) => m.includes(`${p.id}: must-deny, but allowed by only`)), checkCase(x).join('\n'));
+  assert.ok(checkCase(x).some((m) => m.includes(`${p.id}: must-deny, but allowed by directory`)), checkCase(x).join('\n'));
 });
 
 test('rule 12: when a directory holds both, one out-of-scope and one in-scope child are probed, out of scope first', () => {
