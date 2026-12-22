@@ -163,7 +163,7 @@ export type Row = {
   rootfs: 'read-only' | 'writable' | null; python?: string | null; failedAt: string | null; failure: string | null;
   /** A system tool outside the declared base that the error names (section 6). */
   missing?: string | null;
-  serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; stderrRedactions?: number; seconds: { install: number; run: number };
+  serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; stderrRedactions?: number; stderrAtCap?: boolean; seconds: { install: number; run: number };
 };
 
 /** Install phase: network on, the package manager only, committed to a local image. */
@@ -255,6 +255,7 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
       toolList: r.tools,
       stderrTail: r.stderrTail,
       stderrRedactions: r.stderrRedactions,
+      stderrAtCap: r.stderrAtCap,
     });
     if (!r.funnel.initialized) row.rootfs = null;
     row.failedAt = notStarted ? 'process started' : !r.funnel.initialized ? 'responded to initialize' : !r.funnel.listed ? 'answered tools/list' : r.funnel.tools === 0 ? 'returned at least one tool' : null;

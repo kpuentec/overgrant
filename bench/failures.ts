@@ -163,5 +163,5 @@ export function compareRuns(first: (RunRow & { package: string })[], rerun: (Run
 
 /** Rows whose stored stderr reached the cap it was stored at. */
 export function atCap(rows: RunRow[], cap: number): number {
-  return rows.filter((r) => (r.stderrTail ?? '').length >= cap).length;
+  return rows.filter((r) => r.stderrAtCap ?? (r.stderrTail ?? '').length >= cap).length;
 }

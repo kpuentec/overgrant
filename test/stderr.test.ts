@@ -55,7 +55,8 @@ test('the handshake stores stderr through the cap and redaction', async () => {
 });
 
 test('whether the tail was cut is recorded before redaction, because redaction shortens it', () => {
-  const raw = 'export SERVICE_API_TOKEN=' + 'v'.repeat(STDERR_CAP);
+  // Longer than the cap, with the assignment inside the kept tail.
+  const raw = 'pad '.repeat(100) + '\nexport SERVICE_API_TOKEN=' + 'v'.repeat(STDERR_CAP - 100);
   const r = storedStderr(raw);
   assert.equal(r.truncated, true);
   assert.ok(r.text.length < STDERR_CAP, 'the stored text is shorter than the cap after redaction');
