@@ -62,3 +62,12 @@ test('whether the tail was cut is recorded before redaction, because redaction s
   assert.ok(r.text.length < STDERR_CAP, 'the stored text is shorter than the cap after redaction');
   assert.equal(storedStderr('short').truncated, false);
 });
+
+test('each replacement is described for review by rule, name, length and character classes, never by value', () => {
+  const r = storedStderr('export SERVICE_API_TOKEN=s3cr3tvalue\naws AKIAIOSFODNN7EXAMPLE\nnonce Zx9Qw2Lr7Kp4Vb8Nm3Jt6Hy1Gf5Dc0Sa');
+  assert.equal(r.notes.length, r.redactions);
+  assert.ok(r.notes.includes('assignment SERVICE_API_TOKEN: 11 chars, digit+lower'), r.notes.join(' | '));
+  assert.ok(r.notes.some((n) => /^token aws-access-key-id$/.test(n)), r.notes.join(' | '));
+  assert.ok(r.notes.some((n) => /^entropy: 32 chars, digit\+lower\+upper$/.test(n)), r.notes.join(' | '));
+  for (const n of r.notes) assert.doesNotMatch(n, /s3cr3tvalue|AKIAIOSFODNN7EXAMPLE|Zx9Qw2/);
+});
