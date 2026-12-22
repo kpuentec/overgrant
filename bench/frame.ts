@@ -177,10 +177,11 @@ function main() {
   const date = String(snap.header.finished).slice(0, 10);
   const npm = readRows(`${DATA}npm-downloads-${date}.jsonl.gz`);
   const pypi = readRows(`${DATA}pypi-downloads-${date}.jsonl.gz`);
-  const exists = readRows(`${DATA}exists-${date}.jsonl.gz`) as { header: unknown; rows: unknown[] } | null;
+  const existsFiles = (Object.keys(ECOSYSTEMS) as Ecosystem[]).map((e) => readRows(`${DATA}exists-${e}-${date}.jsonl.gz`) as { header: unknown; rows: unknown[] } | null);
+  const exists = { header: existsFiles.map((x) => x?.header ?? null), rows: existsFiles.flatMap((x) => x?.rows ?? []) };
   const published: Published = {};
-  for (const r of (exists?.rows ?? []) as { ecosystem: Ecosystem; package: string; published: boolean | null }[]) (published[r.ecosystem] ??= {})[r.package] = r.published;
-  const out = { snapshot: snap.header, downloads: { npm: npm?.header ?? null, pypi: pypi?.header ?? null, exists: exists?.header ?? null }, ...phase1(snap.servers, { ...(npm ? { npm: npm.rows } : {}), ...(pypi ? { pypi: pypi.rows } : {}) }, published) };
+  for (const r of exists.rows as { ecosystem: Ecosystem; package: string; published: boolean | null }[]) (published[r.ecosystem] ??= {})[r.package] = r.published;
+  const out = { snapshot: snap.header, downloads: { npm: npm?.header ?? null, pypi: pypi?.header ?? null, exists: exists.header }, ...phase1(snap.servers, { ...(npm ? { npm: npm.rows } : {}), ...(pypi ? { pypi: pypi.rows } : {}) }, published) };
   writeFileSync(`${DATA}phase1-${date}.json`, JSON.stringify(out, null, 2) + '\n');
   const brief = JSON.parse(JSON.stringify(out));
   for (const e of Object.keys(brief.ecosystems)) brief.ecosystems[e].head.top100 = `${out.ecosystems[e as Ecosystem].head.top100.length} entries (in the file)`;

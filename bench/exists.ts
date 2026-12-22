@@ -6,9 +6,9 @@
  * but the download service has no data", which is no data and never zero.
  *
  * npm: registry.npmjs.org abbreviated metadata. PyPI: pypi.org's JSON API.
- * One request a second, the shared conduct of crawl.ts. Run after both
- * download passes have finished.
- * Writes bench/data/exists-<snapshot date>.jsonl.gz.
+ * One request a second, the shared conduct of crawl.ts. Run per ecosystem
+ * once its download pass has finished: `node dist/bench/exists.js npm|pypi`.
+ * Writes bench/data/exists-<ecosystem>-<snapshot date>.jsonl.gz.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -23,12 +23,14 @@ const ENDPOINT = {
 } as const;
 
 async function main() {
-  const snap = readSnapshot(process.argv[2]);
+  const only = process.argv[2] as keyof typeof ENDPOINT;
+  if (!(only in ENDPOINT)) throw new Error('usage: node dist/bench/exists.js npm|pypi [snapshot]');
+  const snap = readSnapshot(process.argv[3]);
   const date = String(snap.header.finished).slice(0, 10);
   const todo: { ecosystem: keyof typeof ENDPOINT; package: string }[] = [];
-  for (const e of Object.keys(ENDPOINT) as (keyof typeof ENDPOINT)[]) {
+  for (const e of [only]) {
     const file = `${DATA}${e}-downloads-${date}.jsonl.gz`;
-    if (!existsSync(file)) throw new Error(`${file} is missing: run both download passes first`);
+    if (!existsSync(file)) throw new Error(`${file} is missing: run the ${e} download pass first`);
     const rows: Row[] = gunzipSync(readFileSync(file)).toString('utf8').trim().split('\n').slice(1).map((l) => JSON.parse(l));
     for (const r of rows) if (stateOf(r) === 'absent') todo.push({ ecosystem: e, package: r.package });
   }
@@ -43,8 +45,8 @@ async function main() {
       out.push({ ...t, status: null, published: null, error: (e as Error).message });
     }
   }
-  const header = { kind: 'overgrant-exists/0', snapshot: snap.file.split('/').pop(), endpoints: { npm: 'https://registry.npmjs.org/<package>', pypi: 'https://pypi.org/pypi/<package>/json' }, checked: todo.length, userAgent: USER_AGENT, finished: new Date().toISOString() };
-  writeFileSync(`${DATA}exists-${date}.jsonl.gz`, gzipSync([JSON.stringify(header), ...out.map((r) => JSON.stringify(r))].join('\n') + '\n'));
+  const header = { kind: 'overgrant-exists/0', ecosystem: only, snapshot: snap.file.split('/').pop(), endpoint: { npm: 'https://registry.npmjs.org/<package>', pypi: 'https://pypi.org/pypi/<package>/json' }[only], checked: todo.length, userAgent: USER_AGENT, finished: new Date().toISOString() };
+  writeFileSync(`${DATA}exists-${only}-${date}.jsonl.gz`, gzipSync([JSON.stringify(header), ...out.map((r) => JSON.stringify(r))].join('\n') + '\n'));
   console.log(JSON.stringify({ ...header, notOnRegistry: out.filter((r) => r.published === false).length, published: out.filter((r) => r.published === true).length, unknown: out.filter((r) => r.published === null).length }));
 }
 
