@@ -7,6 +7,7 @@ import { neededFailures } from '../score/catalogue.js';
 import { derive, GENERATOR_PHASES } from '../policy/derive.js';
 import { loadPolicy } from '../score/policy.js';
 import { UsageError } from './record.js';
+import { calibrate, sweep, type Calibration, type EstimatorSweep, type Sweep } from '../score/sweep.js';
 
 /**
  * overgrant score: score policies against the corpus (DESIGN.md A3).
@@ -21,13 +22,15 @@ export interface ScoreArgs {
   case?: string;
   policy?: string;
   json: boolean;
+  /** M4 phase 3: sweep the prefix threshold of both estimators, and calibrate. */
+  sweep: boolean;
 }
 
 /** The corpus shipped in this checkout: <repo>/corpus, from dist/src/commands. */
 export const DEFAULT_CORPUS = fileURLToPath(new URL('../../../corpus', import.meta.url));
 
 export function parseScoreArgs(argv: string[]): ScoreArgs {
-  const out: ScoreArgs = { corpus: DEFAULT_CORPUS, json: false };
+  const out: ScoreArgs = { corpus: DEFAULT_CORPUS, json: false, sweep: false };
   for (let i = 0; i < argv.length; i++) {
     const f = argv[i];
     const val = () => {
@@ -36,6 +39,7 @@ export function parseScoreArgs(argv: string[]): ScoreArgs {
       return v;
     };
     if (f === '--json') out.json = true;
+    else if (f === '--sweep') out.sweep = true;
     else if (f === '--case') out.case = val();
     else if (f === '--policy') out.policy = val();
     else if (f === '--corpus') out.corpus = val();
@@ -241,7 +245,60 @@ export function renderScore(r: ScoreRun): string {
   return out.join('\n') + '\n';
 }
 
+export interface SweepRun extends Sweep {
+  /** Calibration of each estimator at its own optimum, and at the fixed gates alone. */
+  calibration: { counts: Calibration; goodTuring: Calibration; gates: Calibration };
+}
+
+export function runSweep(a: ScoreArgs): SweepRun {
+  const cases = listCases(a.corpus).map((n) => loadCase(join(a.corpus, 'cases', n)));
+  for (const c of cases) {
+    const problems = checkCase(c);
+    if (problems.length) throw new Error(`case ${c.meta.name} is broken:\n  ${problems.join('\n  ')}`);
+  }
+  const s = sweep(cases);
+  const at = (e: EstimatorSweep) => e.points[e.optimum.index]!.rule!;
+  return { ...s, calibration: { counts: calibrate(cases, at(s.counts)), goodTuring: calibrate(cases, at(s.goodTuring)), gates: calibrate(cases, s.phase2.rule!) } };
+}
+
+const f2 = (x: number | null | undefined) => (x == null ? 'n/a' : x.toFixed(2));
+
+export function renderSweep(r: SweepRun): string {
+  const out: string[] = [];
+  out.push(`overgrant score --sweep  ${r.cases} corpus cases; each policy derived from the training sessions only`);
+  out.push(`optimum: minimises ${r.objective}`);
+  out.push('');
+  const row = (t: string, p: { recall?: number | null; overGrantValue: number | null; precisionValue?: number | null; breakageHeldOut: number | null; prefixes?: number }) =>
+    `${t.padEnd(36)}${f2(p.recall).padEnd(8)}${f2(p.overGrantValue).padEnd(18)}${f2(p.precisionValue).padEnd(17)}${f2(p.breakageHeldOut).padEnd(19)}${p.prefixes ?? ''}`;
+  const head = `${'threshold'.padEnd(36)}${'recall'.padEnd(8)}${'over-grant-value'.padEnd(18)}${'precision-value'.padEnd(17)}${'breakage-held-out'.padEnd(19)}prefixes`;
+  out.push(head);
+  out.push(row('floor (no prefixes)', r.floor));
+  out.push(row('phase 2 (the fixed gates alone)', r.phase2));
+  for (const e of [r.counts, r.goodTuring]) {
+    out.push('');
+    out.push(`${e.estimator}`);
+    out.push(head);
+    e.points.forEach((p, i) => out.push(row(p.threshold + (i === e.optimum.index ? '  <- optimum' : ''), p)));
+    const o = e.points[e.optimum.index]!;
+    out.push(`  optimum: ${o.threshold}${e.optimum.atMinimum ? ', AT THE MINIMUM THRESHOLD' : ''}`);
+    if (e.optimum.atMinimum) out.push('  The optimum sits at the minimum threshold. Read that as evidence that the corpus cannot see the cost of generalising, not that a low threshold is good.');
+  }
+  for (const [name, c] of [['good-turing at its optimum', r.calibration.goodTuring], ['counts at its optimum', r.calibration.counts], ['the fixed gates alone', r.calibration.gates]] as const) {
+    out.push('');
+    out.push(`calibration, ${name}: ${c.slots.length} slots with held-out observations; Brier ${f2(c.brier)}`);
+    out.push(`  ${'predicted'.padEnd(12)}${'slots'.padEnd(7)}${'mean-predicted'.padEnd(16)}mean-observed`);
+    for (const b of c.bins) out.push(`  ${`${b.from.toFixed(1)}-${b.to.toFixed(1)}`.padEnd(12)}${String(b.slots).padEnd(7)}${f2(b.meanPredicted).padEnd(16)}${f2(b.meanObserved)}`);
+    out.push(`  by tier (counts' confidence): ${c.tiers.map((t) => `${t.tier} ${t.slots} slots, observed ${f2(t.meanObserved)}`).join('; ')}`);
+  }
+  return out.join('\n') + '\n';
+}
+
 export function runScore(a: ScoreArgs): number {
+  if (a.sweep) {
+    const s = runSweep(a);
+    process.stdout.write(a.json ? JSON.stringify(s, null, 2) + '\n' : renderSweep(s));
+    return 0;
+  }
   const r = runScoring(a);
   process.stdout.write(a.json ? JSON.stringify(r, null, 2) + '\n' : renderScore(r));
   return 0;

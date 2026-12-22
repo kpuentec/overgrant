@@ -117,3 +117,23 @@ test('overgrant score --sweep: both curves, the optimum and its diagnostic, and 
   assert.equal(typeof j.counts.optimum.atMinimum, 'boolean');
   assert.equal(typeof j.goodTuring.optimum.atMinimum, 'boolean');
 });
+
+test('overgrant policy: the default phase is tuned; --phase picks the floor or phase 2; prefixes are rendered with their evidence', async () => {
+  const { cpSync, mkdirSync } = await import('node:fs');
+  const { tempDir } = await import('./helpers.js');
+  const home = tempDir('overgrant-policy-phase-');
+  mkdirSync(join(home, 'sessions'), { recursive: true });
+  for (const n of ['1', '2']) cpSync(join(CORPUS, 'cases', 'named-files-not-a-prefix', 'sessions', `${n}.jsonl`), join(home, 'sessions', `named-${n}.jsonl`));
+  const env = { OVERGRANT_HOME: home };
+  const tuned = (await runCli(['policy'], { env })).stdout.toString();
+  assert.match(tuned, /phase tuned: .*Good-Turing/);
+  // The two config files are re-read on both days: missing mass 0, so the tuned rule keeps the literal set.
+  assert.match(tuned, /path {2}one of 2: .*app\.toml.*logging\.toml/);
+  assert.doesNotMatch(tuned, /under /);
+  const phase2 = (await runCli(['policy', '--phase', 'prefix'], { env })).stdout.toString();
+  assert.match(phase2, /path {2}under \/private\/tmp\/ogc\/named-files-not-a-prefix\/w\/app\/config \(trace-only: 2 distinct children across 2 session-days, missing mass 0\.00\)/);
+  const floor = (await runCli(['policy', '--phase', 'literal'], { env })).stdout.toString();
+  assert.match(floor, /phase literal: literal sets only/);
+  const bad = await runCli(['policy', '--phase', 'nope'], { env });
+  assert.notEqual(bad.code, 0);
+});

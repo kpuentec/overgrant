@@ -34,9 +34,14 @@ import { normalizePath, pathUnder, pathUnderPattern, POLICY_FORMAT } from '../sc
  * generalised. Values under no prefix stay literal. Failed calls never
  * contribute, because only granting calls reach a slot. Each prefix records
  * its knowledge source and its evidence.
+ *
+ * Phase 3 (`tuned`): the same, with the prefix decided by the estimator the
+ * threshold sweep chose (TUNED_RULE). Every constrained slot also reports
+ * its confidence: a predicted chance of breakage (Good-Turing over the units
+ * the rule admits, session-days as the unit) and a coarse tier.
  */
 
-export const GENERATOR_PHASES = ['literal', 'prefix'] as const;
+export const GENERATOR_PHASES = ['literal', 'prefix', 'tuned'] as const;
 /** Gate 1 (DESIGN.md A2): no generalisation beyond a literal set on evidence from fewer than two session-days. */
 export const PREFIX_MIN_SESSION_DAYS = 2;
 /** A directory is generalised only when the agent touched several distinct children of it (A2): here, two. */
@@ -49,8 +54,38 @@ export type PrefixRule =
   | { estimator: 'good-turing'; minMissingMass: number };
 
 /** The Good-Turing missing mass over (unit, species) incidences; a repeated pair counts once. */
-export function missingMass(_incidences: [string, string][]): { incidences: number; singletons: number; estimate: number | null } {
-  throw new Error('not implemented');
+export function missingMass(incidences: [string, string][]): { incidences: number; singletons: number; estimate: number | null } {
+  const pairs = new Set(incidences.map(([u, s]) => JSON.stringify([u, s])));
+  const units = new Map<string, number>();
+  for (const p of pairs) {
+    const sp = JSON.parse(p)[1] as string;
+    units.set(sp, (units.get(sp) ?? 0) + 1);
+  }
+  const singletons = [...units.values()].filter((n) => n === 1).length;
+  return { incidences: pairs.size, singletons, estimate: pairs.size ? singletons / pairs.size : null };
+}
+
+/** Phase 2's rule, and the minimum of the counts sweep: the fixed gates alone. */
+export const GATES_ONLY: PrefixRule = { estimator: 'counts', minChildren: PREFIX_MIN_CHILDREN, minSessionDays: PREFIX_MIN_SESSION_DAYS };
+
+/**
+ * Phase 3's choice, by the sweep (`overgrant score --sweep`): Good-Turing,
+ * at the most conservative point of its optimal plateau, 0 < t <= 1/3 on
+ * this corpus. Two cases bound the plateau: named-files-not-a-prefix
+ * (missing mass 0, a wrong prefix) and two-acceptable-logs (1/3, a right
+ * one). A threshold resting on two cases is provisional.
+ */
+export const TUNED_RULE: PrefixRule = { estimator: 'good-turing', minMissingMass: 0.3 };
+
+function checkRule(rule: PrefixRule): void {
+  if (rule.estimator === 'counts' && (rule.minChildren < PREFIX_MIN_CHILDREN || rule.minSessionDays < PREFIX_MIN_SESSION_DAYS)) {
+    throw new Error(`a counts threshold below the fixed gate (${PREFIX_MIN_CHILDREN} children, ${PREFIX_MIN_SESSION_DAYS} session-days) is not allowed`);
+  }
+}
+
+/** The tier is raw counts made coarse: session-days of evidence, nothing estimated. */
+export function tierOf(sessionDays: number): Tier {
+  return sessionDays <= 1 ? 'single-session-day' : sessionDays === 2 ? 'thin' : sessionDays <= 4 ? 'moderate' : 'strong';
 }
 
 export type Tier = 'single-session-day' | 'thin' | 'moderate' | 'strong';
@@ -186,7 +221,13 @@ function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string
   return { calls, surface, surfaceFingerprint };
 }
 
-const days = (xs: Observed[]) => new Set(xs.map((x) => `${x.session} ${x.day}`)).size;
+/** Each slot record of each granting call (successful, while offered), named as derived slots are: `T.position`. */
+export function observeGranting(sessions: SessionInput[]): { slot: string; record: SlotRecord }[] {
+  return observe(sessions).calls.filter((c) => c.ok && c.offered).flatMap((c) => c.args.slots.map((r) => ({ slot: `${c.tool}.${r.slot}`, record: r })));
+}
+
+const dayKey = (x: Observed) => `${x.session} ${x.day}`;
+const days = (xs: Observed[]) => new Set(xs.map(dayKey)).size;
 const sessionsOf = (xs: Observed[]) => new Set(xs.map((x) => x.session)).size;
 const key = (v: unknown) => JSON.stringify(v);
 const sortValues = (vs: unknown[]) => vs.sort((a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
@@ -219,7 +260,7 @@ const node = (): Node => ({ children: new Map() });
 const parentOf = (p: string) => (p === '/' ? null : p.slice(0, p.lastIndexOf('/')) || '/');
 
 /** Phase 2: which directories of a path slot earn a prefix. */
-function prefixesFor(leaf: Leaf): PathPrefix[] {
+function prefixesFor(leaf: Leaf, rule: PrefixRule): PathPrefix[] {
   const byDir = new Map<string, { children: Set<string>; calls: Observed[] }>();
   for (const { r, call } of leaf.records) {
     const v = typeof r.value === 'string' ? normalizePath(r.value) : null;
@@ -230,15 +271,42 @@ function prefixesFor(leaf: Leaf): PathPrefix[] {
     g.calls.push(call);
     byDir.set(d, g);
   }
+  const mass = (d: string) =>
+    missingMass(leaf.records.flatMap(({ r, call }) => {
+      const v = typeof r.value === 'string' ? normalizePath(r.value) : null;
+      return v !== null && parentOf(v) === d ? [[dayKey(call), v] as [string, string]] : [];
+    })).estimate ?? 0;
+  const passes = (children: number, sessionDays: number, mm: number) =>
+    children >= PREFIX_MIN_CHILDREN &&
+    sessionDays >= PREFIX_MIN_SESSION_DAYS &&
+    (rule.estimator === 'counts' ? children >= rule.minChildren && sessionDays >= rule.minSessionDays : mm >= rule.minMissingMass);
   const earned = [...byDir.entries()]
-    .filter(([, g]) => g.children.size >= PREFIX_MIN_CHILDREN && days(g.calls) >= PREFIX_MIN_SESSION_DAYS)
-    .map(([prefix, g]) => ({ prefix, knowledge: 'trace-only' as const, children: [...g.children].sort(), sessionDays: days(g.calls) }))
+    .map(([prefix, g]) => ({ prefix, knowledge: 'trace-only' as const, children: [...g.children].sort(), sessionDays: days(g.calls), missingMass: mass(prefix) }))
+    .filter((p) => passes(p.children.length, p.sessionDays, p.missingMass))
     .sort((a, b) => (a.prefix < b.prefix ? -1 : 1));
   // A prefix under another earned prefix adds nothing.
   return earned.filter((p) => !earned.some((o) => o !== p && pathUnder(p.prefix, o.prefix)));
 }
 
-function constrain(leaf: Leaf, phase: GeneratorPhase): { schema: Schema; slot: Omit<DerivedSlot, 'slot' | 'evidence'> } {
+/**
+ * The confidence of a constrained slot (DESIGN.md A2): the Good-Turing
+ * chance that the next session-day uses a value the rule does not admit,
+ * over the units the rule admits (each literal value, each scheme and host,
+ * each prefix as one unit), with the tier beside it.
+ */
+function confidence(leaf: Leaf, slot: Omit<DerivedSlot, 'slot' | 'evidence'>): Confidence | undefined {
+  if (slot.constraint !== 'literal') return undefined;
+  const unit = (r: SlotRecord): string => {
+    if (slot.over === 'scheme-and-host') return `${r.url!.scheme}://${r.url!.host.toLowerCase()}`;
+    const v = typeof r.value === 'string' ? normalizePath(r.value) : null;
+    const p = v === null ? undefined : slot.prefixes?.find((x) => pathUnder(v, x.prefix));
+    return p ? `prefix ${p.prefix}` : `value ${key(r.value)}`;
+  };
+  const m = missingMass(leaf.records.map(({ r, call }) => [dayKey(call), unit(r)]));
+  return { predictedBreakage: m.estimate, incidences: m.incidences, singletons: m.singletons, tier: tierOf(days(leaf.records.map((x) => x.call))) };
+}
+
+function constrain(leaf: Leaf, phase: GeneratorPhase, rule: PrefixRule): { schema: Schema; slot: Omit<DerivedSlot, 'slot' | 'evidence'> } {
   const rs = leaf.records.map((x) => x.r);
   const types = [...new Set(rs.map((r) => r.type))].sort();
   const typeOf = types.length === 1 ? types[0]! : types;
@@ -274,15 +342,15 @@ function constrain(leaf: Leaf, phase: GeneratorPhase): { schema: Schema; slot: O
   const values: unknown[] = [];
   for (const r of rs) if (!values.some((v) => key(v) === key(r.value))) values.push(r.value);
   sortValues(values);
-  if (phase === 'prefix' && rs.every((r) => r.shape === 'path')) {
-    const prefixes = prefixesFor(leaf);
+  if (phase !== 'literal' && rs.every((r) => r.shape === 'path')) {
+    const prefixes = prefixesFor(leaf, rule);
     if (prefixes.length) {
       const rest = values.filter((v) => !prefixes.some((p) => typeof v === 'string' && pathUnder(v, p.prefix)));
       const branches: Schema[] = prefixes.map((p) => ({
         type: 'string',
         'x-overgrant-pathUnder': [p.prefix],
         pattern: pathUnderPattern(p.prefix),
-        'x-overgrant-derivation': { knowledge: p.knowledge, children: p.children.length, sessionDays: p.sessionDays },
+        'x-overgrant-derivation': { knowledge: p.knowledge, children: p.children.length, sessionDays: p.sessionDays, missingMass: p.missingMass, estimator: rule.estimator },
       }));
       if (rest.length) branches.push({ enum: rest });
       return { schema: branches.length === 1 ? branches[0]! : { anyOf: branches }, slot: { constraint: 'literal', over: 'value', values: rest, prefixes } };
@@ -298,22 +366,23 @@ function evidence(leaf: Leaf): SlotEvidence {
 }
 
 /** Build the schema of one node; collect the slot entries on the way. */
-function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[], phase: GeneratorPhase): Schema {
+function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[], phase: GeneratorPhase, rule: PrefixRule): Schema {
   const name = (p: string[]) => `${tool}.${p.join('.').replace(/\.\[\]/g, '[]')}`;
   const arr = n.children.get('[]');
   const props = [...n.children.entries()].filter(([k]) => k !== '[]');
   if (props.length > 0) {
     const properties: Record<string, Schema> = {};
-    for (const [k, child] of props.sort(([a], [b]) => (a < b ? -1 : 1))) properties[k] = schemaOf(child, [...path, k], tool, out, phase);
+    for (const [k, child] of props.sort(([a], [b]) => (a < b ? -1 : 1))) properties[k] = schemaOf(child, [...path, k], tool, out, phase, rule);
     return { type: 'object', properties, additionalProperties: false };
   }
-  if (arr) return { type: 'array', items: schemaOf(arr, [...path, '[]'], tool, out, phase) };
+  if (arr) return { type: 'array', items: schemaOf(arr, [...path, '[]'], tool, out, phase, rule) };
   if (n.leaf) {
     const shapes = new Set(n.leaf.records.map((x) => x.r.shape));
     if (shapes.size === 1 && shapes.has('empty-object')) return { type: 'object', additionalProperties: false };
     if (shapes.size === 1 && shapes.has('empty-array')) return { type: 'array', items: { enum: [] } };
-    const { schema, slot } = constrain(n.leaf, phase);
-    out.push({ slot: name(path), ...slot, evidence: evidence(n.leaf) });
+    const { schema, slot } = constrain(n.leaf, phase, rule);
+    const conf = confidence(n.leaf, slot);
+    out.push({ slot: name(path), ...slot, evidence: evidence(n.leaf), ...(conf ? { confidence: conf } : {}) });
     return schema;
   }
   return { type: 'object', additionalProperties: false };
@@ -321,6 +390,8 @@ function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[], pha
 
 export function derive(sessions: SessionInput[], opts: { binding?: Record<string, unknown>; phase?: GeneratorPhase; prefixRule?: PrefixRule } = {}): Derivation {
   const phase = opts.phase ?? 'literal';
+  const rule = opts.prefixRule ?? (phase === 'tuned' ? TUNED_RULE : GATES_ONLY);
+  checkRule(rule);
   const { calls, surface, surfaceFingerprint } = observe(sessions);
   const granting = calls.filter((c) => c.ok && c.offered);
   const toolNames = [...new Set([...surface, ...calls.filter((c) => c.offered).map((c) => c.tool)])].sort();
@@ -362,7 +433,7 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
       }
     }
     const slots: DerivedSlot[] = [];
-    const args = schemaOf(root, [], tool, slots, phase);
+    const args = schemaOf(root, [], tool, slots, phase, rule);
     // Keys present in every granting call are required; the rest are optional, but still the only keys allowed.
     const required = [...new Set(mine.flatMap((c) => c.args.keys))].filter((k) => mine.every((c) => c.args.keys.includes(k))).sort();
     if (required.length) args.required = required;
@@ -374,7 +445,8 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     }
     tools.push({ tool, decision: 'allow', evidence: ev, slots });
     // A call whose arguments were not an object cannot be described by a closed object; it is not granted.
-    policyTools[tool] = { decision: 'allow', evidence: { ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}) }, arguments: args };
+    const confidences = Object.fromEntries(slots.filter((x) => x.confidence).map((x) => [x.slot.slice(tool.length + 1), x.confidence]));
+    policyTools[tool] = { decision: 'allow', evidence: { ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}), ...(Object.keys(confidences).length ? { slots: confidences } : {}) }, arguments: args };
   }
 
   const ungranted = [...new Set(calls.filter((c) => !c.offered && c.ok).map((c) => c.tool))].sort().map((tool) => ({ tool, calls: calls.filter((c) => c.tool === tool && c.ok && !c.offered).length }));
@@ -383,9 +455,11 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     description:
       phase === 'literal'
         ? 'Derived by overgrant from recorded sessions: literal sets only (M4 phase 1, the floor).'
-        : 'Derived by overgrant from recorded sessions: literal sets, and path prefixes where two session-days of evidence show the agent going to new places in a directory (M4 phase 2, trace-only).',
+        : rule.estimator === 'counts'
+          ? `Derived by overgrant from recorded sessions: literal sets, and path prefixes where at least ${rule.minChildren} children of a directory across at least ${rule.minSessionDays} session-days show the agent going to new places in it (trace-only).`
+          : `Derived by overgrant from recorded sessions: literal sets, and path prefixes where, past the fixed gates, the Good-Turing estimate that the next session-day reaches a child not yet seen is at least ${rule.minMissingMass} (trace-only).`,
     default: 'deny',
-    generator: { name: 'overgrant', version: VERSION, phase },
+    generator: { name: 'overgrant', version: VERSION, phase, ...(phase !== 'literal' ? { prefixRule: rule } : {}) },
     ...(opts.binding ? { binding: opts.binding } : {}),
     derivedFrom: { sessions: sessions.length, sessionDays: days(calls), surfaceFingerprint },
     tools: policyTools,

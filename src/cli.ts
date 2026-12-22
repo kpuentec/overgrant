@@ -11,8 +11,8 @@ const USAGE = `overgrant ${VERSION}
 usage:
   overgrant record [--profile <label>] [--server-id <label>] -- <command> [args...]
   overgrant report [--binding <id>] [--json]
-  overgrant policy [--binding <id>] [--json]
-  overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--json]
+  overgrant policy [--binding <id>] [--phase literal|prefix|tuned] [--json]
+  overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--sweep] [--json]
   overgrant wedge  [--client <name>] [--server <name>] [--config <path>] [--profile <label>] [--local]
   overgrant --version
 `;

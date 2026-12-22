@@ -154,7 +154,9 @@ test('overgrant policy: one binding derives without --binding; several need it; 
   assert.match(two.stderr.toString(), /needs --binding[\s\S]*corpus:git-review[\s\S]*corpus:url-hosts/);
   const one = await runCli(['policy', '--binding', 'corpus:url-hosts'], { env });
   assert.equal(one.code, 0);
-  assert.match(one.stdout.toString(), /fetch .*\n {4}max_length {2}one of 1: 5000\n {4}url {2}scheme and host one of 1: "https:\/\/docs\.python\.org"/);
+  assert.match(one.stdout.toString(), /fetch .*\n {4}max_length {2}one of 1: 5000 .*\n {4}url {2}scheme and host one of 1: "https:\/\/docs\.python\.org"/);
+  // Phase 3: each constrained slot shows its confidence. One session-day: every value is new, so the estimate is 1.
+  assert.match(one.stdout.toString(), /max_length {2}one of 1: 5000 {2}\[predicted breakage 1\.00, single-session-day\]/);
   const none = await runCli(['policy', '--binding', 'nope'], { env });
   assert.equal(none.code, 1);
 });
@@ -173,7 +175,7 @@ test('prefix: two distinct children of a directory across two session-days earn 
   assert.ok(!ok('/w/app/tests/a.ts') && !ok('/w/app/a.ts') && !ok('/w/app/srcx/a.ts'), 'never above it, whole segments only');
   assert.ok(!ok('/w/app/src/../secrets/.env'), 'a traversal is denied');
   const slot = d.tools.find((t) => t.tool === 'read')!.slots[0]!;
-  assert.deepEqual(slot.prefixes, [{ prefix: '/w/app/src', knowledge: 'trace-only', children: ['/w/app/src/a.ts', '/w/app/src/b.ts'], sessionDays: 2 }]);
+  assert.deepEqual(slot.prefixes, [{ prefix: '/w/app/src', knowledge: 'trace-only', children: ['/w/app/src/a.ts', '/w/app/src/b.ts'], sessionDays: 2, missingMass: 1 }]);
   const schema = (d.policy.tools as any).read.arguments.properties.path;
   assert.equal(schema['x-overgrant-derivation'].knowledge, 'trace-only', 'the emitted rule records its knowledge source');
 });
