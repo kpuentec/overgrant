@@ -1,0 +1,139 @@
+# Benchmark methodology (M5)
+
+This document is written before the code it governs, and changed only by
+dated notes. Results are in [RESULTS.md](RESULTS.md); raw data and the
+frame are in [data/](data/).
+
+## 1. What this can and cannot claim
+
+The benchmark observes **declared capability only**: what a server lists in
+its answer to `tools/list`, with the names, descriptions, input schemas and
+annotations it gives. Nothing else.
+
+It **cannot measure over-grant.** Over-grant is the gap between what is
+granted and what an agent needs, and need is only visible in recorded use.
+The benchmark never sees use. It never invokes a tool, so it cannot say
+what any tool does, only what the server says about it.
+
+So the honest headline combines two measurements, and always says which
+is which:
+
+> "The median server grants N tools *(benchmark: declared capability)*.
+> In the sessions I recorded, agents exercised 2 of 18 *(overgrant's own
+> recordings, one server, a handful of tasks)*."
+
+Rules that follow, and that any writeup of these results must keep:
+
+- No benchmark figure is phrased as if servers were measured in use. "A
+  server grants N tools" is allowed; "agents use M of them" is allowed only
+  when it cites recorded sessions, and never as a property of the
+  benchmark population.
+- A judgement this project makes from a name or a schema (a tool "looks
+  destructive", a description "looks like an instruction") is labelled as
+  a heuristic each time it is reported. It is not what the tool does.
+- A server's annotation is reported as a claim. Where the claim and the
+  shape disagree, that is reported as claims versus shape, never as a lie.
+- Every population figure names its population (head census, stratified
+  stratum, or full registry, DESIGN.md B8). They are not blended.
+- Numbers only in RESULTS.md. Interpretation is limited to what the data
+  supports, and lives here or in clearly marked notes.
+
+## 2. Populations
+
+As DESIGN.md B8: three populations, reported separately.
+
+- **Head census**: the most-installed locally launchable, credential-free
+  servers by a public install signal, enumerated completely. The headline,
+  if the signal covers enough of the registry (section 4, open question 7).
+  If it does not, a published curated list is used instead, its curator
+  and criteria are published, and it is described as curated, never as
+  representative.
+- **Stratified sample**: strata of transport shape, namespace kind and
+  install tier, each publisher capped at three servers, a published seed.
+- **Full registry**: totals, capped and uncapped, as context only.
+
+## 3. Definitions
+
+- **Registry snapshot**: every server's latest version
+  (`version=latest`) from the official registry API,
+  `https://registry.modelcontextprotocol.io/v0/servers`, followed by cursor
+  until the API returns no next cursor. The snapshot date is the date the
+  crawl finished. Coverage is complete when the crawl ends on an empty
+  cursor; anything less is reported as a partial crawl.
+- **Publisher**: the namespace before the slash in the server name
+  (`io.github.someone/x` has publisher `io.github.someone`).
+- **Locally launchable**: the latest version declares at least one package
+  whose transport is `stdio`.
+- **npm-packaged**: a locally launchable server with a `stdio` package
+  whose `registryType` is `npm`. The first such package, in the order the
+  registry lists them, is the server's npm package.
+- **Credential-free**: the package declares no environment variable and no
+  argument that is required (`isRequired: true`) and either marked secret
+  (`isSecret: true`) or named like a credential: the name matches
+  `/(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|BEARER|COOKIE|SESSION)/i`.
+  A stricter variant, no required environment variable at all, is
+  reported beside it. A declaration is the publisher's; a server that
+  needs a credential it did not declare is found in the funnel, not here.
+- **Install signal**: npm's public download counts,
+  `https://api.npmjs.org/downloads/`. Each package's daily downloads over
+  the 60 days ending two days before the snapshot date, split into two
+  consecutive 30-day windows. The later window is the signal; the earlier
+  one is used only to test stability.
+- **Usable signal**: the npm API returns a count for the package. A
+  package npm does not know has no signal. A count of zero is a usable
+  signal and is reported separately.
+- **Stability of the head**: the overlap between the top 100 by the later
+  window and the top 100 by the earlier window, and the share of the top
+  100's downloads held by its top 5 and top 10.
+
+## 4. Open question 7: does the install signal cover enough?
+
+Measured, for the credential-free npm-packaged servers and for all locally
+launchable credential-free servers (npm is the only ecosystem queried, so
+the second fraction is the honest coverage of the head census):
+
+- coverage: the fraction with a usable signal
+- the distribution of the signal: quantiles, and how many packages
+  exceed 10, 100, 1,000 and 10,000 downloads in the window
+- the stability and concentration of the top 100, as defined above
+
+The decision rule, fixed before the numbers are seen: the head census is
+built from the install signal if at least 300 credential-free locally
+launchable servers have a usable non-zero signal, and the top 100 by the
+later window overlaps the top 100 by the earlier window by at least 70.
+Otherwise the curated fallback is used, and the reason is stated.
+
+## 5. Client conduct
+
+- Identification: every request carries the user agent
+  `overgrant-benchmark/0.1 (read-only research crawl)`. It names the tool
+  and what it is doing; it names no person.
+- Rate: at most one request per second to the registry, and at most two
+  per second to the npm downloads API. A failed request is retried at most
+  three times with a growing pause, then recorded as failed.
+- Read-only public endpoints only. No authentication, no credentials, no
+  attempt to reach anything the API does not list.
+
+## 6. Container isolation (phase 2)
+
+Written before the harness exists. Not yet written.
+
+## 7. The harness (phase 3)
+
+Per server: initialize, `tools/list`, disconnect. No tool is ever invoked,
+read-only or otherwise. Reported as a funnel: sampled, container built,
+process started, responded to initialize, answered `tools/list`, returned
+at least one tool. Details to be written before the harness.
+
+## 8. Measurements (phase 4)
+
+To be written before the analysis. Heuristic measurements (name-and-schema
+destructiveness, annotation mismatch, injection indicators) are labelled as
+heuristics wherever they appear.
+
+## 9. Ethics
+
+Aggregate statistics only. No maintainer or server is named in a negative
+finding without disclosure first. Anything that looks genuinely dangerous
+in a specific server stops publication and is reported to the maintainer
+of this project first.
