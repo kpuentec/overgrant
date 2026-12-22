@@ -202,8 +202,8 @@ The snapshot header's `complete` field records this.
   policy asks for something (contact details, a rate, a different data
   source), it is provided, or the site is left alone. It is never crawled
   around.
-- Rate: at most one request per second to the registry and to the npm
-  downloads API, and for pypistats.org at most one
+- Rate: at most one request per second to the registry; one request
+  every **4 seconds** to the npm downloads API; and for pypistats.org at most one
   request per 1.2 seconds, under its published IP limit of 60 a minute,
   slowing further when its rate-limit headers say so. pypistats asks
   that it not be used to download every package's history and that
@@ -217,6 +217,25 @@ The snapshot header's `complete` field records this.
   request again. It never skips past a 429 and never records one as a
   missing package. npm documents no request rate and sends no rate-limit
   headers, so its 429s are the only signal it gives.
+- **The npm rate was chosen to stay under npm's ceiling, not to bounce
+  off it.** Observed 2026-12-22 on the scoped, one-package-a-request
+  phase:
+
+  | Gap between requests | Observation | 429s |
+  |---|---|---|
+  | 0.5 s (first pass) | npm began refusing bulk requests | many; pass discarded |
+  | 1 s | about 15 requests, then a 429, repeatedly | 22 in 28 minutes |
+  | 3 s | | 2 in the first 4 minutes |
+  | 4 s | | 0 in two windows of 7 and 12 minutes |
+
+  4 seconds is the slowest rate tried that was seen to clear, and it gives
+  about 15 requests a minute. A single 429 still triggers the minute-long
+  wait. Throughput is about what the 1-second rate achieved once its
+  waits are counted, so the slower pace costs nothing and stops leaning
+  on the limit. The full pass is about 12.5 hours. It runs under
+  `caffeinate -i` so that idle sleep cannot cut a connection, and it
+  resumes from its checkpoint if it is stopped. It was stopped and resumed
+  once on purpose to test that.
 
 > **Note, 2026-12-22.** The first npm pass ran at two requests a second
 > and gave up on a 429 after three short retries. It was stopped when

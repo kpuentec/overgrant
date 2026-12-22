@@ -41,7 +41,7 @@ export async function get(url: string, minGapMs: number, state: { last: number }
       if (r.status === 429) {
         if (++limited > MAX_RATE_LIMIT_WAITS) throw new Error('HTTP 429 persisted');
         const after = Number(r.headers.get('retry-after')) * 1000;
-        process.stderr.write(`429; waiting before asking again\n`);
+        process.stderr.write(`${new Date().toISOString()} 429; waiting before asking again\n`);
         await sleep(Math.max(RATE_LIMIT_WAIT_MS, Number.isFinite(after) ? after : 0));
         attempt--;
         continue;

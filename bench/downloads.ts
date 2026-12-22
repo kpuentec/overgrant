@@ -18,7 +18,11 @@ import { responseState, type Row } from './rows.js';
 import { credentialFree, DATA, locallyLaunchable, npmPackage, readSnapshot } from './classify.js';
 
 const API = 'https://api.npmjs.org/downloads/range';
-const GAP_MS = 1000;
+/**
+ * A steady pace below npm's apparent ceiling, not a sprint into 429s
+ * (METHODOLOGY.md section 5). Overridable for tuning from observation.
+ */
+const GAP_MS = Number(process.env.OVERGRANT_BENCH_NPM_GAP_MS) || 4000;
 const day = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => {
   const d = new Date(`${s}T00:00:00Z`);
@@ -80,7 +84,7 @@ async function main() {
     } catch (e) {
       push({ package: p, found: false, early: null, late: null, days: 0, error: (e as Error).message });
     }
-    if (++n % 500 === 0) console.error(`scoped ${n} of ${scoped.length}`);
+    if (++n % 100 === 0) console.error(`${new Date().toISOString()} scoped ${n} of ${scoped.length}`);
   }
   const header = { kind: 'overgrant-npm-downloads/0', snapshot: snap.file.split('/').pop(), api: API, windows: { early: [start, mid], late: [addDays(mid, 1), end] }, packages: pkgs.length, userAgent: USER_AGENT, finished: new Date().toISOString() };
   const file = `${DATA}npm-downloads-${date}.jsonl.gz`;
