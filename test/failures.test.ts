@@ -122,3 +122,9 @@ test('atCap counts stored tails at the cap they were stored at', async () => {
   const { atCap } = await import('../bench/failures.js');
   assert.equal(atCap([exited('x'.repeat(500)), exited('x'.repeat(499)), exited('')], 500), 1);
 });
+
+test('atCap prefers the recorded flag over the length, which redaction changes', async () => {
+  const { atCap } = await import('../bench/failures.js');
+  // By length this would be 2 (the two long tails); by the recorded flags it is 1.
+  assert.equal(atCap([{ ...exited('short after redaction'), stderrAtCap: true }, { ...exited('x'.repeat(500)), stderrAtCap: false }, { ...exited('x'.repeat(600)), stderrAtCap: false }], 500), 1);
+});

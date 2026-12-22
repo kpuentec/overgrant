@@ -30,6 +30,8 @@ export interface RunRow {
   failedAt?: string | null;
   failure?: string | null;
   stderrTail?: string;
+  /** Whether the stored tail was cut at its cap, recorded before redaction. */
+  stderrAtCap?: boolean;
 }
 
 // Node's error codes are matched case-sensitively and as words: /ENOTFOUND/i matches "ModuleNotFoundError".

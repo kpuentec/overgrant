@@ -14,7 +14,7 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
 const ASSIGNMENT = /(["']?)([A-Za-z][A-Za-z0-9_.-]{0,80})\1(\s*[=:]\s*)(["']?)([^\s"',;}]+)\4/g;
 
 /** The last STDERR_CAP characters, through token shapes, sensitive assignments and high-entropy runs, in that order. */
-export function storedStderr(raw: string): { text: string; redactions: number } {
+export function storedStderr(raw: string): { text: string; redactions: number; truncated: boolean } {
   let text = raw.slice(-STDERR_CAP);
   let redactions = 0;
 
@@ -39,5 +39,5 @@ export function storedStderr(raw: string): { text: string; redactions: number } 
     })
     .join('\n');
 
-  return { text, redactions };
+  return { text, redactions, truncated: false as boolean };
 }

@@ -53,3 +53,11 @@ test('the handshake stores stderr through the cap and redaction', async () => {
   assert.doesNotMatch(r.stderrTail ?? '', /s3cr3tvalue/);
   assert.ok((r.stderrRedactions ?? 0) >= 1);
 });
+
+test('whether the tail was cut is recorded before redaction, because redaction shortens it', () => {
+  const raw = 'export SERVICE_API_TOKEN=' + 'v'.repeat(STDERR_CAP);
+  const r = storedStderr(raw);
+  assert.equal(r.truncated, true);
+  assert.ok(r.text.length < STDERR_CAP, 'the stored text is shorter than the cap after redaction');
+  assert.equal(storedStderr('short').truncated, false);
+});
