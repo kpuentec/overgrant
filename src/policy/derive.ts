@@ -43,6 +43,26 @@ export const PREFIX_MIN_SESSION_DAYS = 2;
 export const PREFIX_MIN_CHILDREN = 2;
 export type GeneratorPhase = (typeof GENERATOR_PHASES)[number];
 
+/** M4 phase 3: the rule that decides whether a directory that passes the gates becomes a prefix. */
+export type PrefixRule =
+  | { estimator: 'counts'; minChildren: number; minSessionDays: number }
+  | { estimator: 'good-turing'; minMissingMass: number };
+
+/** The Good-Turing missing mass over (unit, species) incidences; a repeated pair counts once. */
+export function missingMass(_incidences: [string, string][]): { incidences: number; singletons: number; estimate: number | null } {
+  throw new Error('not implemented');
+}
+
+export type Tier = 'single-session-day' | 'thin' | 'moderate' | 'strong';
+
+/** Per constrained slot: the chance the next session-day uses a value the rule does not admit, and a tier from raw counts. */
+export interface Confidence {
+  predictedBreakage: number | null;
+  incidences: number;
+  singletons: number;
+  tier: Tier;
+}
+
 /** DESIGN.md A2: nothing about the data lets any policy constrain the slot. */
 export type IntrinsicReason = 'free-text' | 'insufficient-observations' | 'high-cardinality-no-structure' | 'opaque-identifier';
 /** DESIGN.md A2 (revised): this tool, at this capture level, did not keep what a constraint needs. */
@@ -98,6 +118,7 @@ export interface DerivedSlot {
   prefixes?: PathPrefix[];
   unconstrained?: Unconstrained;
   evidence: SlotEvidence;
+  confidence?: Confidence;
 }
 
 export interface PathPrefix {
@@ -106,6 +127,7 @@ export interface PathPrefix {
   knowledge: 'trace-only';
   children: string[];
   sessionDays: number;
+  missingMass?: number;
 }
 
 export interface DerivedTool {
@@ -297,7 +319,7 @@ function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[], pha
   return { type: 'object', additionalProperties: false };
 }
 
-export function derive(sessions: SessionInput[], opts: { binding?: Record<string, unknown>; phase?: GeneratorPhase } = {}): Derivation {
+export function derive(sessions: SessionInput[], opts: { binding?: Record<string, unknown>; phase?: GeneratorPhase; prefixRule?: PrefixRule } = {}): Derivation {
   const phase = opts.phase ?? 'literal';
   const { calls, surface, surfaceFingerprint } = observe(sessions);
   const granting = calls.filter((c) => c.ok && c.offered);
