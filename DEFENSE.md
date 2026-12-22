@@ -182,6 +182,15 @@ corpus's figures, not a property of MCP traces.
   reason, is must-deny whatever the expected policy says. On the case
   built for it, the prefix policy's value over-grant went from unseen to
   0.17. The cost is that a child not declared is asserted to be needed.
+- **A threshold tuned against a metric blind to its cost.** Lowering the
+  prefix threshold can only reduce breakage on a corpus that cannot see
+  over-generalisation. So the phase 3 sweep reports where its optimum
+  sits, and an optimum at the minimum threshold is read as a limit of the
+  corpus, not as a finding. Counts' optimum is at the minimum, and the
+  README says so: every case trains on two sessions, so no count above
+  the gates admits anything. Good-Turing's optimum is above the minimum
+  only because of one case built to show a wrong prefix, and the README
+  says that too.
 - **A probe that cannot fail.** A call to a tool the server never offered,
   which only ever failed, would be denied by any deny-by-default policy.
   Those tools get no slot, and the number excluded is published (1).

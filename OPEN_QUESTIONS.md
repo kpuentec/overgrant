@@ -228,3 +228,30 @@ M2.
     sampled. Open: how many such directories occur in real traces
     (dogfood), and whether the in-scope default (a child not declared is a
     need) overstates need.
+
+22. **Is the Good-Turing breakage estimate calibrated?** (DESIGN.md open
+    question 4.) First measurement, M4 phase 3: it orders slots correctly
+    (predicted 0: observed 0.03 over 20 slots; predicted 1: observed 0.44
+    over 17) but overstates the top. With two session-days it takes only
+    a few values, and a slot seen on one session-day always scores 1.
+    Needed: traces with more session-days per binding (dogfood), and a
+    decision on whether a slot below some evidence floor should report a
+    tier instead of a number.
+
+23. **The corpus trains everything at the gate's minimum.** Every case has
+    two training sessions, and every earned prefix has two children. A
+    counts threshold above the gates is therefore untestable here, and
+    the Good-Turing threshold rests on two cases (missing mass 0 and 1/3).
+    A threshold sweep needs cases with three to six training session-days
+    and directories with more children, including ones where the right
+    answer stays a literal set as evidence grows.
+
+24. **Open non-path slots stay literal (flag against DESIGN.md A2).** A2
+    says a slot whose estimate is high is open, and the generator must
+    either generalise it structurally or declare it unconstrained with a
+    reason. The M4 brief defers ranges and format classes, so an open
+    number or branch-name slot has no structural generalisation, and the
+    generator keeps its literal set and reports the predicted breakage
+    (for example `git_log.max_count`, predicted 1.00). Declaring such slots
+    unconstrained would trade that breakage for over-grant. Not decided.
+
