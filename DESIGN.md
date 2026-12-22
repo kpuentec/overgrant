@@ -22,6 +22,8 @@ changes, stating what the text said, what testing showed and why it changed.
 - 2026-12-21, A2: a high-estimate slot with no structure to generalise to is
   kept constrained and reported as known brittle, not unconstrained; the
   estimate is reported as a novelty rank, not a chance of breakage.
+- 2026-12-22, B8: the registry figures are recomputed on a complete crawl;
+  the qualitative picture held, every specific figure moved.
 - 2026-12-21, B6: ordered alternatives are built for every slot; the
   pending slot is not, because the grammar as built has one generalisation
   axis per slot type and cannot produce incomparable candidates.
@@ -1034,6 +1036,36 @@ produced from different snapshots, different definitions of "publisher", or both
 Neither set should be published until a complete crawl exists and the definitions
 are written down. Here, "publisher" means the namespace before the slash in the
 server name.
+
+> **Revision, 2026-12-22.** *Originally said:* the figures above, from a
+> crawl of 2026-12-12 that stopped at `io.usefulapi`. *Testing showed*
+> (M5 phase 1, a complete crawl of 2026-12-22 that ended on an empty
+> cursor, every server's latest version, `bench/data/registry-2026-12-22.jsonl.gz`):
+>
+> | Measure | Incomplete crawl | Complete crawl |
+> |---|---|---|
+> | Servers | 82,020 | 101,834 |
+> | Publishers | 49,262 | 62,491 |
+> | Largest single publisher | 4,383 | 4,400 (none has between 1,400 and 1,600) |
+> | Three largest publishers | 4,383; 2,366; 2,176 | 4,400; 2,366; 2,223 |
+> | Top-10 publishers' share | 17.2% | 15.3% |
+> | Publishers with exactly one server | 90.2% | 90.7% |
+> | `io.github.*` against other namespaces | 46,926 / 35,091 | 50,487 / 51,347 |
+> | Descriptions under 40 characters | 2,706 | 3,014 |
+> | Latest version published October to December 2026 | 69% | 73.9% (75,289) |
+> | After capping each publisher at three servers | 56,045 | 70,661 |
+>
+> The literal placeholder figure cannot be recomputed: the string the
+> brief counted was never recorded here, so that row stays unresolved
+> rather than being matched against a guessed string. *Changed because:*
+> the qualitative picture survived and every specific figure moved. One
+> publisher still dominates. About 90% of publishers still have one
+> server. Recent bulk publishing still makes up most of the registry, more
+> so than before. But each number differs from the incomplete crawl's, and
+> the `io.github.*` majority reversed. Only a complete crawl could say
+> which figures held. The brief's 1,505 and 578 are still not reproduced.
+> The complete crawl's figures replace the incomplete ones wherever this
+> document or the benchmark quotes them.
 
 The qualitative picture in the brief is confirmed and is, if anything, stronger.
 The three largest publishers have 4,383, 2,366 and 2,176 servers, and their
