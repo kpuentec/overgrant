@@ -203,10 +203,18 @@ unused. How far this generalises (to other clients, other servers, other
 users, or to Claude Code with different instructions) is not measured. It
 is one client on one machine, and it is not an ecosystem claim.
 
-It also limits what the dogfood traces can answer. Questions that need
-calls (OPEN_QUESTIONS.md 1, and the idle-gap half of 2) get no data from
-these wedges. Questions that need only connections (5, and the
-connection-count half of 2) do.
+The same pattern appears in one vendor's own guidance. The README of
+Microsoft's Playwright MCP server (`@playwright/mcp`, checked at 0.0.72
+and 0.0.88) tells users of coding agents that they "might benefit from
+using the CLI+SKILLS instead", a shell command line, because CLI
+invocations "avoid loading large tool schemas and verbose accessibility
+trees into the model context". The vendor's stated reason is token cost,
+not a native rival. The effect is the same: for a coding agent with a
+shell, the vendor itself points away from the declared MCP surface.
+
+It also limits what the dogfood traces can answer: of OPEN_QUESTIONS.md
+1, 2 and 5, only the connection-count half of 2. OPEN_QUESTIONS.md
+states this once, in "What the dogfood frame can answer".
 
 > **Pending for bench/RESULTS.md.** When RESULTS.md is written, state
 > this beside the declared-surface figures, with its scope: one client
