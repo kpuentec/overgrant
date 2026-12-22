@@ -652,6 +652,13 @@ does with what it receives").
 > *npm* runs at 16 KiB from the start, so both ecosystems are classified
 > on the same evidence. If either cannot be brought to that cap, every
 > figure that compares them says so.
+>
+> *One figure stays asymmetric.* The count of servers that listed their
+> tools after a failed outside lookup is read from rows that answered
+> `tools/list`, and those are not re-run. For PyPI it therefore rests on
+> 500-character tails, and for npm on 16 KiB. PyPI's figure is a lower
+> bound on less evidence. RESULTS.md states the asymmetry wherever the
+> two ecosystems' counts appear together, and does not pool them.
 
 **Redaction of stored stderr.** A server that fails may print its
 configuration, and with it a credential, so 16 KiB of stderr can hold far
