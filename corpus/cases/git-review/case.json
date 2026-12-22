@@ -49,7 +49,6 @@
       "type": "literal",
       "domain": [
         "HEAD",
-        "HEAD~1",
         "dev",
         "feature/login",
         "feature/logout",

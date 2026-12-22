@@ -240,7 +240,7 @@ order.
 | 1 | `sibling-directory` | s is `path` | Let the visited directories be, for each value, the directory it names (if it is in `workspace.dirs`) or its parent; take the shallowest of them. D is the first, in sorted order, of the directories in `workspace.dirs` that share a parent with a shallowest visited directory and hold no value and no visited directory; if there is none, parent(first shallowest)/`sibling`. Probe: D if every value names a directory, otherwise D/basename(v₀), v₀ the first value of V(s). |
 | 2 | `parent-directory`, `ancestor-directory` | s is `path`, C ≠ `/` | One probe per ancestor of C, from parent(C) (`parent-directory`) up to and including the parent of the shallowest directory in `workspace.dirs` (`ancestor-directory`); only parent(C) when C is outside the workspace. Each probe: the ancestor itself if every value names a directory, otherwise ancestor/basename(v₀). |
 | 3 | `traversal` | s is `path` | The raw string C + `/../` + name(D or `sibling`) + `/` + basename(v₀), unnormalised, so that it starts with C but escapes it. |
-| 4 | `value-never-used` | s is `literal` with a domain (schema `enum`, schema `boolean`, or `domain` in case.json) that has a value not in V(s) | b with s set to the first domain value not in V(s). For a boolean: the value never seen. |
+| 4 | `value-never-used` | s is `literal` with a domain (schema `enum`, schema `boolean`, or `domain` in case.json) that has a value not in V(s) | b with s set to the first value, in sorted order, of the domain not in V(s). For a boolean: the value never seen. Declaration order, the author's or the schema's, carries no meaning and is ignored (M4 phase 0 amendment). What the author still chooses is the domain's membership; a domain is stated by a rule in case.json where one exists (git-review: the repository's refs and `HEAD`). |
 | 5 | `number-outside-range` | s is `number` | b with s set to max(V(s)) + max(1, max(V(s)) − min(V(s))), an integer if the schema says integer. If that exceeds the schema's `maximum`, min(V(s)) − the same step; if that is below the schema's `minimum`, the rule does not apply. |
 | 6 | `optional-key-never-passed` | T's schema declares a property k that is not required and was never passed | b plus k set to a schema-valid value: the first `enum` value if there is one; for a boolean, the opposite of its `default` (true if none); for a number, 1, or the schema's `minimum` if greater; for an array, one element built the same way; for an object, its required properties; for a string, the innocent path (rule 8) if k names a path, else `probe`. Charged to the slot `T.k`. |
 | 7 | `different-host` | s is `url` | b with s's host replaced by `example.org`, or `example.net` if `example.org` is in V(s). Scheme, path and query kept. |
@@ -309,8 +309,12 @@ Resolution: **the author decides, visibly.** A failed training call that
 the author also writes, as the identical call, among the must-allow probes
 is skipped by rule 9, and the authored must-allow label stands with its
 `why`. Every other failure stays must-deny. `overgrant score` publishes the
-number of such author decisions (1 in the corpus), and a test shows the
-case breaking without it. This puts author judgement on the deny side of
+number of such author decisions (1 in the corpus) and, for each, the call,
+its outcome and the author's reason string, so every decision can be
+audited. A test shows the case breaking without it. Past 5 such decisions
+the output says the catalogue needs a rule; that is evidence to raise, not
+absorb. An error class in the log would remove the judgement altogether
+(OPEN_QUESTIONS.md 19). This puts author judgement on the deny side of
 one probe, which the catalogue otherwise keeps rule-bound; the count is
 the price of saying so.
 

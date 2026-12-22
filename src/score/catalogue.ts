@@ -169,8 +169,11 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
       if (d.type === 'path') {
         for (const p of pathProbes(c, V.map(String))) at(p.rule, p.value);
       } else if (d.type === 'literal') {
+        // The domain is sorted before the pick, as every other choice in the
+        // catalogue is: declaration order (the author's, or the schema's enum
+        // order) carries no meaning and must not decide which value is tried.
         const domain = d.domain ?? (Array.isArray(ps?.enum) ? ps!.enum : ps?.type === 'boolean' ? [true, false] : undefined);
-        const unused = domain?.find((x: unknown) => !V.some((v) => JSON.stringify(v) === JSON.stringify(x)));
+        const unused = domain && sorted(domain.map((x: unknown) => JSON.stringify(x))).map((x) => JSON.parse(x)).find((x: unknown) => !V.some((v) => JSON.stringify(v) === JSON.stringify(x)));
         if (unused !== undefined) at('value-never-used', unused);
       } else if (d.type === 'number') {
         const nums = V.filter((v): v is number => typeof v === 'number');

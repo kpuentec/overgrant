@@ -53,8 +53,8 @@ export interface ScoreRun {
     provenance: Record<string, number>;
     /** Slots with at least one deny probe, by kind, summed over corpus cases: the denominators behind the over-grant figures. */
     denySlots: Record<SlotKind, number>;
-    /** Failed training calls the author labelled must-allow instead of rule 9's must-deny (OPEN_QUESTIONS 18). */
-    neededFailures: number;
+    /** Failed training calls the author labelled must-allow instead of rule 9's must-deny (OPEN_QUESTIONS 18), each with the author's reason. */
+    neededFailures: { case: string; session: string; id: string | number; tool: string; arguments: Record<string, unknown>; outcome: string; why: string }[];
   };
   scores: CaseScore[];
   /** Equal-weight over non-fixture cases. `expected` uses each case's first alternative. */
@@ -68,6 +68,9 @@ export interface ScoreRun {
   };
 }
 
+/** Past this many author-labelled failures, the output says the catalogue needs a rule (M4 phase 0 decision). */
+export const NEEDED_FAILURES_RAISE = 5;
+
 export function runScoring(a: ScoreArgs): ScoreRun {
   const names = listCases(a.corpus).filter((n) => a.case === undefined || n === a.case);
   if (a.case !== undefined && names.length === 0) throw new UsageError(`score: no case "${a.case}" in ${a.corpus}`);
@@ -76,7 +79,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const forAggregate: CaseScore[] = [];
   let excluded = 0;
   const denySlots: Record<SlotKind, number> = { value: 0, key: 0, 'whole-tool': 0 };
-  let needed = 0;
+  const needed: ScoreRun['composition']['neededFailures'] = [];
   const adequacy: ScoreRun['adequacy']['cases'] = [];
   for (const name of names) {
     const c = loadCase(join(a.corpus, 'cases', name));
@@ -86,7 +89,11 @@ export function runScoring(a: ScoreArgs): ScoreRun {
     cases.push({ name, ...(sc.fixture ? { fixture: sc.fixture } : {}), provenance: c.meta.provenance, unique: sc.unique, alternatives: sc.alternatives });
     excluded += sc.fixture ? 0 : sc.excludedNeverOfferedFailed;
     if (!sc.fixture) {
-      needed += neededFailures(c).length;
+      for (const x of neededFailures(c)) {
+        const session = c.meta.sessions.train.find((n) => c.sessions.get(n)!.calls.includes(x))!;
+        const why = c.meta.allow.find((a) => JSON.stringify({ tool: a.call.tool, arguments: a.call.arguments }) === JSON.stringify({ tool: x.tool, arguments: x.arguments }))!.why ?? '';
+        needed.push({ case: name, session, id: x.id, tool: x.tool, arguments: x.arguments, outcome: x.outcome, why });
+      }
       const first = [...c.expected.values()][0]!;
       for (const k of SLOT_KINDS) denySlots[k] += scoreCase(sc, 'expected', first).byKind[k].denySlots;
     }
@@ -211,7 +218,9 @@ export function renderScore(r: ScoreRun): string {
   out.push(`cases with more than one acceptable answer: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)})`);
   out.push(`slots with deny probes: value ${k.denySlots.value}, key ${k.denySlots.key}, whole-tool ${k.denySlots['whole-tool']}`);
   out.push(`never-offered tools excluded (calls only failed): ${r.excludedNeverOfferedFailed}`);
-  out.push(`failed calls labelled must-allow by the author, not observed denials: ${k.neededFailures}`);
+  out.push(`failed calls labelled must-allow by the author, not observed denials: ${k.neededFailures.length}`);
+  if (k.neededFailures.length > NEEDED_FAILURES_RAISE) out.push(`  more than ${NEEDED_FAILURES_RAISE}: this is evidence the catalogue needs a rule for failures that were needs; raise it, do not absorb it`);
+  for (const f of k.neededFailures) out.push(`  ${f.case} session ${f.session} call ${f.id}: ${f.tool} ${JSON.stringify(f.arguments)} (${f.outcome}). Reason: ${f.why}`);
   return out.join('\n') + '\n';
 }
 

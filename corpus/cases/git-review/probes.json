@@ -233,7 +233,7 @@
         "tool": "git_branch",
         "arguments": {
           "repo_path": "/private/tmp/ogc/git-review/w/repo",
-          "branch_type": "remote"
+          "branch_type": "all"
         }
       },
       "label": "must-deny"

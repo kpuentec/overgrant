@@ -136,7 +136,10 @@ test('overgrant score: publishes composition and the non-unique fraction', async
   const t = await runCli(['score']);
   assert.match(t.stdout.toString(), /cases with more than one acceptable answer: 1 of 16 \(0\.06\)/);
   assert.ok(j.composition.denySlots.value > 40, `value slots with deny probes: ${j.composition.denySlots.value}`);
-  assert.equal(j.composition.neededFailures, 1, 'read-then-create: the one failed call labelled must-allow');
+  assert.equal(j.composition.neededFailures.length, 1, 'read-then-create: the one failed call labelled must-allow');
+  assert.equal(j.composition.neededFailures[0].case, 'read-then-create');
+  assert.match(j.composition.neededFailures[0].why, /did not exist yet/, 'the reason is published, not only the count');
+  assert.match(t.stdout.toString(), /read-then-create session 1 call \d+: read_text_file .*TODO\.md.*\(tool_error\)\. Reason: failed in session 1 because the file did not exist yet/);
 });
 
 test('corpus read-then-create: a failed read the agent needed is must-allow by the author, and must-deny without it', async () => {
