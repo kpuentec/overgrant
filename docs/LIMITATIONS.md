@@ -183,6 +183,37 @@ held-out figures are now measured from the training sessions. The
 hand-written figures remain what they were (OPEN_QUESTIONS.md 17, partly
 answered).
 
+## What dogfooding can observe
+
+**A wedged server with a native rival records connections, not calls.**
+One client, on one machine, from 2026-12-22. The filesystem server
+(`@modelcontextprotocol/server-filesystem@2.5.0`) is wedged at local
+scope into Claude Code in four repositories. Each Claude Code session
+connects to it, lists its 18 tools, and keeps the connection open. Claude
+Code has native Read, Write, Edit and Bash tools for the same jobs, and it
+used those, so the recorded sessions hold connections and zero calls.
+The server was granted and connected, and nothing was invoked through it.
+
+This is an observation about which declared servers get exercised, not a
+fault in the recorder. It bears on how the benchmark is read. The
+benchmark measures declared surface (bench/METHODOLOGY.md section 1), and
+a declared tool that a client never invokes because it has its own tool
+for the job still counts as declared. Here, all 18 declared tools went
+unused. How far this generalises (to other clients, other servers, other
+users, or to Claude Code with different instructions) is not measured. It
+is one client on one machine, and it is not an ecosystem claim.
+
+It also limits what the dogfood traces can answer. Questions that need
+calls (OPEN_QUESTIONS.md 1, and the idle-gap half of 2) get no data from
+these wedges. Questions that need only connections (5, and the
+connection-count half of 2) do.
+
+> **Pending for bench/RESULTS.md.** When RESULTS.md is written, state
+> this beside the declared-surface figures, with its scope: one client
+> (Claude Code 2.1.353), one machine, one server, connections and zero
+> calls. It must not be blended with the benchmark population (METHODOLOGY.md
+> section 1, rules).
+
 ## Where server schemas are trusted, and annotations are not
 
 They are trusted in one place, and the count is published. Probe adequacy

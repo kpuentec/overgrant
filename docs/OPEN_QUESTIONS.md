@@ -22,6 +22,22 @@ M2.
    internship work is wedged, because tool-call arguments, paths included,
    land in the session log.
 
+   **UNANSWERED, 2026-12-22: the experiment produces no calls.** The
+   question needs calls. A policy is derived from calls, so two policies
+   can diverge only where calls were recorded. The maintainer's only
+   client is Claude Code, which has native Read, Write, Edit and Bash tools
+   covering everything the filesystem server offers, and it uses those.
+   The four wedges have recorded connections and no calls
+   (LIMITATIONS.md, "What dogfooding can observe"). The `vscode` binding
+   is in the same position: VS Code's agent also has built-in file tools,
+   and the binding has recorded nothing. Data is therefore not
+   accumulating toward this question. It stays unanswered until a server
+   is in use whose calls go through a wedge because the maintainer needs
+   what it does. Installing a client only to produce traces would
+   manufacture the data instead of observing it, so that route is ruled
+   out. The wedges stay in place, because questions 2 and 5 can use what
+   they do record.
+
    **Enforcement constraint: this binding must never be enforced while it
    pools.** It is over-granted by design. A policy derived from it covers
    the paths of all four repositories, so enforced in one of them it would
@@ -58,6 +74,12 @@ M2.
    so any claim derived from it, here how far session-days overcount,
    holds only for the version it was observed on and is stated with it.
 
+   *What the wedges can answer, 2026-12-22.* One half of this question,
+   how many connections a conversation produces, needs only connections,
+   and the existing wedges supply them. The other half, an idle-gap split
+   between calls, needs calls. From these wedges it is in the same position
+   as question 1, unanswered.
+
 3. **How much does filesystem knowledge improve path rules?** Score the path
    cases of the corpus twice, once with trace-only derivation and once with the
    derivation-time filesystem check. The difference in over-grant and breakage
@@ -73,6 +95,16 @@ M2.
    and schema changes decides whether deny-until-reviewed is workable as the
    default. (M1 records per-tool fingerprints, so this can be measured from
    existing session logs.)
+
+   *Connection-only data is enough, 2026-12-22, with one limit.* Every
+   connection records `tools/list` with per-tool fingerprints, whether or
+   not a call follows, so the existing wedges feed this question without
+   calls. But every wedge pins `server-filesystem@2.5.0`, and a published
+   npm version cannot change. A month of these traces can therefore
+   measure only drift within one fixed version. That should be zero, and
+   anything else would mean the tool surface depends on the environment.
+   Churn between versions, which is what decides deny-until-reviewed,
+   needs unpinned launches or repeated benchmark crawls.
 
 6. **How often are candidate constraints incomparable?** Run the candidate
    generator over the dogfood traces and count slots with two or more
