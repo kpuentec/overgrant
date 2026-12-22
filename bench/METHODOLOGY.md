@@ -588,9 +588,11 @@ that matches wins, in this order:
    and npm's `Cannot find module`.
 7. **unsupported-platform**: the server says it does not support this
    platform.
-8. **arguments**: a command-line parser rejected the launch (`error:
-   unrecognized arguments`, `the following arguments are required`, or a
-   usage message ending in an error).
+8. **arguments**: a command-line parser rejected the launch, in
+   argparse's wording (`error: unrecognized arguments`, `error: the
+   following arguments are required`) or click's (`Usage:` followed by a
+   line starting `Error:`). Help text alone, with no error stated, is
+   not this class.
 9. **connect-failed**: a refused or failed connection whose target is
    loopback or not shown. It is not evidence of an outside call.
 10. **no-stdio-answer**: the process stayed up and never answered within
@@ -609,9 +611,10 @@ Servers that did list their tools are also scanned with rule 1. A server
 that answered after a failed outside lookup is counted apart. It reached
 for the network and coped without it.
 
-Every class count is a lower bound for three reasons. The harness keeps
-only the last 4,000 characters of stderr, so an earlier error can be cut
-off. A server that exits silently leaves nothing to classify. And a
+Every class count is a lower bound for three reasons. The harness stores
+only the last 500 characters of stderr (`bench/handshake.ts`), so an
+earlier error can be cut off: 37 of the 152 PyPI rows reached that
+limit. A server that exits silently leaves nothing to classify. And a
 network attempt that a server does not log leaves no trace at all. None of
 these classes is evidence of telemetry (LIMITATIONS.md, "What a server
 does with what it receives").

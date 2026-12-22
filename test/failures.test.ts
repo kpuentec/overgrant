@@ -54,6 +54,8 @@ test('platform, arguments, timeout, silence, and the rest', () => {
   assert.equal(classifyFailure(exited("PlatformUnsupportedError: tool does not support platform 'linux'; use darwin or win32.")), 'unsupported-platform');
   assert.equal(classifyFailure(exited('usage: tool [-h] url\ntool: error: the following arguments are required: url', 2)), 'arguments');
   assert.equal(classifyFailure(exited('usage: tool [-h]\ntool: error: unrecognized arguments: --stdio', 2)), 'arguments');
+  assert.equal(classifyFailure(exited("Usage: tool [OPTIONS]\nTry 'tool --help' for help.\nError: Mode X requires the --flag flag.", 2)), 'arguments', 'click wording');
+  assert.equal(classifyFailure(exited('options:\n  -h, --help  show this help message and exit\n  --policy POLICY', 2)), 'other', 'help text alone states no error');
   assert.equal(classifyFailure({ ...exited('INFO: serving on http://localhost:8000'), failure: 'no answer within 60000 ms' }), 'no-stdio-answer');
   assert.equal(classifyFailure(exited('', 0)), 'silent-exit');
   assert.equal(classifyFailure(exited('  \n', 2)), 'silent-exit', 'whitespace is silence');
@@ -94,5 +96,5 @@ test('runPhase: classifies only the rows that started and did not list, and coun
   assert.equal(r.byClass['silent-exit'], 1);
   assert.equal(Object.values(r.byClass).reduce((a, b) => a + b, 0), 2, 'every class is present, and they sum to the failures');
   assert.equal(r.listedAfterOutsideNetworkAttempt, 1);
-  assert.match(r.lowerBound, /4,000/);
+  assert.match(r.lowerBound, /last 500 characters/);
 });
