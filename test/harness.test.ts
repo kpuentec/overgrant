@@ -49,3 +49,22 @@ test('the benchmark client sends initialize and tools/list, and can never send t
   assert.deepEqual(r.tools.map((t) => t.name), ['delete_everything']);
   assert.deepEqual([...new Set(sent)].sort(), ['initialize', 'notifications/initialized', 'tools/list']);
 });
+
+import { missingTool, BASE_TOOLS, baseDockerfile } from '../bench/harness.js';
+
+test('the declared base is fixed and installed whole into every image', () => {
+  assert.deepEqual(BASE_TOOLS, ['ca-certificates', 'curl', 'git', 'openssh-client', 'procps', 'unzip', 'xz-utils']);
+  const d = baseDockerfile('python@sha256:abc');
+  assert.match(d, /^FROM python@sha256:abc\n/);
+  assert.match(d, /apt-get install -y --no-install-recommends ca-certificates curl git openssh-client procps unzip xz-utils/);
+});
+
+test('what was missing is read from the error where it says so, and never guessed', () => {
+  assert.equal(missingTool('Error: spawn ffmpeg ENOENT\n    at ChildProcess'), 'ffmpeg');
+  assert.equal(missingTool('sh: 1: chromium: not found'), 'chromium');
+  assert.equal(missingTool("FileNotFoundError: [Errno 2] No such file or directory: 'pandoc'"), 'pandoc');
+  assert.equal(missingTool('/bin/sh: tesseract: command not found'), 'tesseract');
+  assert.equal(missingTool("shutil.which('docker') returned None: docker executable not found"), 'docker');
+  assert.equal(missingTool('ModuleNotFoundError: No module named mcp'), null, 'a missing Python module is not a system tool');
+  assert.equal(missingTool("No such file or directory: '/tmp/config.json'"), null, 'a missing file is not a missing tool');
+});

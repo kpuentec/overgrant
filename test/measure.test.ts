@@ -39,3 +39,11 @@ test('injection indicators are counted separately and found in parameter descrip
   assert.deepEqual(i, { instruction: true, hiddenMarkup: true, invisibleUnicode: true, longDescription: false });
   assert.equal(indicators({ name: 'c', description: 'x'.repeat(2001) }).longDescription, true);
 });
+
+import { hypothesisSamples } from '../bench/measure.js';
+
+test('hypothesis samples: MCP-primary against not-MCP-primary within the download top 100, unclear and failures excluded', () => {
+  const row = (rank: number, verdict: string, tools: number) => ({ rank, verdict, tools });
+  const s = hypothesisSamples([row(1, 'not-mcp-primary', 40), row(2, 'mcp-primary', 5), row(3, 'unclear', 9), row(50, 'mcp-primary', 0), row(101, 'mcp-primary', 7), row(99, 'not-mcp-primary', 12)]);
+  assert.deepEqual(s, { notMcpPrimary: [40, 12], mcpPrimary: [5] });
+});
