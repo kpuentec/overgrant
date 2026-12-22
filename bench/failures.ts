@@ -175,3 +175,20 @@ export function compareRuns(first: (RunRow & { package: string })[], rerun: (Run
 export function atCap(rows: RunRow[], cap: number): number {
   return rows.filter((r) => r.stderrAtCap ?? (r.stderrTail ?? '').length >= cap).length;
 }
+
+/** One-sided Fisher exact p that the first sample's share is larger: P(X >= a), X hypergeometric. */
+export function fisherGreater(_a: number, _n1: number, _c: number, _n2: number): number {
+  throw new Error('not implemented');
+}
+
+/** Wilson score interval at 95%. */
+export function wilson(_k: number, _n: number): { low: number; high: number } {
+  throw new Error('not implemented');
+}
+
+export type OutOfSampleVerdict = 'generalises' | 'pypi-specific' | 'inconclusive' | 'not testable';
+
+/** The decision rule written in METHODOLOGY.md before the npm heads ran ("npm is the out-of-sample test"). */
+export function outOfSample(_pypi: { failed: number; k: number }, _npm: { failed: number; k: number }): { pypiShare: number | null; npmShare: number | null; npmInterval: { low: number; high: number } | null; p: number | null; verdict: OutOfSampleVerdict } {
+  throw new Error('not implemented');
+}

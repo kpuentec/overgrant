@@ -623,6 +623,48 @@ network attempt that a server does not log leaves no trace at all. None of
 these classes is evidence of telemetry (LIMITATIONS.md, "What a server
 does with what it receives").
 
+### npm is the out-of-sample test of the failure classes
+
+> **Written 2026-12-22, before any npm harness row exists.** The failure
+> rules were written after seeing the PyPI failures, and amended twice
+> after looking at them again (the click wording, and the
+> missing-variables heading). On PyPI they are therefore a description,
+> not a test. npm is the first data they have not seen.
+>
+> *The rules are frozen* at the commit that adds this note. If any rule
+> changes after npm data has been seen, npm is reported classified both
+> ways, and the frozen rules' figures are the test.
+>
+> *The prediction.* If the rules generalise, npm's share of `other`
+> among servers that started and did not answer `initialize` is
+> comparable to PyPI's: 3 of 36 (8.3%). *Comparable* is fixed here:
+>
+> - **generalises**: npm's `other` share is at most twice PyPI's (16.7%),
+>   and a one-sided Fisher exact test does not find it larger
+>   (p >= 0.05);
+> - **PyPI-specific**: more than twice PyPI's share, and p < 0.05. The
+>   classification is then weaker than the PyPI figures make it look, and
+>   RESULTS.md says so beside every class count;
+> - **inconclusive**: anything else, including a share over twice
+>   PyPI's that is not significant because npm has too few failures.
+>
+> npm's share is reported with its 95% Wilson interval, because a sample
+> too small to fail the test also passes it easily. `silent-exit` (PyPI:
+> 5 of 36, 13.9%) is compared the same way and reported beside `other`,
+> but it tests something else. A silent exit leaves no text, so its rate
+> says whether servers give the rules any evidence, not whether the rules
+> read the evidence well.
+>
+> One reason to expect trouble is written down too. The PyPI failures are
+> mostly Python tracebacks, and the rules have few patterns for Node's
+> errors (`ENOTFOUND`, `EAI_AGAIN`, `Cannot find module`, `spawn ENOENT`).
+> If `other` grows, Node's wording is the first place to look. It is
+> still reported as a failure of the frozen rules.
+>
+> `bench/measure.ts` computes the comparison (`outOfSample`) whenever
+> both ecosystems have harness rows. RESULTS.md reports it either way,
+> with the verdict as computed.
+
 ### Stored stderr: the cap was raised, and stderr is redacted
 
 > **Added 2026-12-22, after the PyPI heads ran, before RESULTS.md.**

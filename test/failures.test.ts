@@ -134,3 +134,24 @@ test('undeclared-credential: a missing-variables heading with a credential-named
   assert.equal(classifyFailure(exited('Missing required environment variables:\n  - SERVICE_URL\n  - SERVICE_REGION\n')), 'other', 'no credential-named variable listed: not this class');
   assert.equal(classifyFailure(exited('Missing required environment variables:\n  - SERVICE_URL\nline\nline\nline\nline\nline\n  - SERVICE_TOKEN')), 'other', 'only the five lines under the heading count');
 });
+
+test('fisherGreater: the classic 4 x 4 table', async () => {
+  const { fisherGreater } = await import('../bench/failures.js');
+  assert.ok(Math.abs(fisherGreater(3, 4, 1, 4) - 17 / 70) < 1e-12);
+  assert.equal(fisherGreater(0, 4, 4, 4), 1);
+});
+
+test('wilson: 3 of 36 at 95%', async () => {
+  const { wilson } = await import('../bench/failures.js');
+  const w = wilson(3, 36);
+  assert.ok(Math.abs(w.low - 0.02875) < 1e-3 && Math.abs(w.high - 0.21827) < 1e-3, JSON.stringify(w));
+});
+
+test('outOfSample: the verdict rule fixed before npm ran', async () => {
+  const { outOfSample } = await import('../bench/failures.js');
+  const pypi = { failed: 36, k: 3 };
+  assert.equal(outOfSample(pypi, { failed: 40, k: 4 }).verdict, 'generalises', '10%: under twice 8.3%, not significantly larger');
+  assert.equal(outOfSample(pypi, { failed: 40, k: 16 }).verdict, 'pypi-specific', '40%: over twice, and significant');
+  assert.equal(outOfSample(pypi, { failed: 5, k: 1 }).verdict, 'inconclusive', '20%: over twice, but too few to be significant');
+  assert.equal(outOfSample(pypi, { failed: 0, k: 0 }).verdict, 'not testable');
+});
