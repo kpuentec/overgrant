@@ -119,6 +119,18 @@ must parse first and fail closed. What carries over is the rule that the
 bytes forwarded for a permitted frame are the original bytes, never a
 re-serialisation of what the parser understood.
 
+**What M4 measured about its cost.** Forward-first gives the recorder a
+private, after-the-fact view, and the generator sees only what that view
+kept. M4 measured the consequence. The first derived floor's entire value
+over-grant, 0.05, came from three slots whose values the recorder had not
+kept: two URL paths and a git revision. Recording revisions in clear and
+constraining URLs by the scheme and host the recorder keeps took it to
+0.00. One capture-limited slot remains, a glob, and is listed with its
+cause. The same limit bounds the alternatives: a URL slot has no tighter
+candidate than its scheme and host, because the recorder keeps no path.
+None of this ever touched the forwarded stream. The generator reads
+finished logs, and no M4 code imports the data path.
+
 ## 2. Narrowing on absence: why is it safe to remove what was never called?
 
 Stub. To be answered with M4, against DESIGN.md D2 and MCPProxy issue #1700.
@@ -229,12 +241,18 @@ corpus's figures, not a property of MCP traces.
   policies encode the author's judgement of need. The corpus records that
   judgement; it does not validate it. Out-of-scope declarations (rule 12)
   are the same kind of judgement, about the world rather than the policy,
-  and are published one by one. Eight cases in seventeen admit more
-  than one answer at derivation time, from the training sessions alone,
-  and that is the figure published. Only two keep a second answer after
-  the held-out session is consulted, and scoring uses those two. The gap
-  between the figures is the amount the scored expected answers rely on
-  hindsight.
+  and are published one by one. So are expected number bounds below the
+  observed minimum (seven, each to the server's own minimum). Eight cases
+  in eighteen admit more than one answer at derivation time, and since
+  the M4 phase 3 decisions each of them declares every answer. Expected
+  policies encode what the training sessions support, so they no longer
+  lean on hindsight: before, scoring used two of seventeen, and the
+  recall it reported was conservative by about a tenth. What hindsight
+  cannot buy is priced as the **irreducible held-out floor**, 0.03. That
+  is the breakage the best expected answer still pays in
+  `multi-session-drift`, where usage moves somewhere no training session
+  went. Derived policies are reported above it: tuned 0.21, 0.18 above
+  the floor.
 - **Severity.** Slots are weighted equally, so a wide-open slot on a
   deletion tool costs the same as one on a read tool. Blended over every
   slot, one wide path slot among twenty is a few hundredths of over-grant.
@@ -246,7 +264,8 @@ corpus's figures, not a property of MCP traces.
   call returns.
 - **Generality.** Fifteen cases are real recordings against three
   servers (filesystem, git, fetch); two ran a fake server serving the
-  filesystem server's tool list. That is three servers, all reference
+  filesystem server's tool list, and one a fake server with a made-up
+  port-forwarding tool, for the case where a range is wrong. That is three servers, all reference
   implementations. The cases were written by the same person who wrote the
   scorer.
 
@@ -299,7 +318,7 @@ to confirm the rejection; that is not done.
 
 ## 7. Where does the implementation depart from DESIGN.md, and why?
 
-Two places, both recorded in DESIGN.md as dated revision notes.
+Five places, each recorded in DESIGN.md as a dated revision note.
 
 - **B5, redaction (2026-12-21).** DESIGN said a value the entropy test
   matches is stored as hash and length only. On macOS every temporary path
@@ -320,6 +339,15 @@ Two places, both recorded in DESIGN.md as dated revision notes.
   perturbation now yields one probe per ancestor up to one level above the
   workspace. Two further rules (an undeclared key, a different URL scheme)
   were added by the same test. The catalogue is still fixed by rule.
+- **A2, the third state (2026-12-21).** A slot whose values keep changing
+  but has no structure to generalise to is kept constrained and reported
+  as known brittle, and the novelty estimate is reported as a rank, not a
+  chance of breakage.
+- **B6, pending slots (2026-12-21).** DESIGN said incomparable candidates
+  go to a pending slot. The grammar as built has one generalisation axis
+  per slot type, so it cannot produce them. Ordered alternatives are built
+  for every slot. The pending slot is not built, and waits for a second
+  axis that residual breakage or over-grant names (OPEN_QUESTIONS.md 25).
 
 ---
 

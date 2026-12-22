@@ -22,6 +22,9 @@ changes, stating what the text said, what testing showed and why it changed.
 - 2026-12-21, A2: a high-estimate slot with no structure to generalise to is
   kept constrained and reported as known brittle, not unconstrained; the
   estimate is reported as a novelty rank, not a chance of breakage.
+- 2026-12-21, B6: ordered alternatives are built for every slot; the
+  pending slot is not, because the grammar as built has one generalisation
+  axis per slot type and cannot produce incomparable candidates.
 
 ## Provenance of figures
 
@@ -967,6 +970,24 @@ described in A3. Each corpus case must state whether its expected answer is
 unique, and the fraction of cases that are not is published.
 
 How often incomparable candidates occur on real traces is open question 6.
+
+> **Revision, 2026-12-21.** *Originally said:* when two or more candidate
+> constraints for a slot each meet the gates and each permits a probe
+> another refuses, the generator emits all of them and marks the slot
+> `pending`. *Testing showed* (M4 phase 4): in the grammar as built, each
+> slot type has exactly one generalisation axis. A path generalises by
+> directory, a number by range, and a URL by host. Format classes and URL
+> paths, the two second axes named above, are not built. So every slot's
+> candidate set is a chain, and no slot can be pending. The corpus holds one
+> antichain, `two-acceptable-logs`' `.log` files answer, and it lies
+> outside the grammar: the generator cannot emit it. *Changed because:*
+> building the pending-slot flow, or a second axis to exercise it, would
+> build for a case the method has not earned. Ordered alternatives are
+> built for every slot: the pick, and its next tighter and next looser
+> candidate, each with the observed calls it covers, examples of what it
+> additionally admits, its evidence, and whether the gates would choose
+> it. The pending slot is not built. The rule above stands for when a
+> second axis is earned, and the trigger for that is OPEN_QUESTIONS.md 25.
 
 ## B7. Config wedging
 

@@ -36,6 +36,23 @@ M2.
    incomparable candidates. This sets how prominent the pending-slot flow needs
    to be, and gives the project its own figure in place of the borrowed one.
 
+   **Answered structurally (M4 phase 4): zero, by construction.** Each slot
+   type has exactly one generalisation axis: a path by directory, a number
+   by range, a URL by host. Every candidate set is therefore a chain, each
+   candidate containing the one before, and no two are incomparable.
+   arXiv:2610.31914's antichains come from OAuth scopes, which overlap
+   arbitrarily: two scope sets can each cover a task without either
+   containing the other. A grammar with one axis per type cannot reproduce
+   that. The answer replaces the borrowed figure, and it is a better
+   answer than a count, because no trace can change it while the grammar
+   stands. Beside it, the **ordered** ambiguity figure: **8 of 18 cases
+   are underdetermined at derivation time, and every one is literal versus
+   prefix**. `two-acceptable-logs` also has a by-extension answer, which
+   the grammar does not contain (DESIGN.md B6, revised). On the corpus,
+   tuned, 58 value slots carry ordered alternatives and none is pending.
+   No dogfood traces exist yet. The figure there is structurally zero as
+   well, until a second axis is built (25).
+
 7. **Does an install signal cover enough of the registry?** For the npm-packaged
    servers in a complete crawl, query public download counts and report coverage
    and the shape of the distribution. If coverage is low, the head census falls
@@ -235,7 +252,9 @@ M2.
     session-day, which always score 1, 29% (7). It is reported as a rank
     (DESIGN.md A2, revised 2026-12-21). Whether more session-days make it a
     usable probability needs dogfood traces; nothing is fitted to these 38
-    slots.
+    slots. Since the sweep derives in phase tuned, where ranged slots count
+    as one unit, the figures are: settled 2% (26 slots), all-new 58% (6),
+    one session-day 29% (7). The order still holds.
 
 23. **The corpus trains everything at the gate's minimum.** Every case has
     two training sessions, and every earned prefix has two children. A
@@ -250,3 +269,18 @@ M2.
     Such a slot is kept constrained and reported as known brittle. Numeric
     ranges are built as the first structure for number slots (M4 phase 3
     amendment); branch names and revisions stay known brittle.
+
+25. **A second generalisation axis (a format class) is deferred.**
+    Decided at M4 phase 4. DESIGN.md A2 lists format classes, a fixed
+    catalogue of recognised shapes such as file types, UUIDs and ISO dates,
+    and B6 names them as the source of incomparable candidates. They are
+    not built. **Trigger:** residual held-out breakage or value over-grant
+    names a shape class, the way breakage named `max_count` before ranges
+    were built. That means a slot whose new held-out values share a
+    recognisable shape the literal set or prefix misses, or an over-grant
+    that a shape would have refused. Building one only to make the
+    pending-slot flow demonstrable would invert the project's method, and
+    on this corpus it would produce an antichain in exactly one case
+    (`two-acceptable-logs`). When it is earned it needs, like every
+    generalisation, a case where it is the wrong answer (CORPUS.md standing
+    rule), and then the pending slot of B6 is built with it.

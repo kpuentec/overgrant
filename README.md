@@ -524,6 +524,54 @@ Value over-grant by constraint type, tuned:
 | ranges | 6 | 6 | 1 of 7 (port 2937) |
 | unconstrained | 2 | 0 | not measured |
 
+### Ordered alternatives (M4 phase 4)
+
+Every slot now carries a chain of candidates, not just the generator's
+pick. Each slot type has exactly one generalisation axis:
+
+- a path: the literal set, then the directories holding the values, then
+  each level up to the directory they share, then one above it
+- a number: the literal set, the observed range, then the server schema's
+  bounds
+- a URL: scheme and host (nothing tighter: the recorder keeps no path),
+  then any host
+- any other literal: the set, then any value of its type
+
+The generator still picks by its threshold. Beside the pick, `overgrant
+policy` prints the next tighter and the next looser candidate, and the
+policy document carries them under each tool's `evidence.alternatives`.
+Each candidate comes with the observed calls it covers (all of them, by
+construction), examples of what it admits beyond its tighter neighbour,
+its evidence, and whether the gates would choose it, with the reason when
+they would not. The approver moves along the chain by hand: for instance
+from `under …/src` to the two files read, or from the observed `max_count`
+range 10 to 20 to anything the server accepts, from 1 up. Nothing here reaches
+the scorer, and no figure moves.
+
+On the corpus, under the tuned generator, 58 value slots carry
+alternatives:
+
+- 14 have a generalised pick (8 prefixes, 6 ranges), with the literal set
+  as the tighter candidate.
+- 56 have a looser candidate.
+- 2 (free text, and the capture-limited glob) have neither neighbour,
+  with the reason.
+- **None is pending.**
+
+**Incomparable candidates: zero, by construction** (open question 6,
+answered structurally). With one axis per slot type, every candidate set is
+a chain. arXiv:2610.31914's non-unique minimal grants come from OAuth
+scopes, which overlap arbitrarily, and a one-axis-per-type grammar does
+not reproduce that. So its 3–33% is not this project's figure, and no
+count on any trace would be. This project's figure is the **ordered**
+ambiguity: **8 of 18 cases are underdetermined at derivation time, every
+one literal versus prefix.** That choice is what the alternatives surface.
+B6's pending slot is not built: the grammar cannot exercise it (DESIGN.md
+B6, revised). A second axis, a format class such as "`.log` files", is
+deferred until residual breakage or over-grant names it (OPEN_QUESTIONS.md
+25). On this corpus it would make exactly one antichain, in
+`two-acceptable-logs`.
+
 ### Scorer validation
 
 **These numbers validate the scorer, not the generator.** Each corpus case carries three
