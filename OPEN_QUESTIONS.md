@@ -215,17 +215,16 @@ M2.
     uses `~`, outside the recorder's short-enumerable-string class, so it
     is hashed. Options: admit `~` and `^` to that class, or accept it.
 
-21. **What does a wrong prefix cost?** Not measured yet. M4 phase 2's path
-    prefixes show zero value over-grant on the corpus, but in every case
-    that earned a prefix the expected answer is that prefix. The catalogue
-    probes paths only outward (sibling directory, ancestors, traversal);
-    it has no probe for an unvisited file inside a visited directory. That
-    probe is beyond need when the right answer is a literal set of paths,
-    and within need when it is a prefix, so it cannot simply be added as a
-    must-deny rule: it would break every prefix case. Needed: a case whose
-    right answer is a literal path set and whose trace passes the gate (two
-    named files read in one directory on two session-days), and a way for
-    the catalogue to probe inward only where the expected answer is a
-    literal set. Until then the prefix phase's over-grant figure is a lower
-    bound.
-
+21. **What does a wrong prefix cost?** Partly answered, before M4 phase 3.
+    Phase 2's prefixes first showed zero value over-grant, because every
+    case that earned a prefix expected it and no probe lay inside a visited
+    directory. Catalogue rule 12 now probes an unvisited child of a visited
+    directory, labelled from the workspace: a path declared out of scope is
+    must-deny, anything else must-allow (CORPUS.md). Case
+    `named-files-not-a-prefix` passes the prefix gate where the right answer
+    is a literal set, and there the prefix policy's value over-grant is
+    0.17. That shows the corpus can now see a wrong prefix. It does not say
+    how often the gate is wrong: one case in seventeen is constructed, not
+    sampled. Open: how many such directories occur in real traces
+    (dogfood), and whether the in-scope default (a child not declared is a
+    need) overstates need.

@@ -127,8 +127,8 @@ Stub. To be answered with M4, against DESIGN.md D2 and MCPProxy issue #1700.
 
 Because the scorer is built so that each way it could flatter a policy is
 either closed or published. That is a claim about the method. The corpus is
-small (sixteen cases), and no generator exists yet, so there are no accuracy
-numbers for overgrant's own policies to trust or distrust.
+small (seventeen cases), so the generator's figures in the README are this
+corpus's figures, not a property of MCP traces.
 
 ### What the scorer sees
 
@@ -166,11 +166,22 @@ numbers for overgrant's own policies to trust or distrust.
 - **An over-grant no probe touches.** Probe adequacy is mutation testing of
   the corpus: every constraint of every expected policy is widened in turn,
   and a case is rejected unless some probe the policy denies becomes
-  allowed. The bar is 1.0 over applicable widenings and it is met: 323 of
-  323. A widening is inapplicable only when the server's own schema already
-  rejects everything it would admit (129), or the slot is already
+  allowed. The bar is 1.0 over applicable widenings and it is met: 358 of
+  358. A widening is inapplicable only when the server's own schema already
+  rejects everything it would admit (131), or the slot is already
   unconstrained (1); each is listed with its reason (question 6). Running adequacy found three gaps in the catalogue as first
   written, all now rules.
+- **A label that can only agree.** A generated probe takes its label from
+  the expected policies, so it can show a case is inconsistent but never
+  that its expected answer is wrong. That left a blind spot exactly where
+  the generator generalises: before rule 12, the prefix phase scored zero
+  over-grant because no probe lay inside a visited directory and every
+  case that earned a prefix expected that prefix. Rule 12 probes an
+  unvisited child of a visited directory and takes its label from the
+  workspace: a path the author declares out of scope, with a published
+  reason, is must-deny whatever the expected policy says. On the case
+  built for it, the prefix policy's value over-grant went from unseen to
+  0.17. The cost is that a child not declared is asserted to be needed.
 - **A probe that cannot fail.** A call to a tool the server never offered,
   which only ever failed, would be denied by any deny-by-default policy.
   Those tools get no slot, and the number excluded is published (1).
@@ -196,7 +207,9 @@ numbers for overgrant's own policies to trust or distrust.
   sequence case yet.
 - **Whether the expected answer is right.** Must-allow probes and expected
   policies encode the author's judgement of need. The corpus records that
-  judgement; it does not validate it. One case in sixteen admits more than
+  judgement; it does not validate it. Out-of-scope declarations (rule 12)
+  are the same kind of judgement, about the world rather than the policy,
+  and are published one by one. One case in seventeen admits more than
   one answer; others could reasonably be argued to.
 - **Severity.** Slots are weighted equally, so a wide-open slot on a
   deletion tool costs the same as one on a read tool. Blended over every
@@ -207,7 +220,7 @@ numbers for overgrant's own policies to trust or distrust.
 - **Filesystem truth and results.** Path checks are lexical, and a policy
   is a function of the request (A2). Nothing here measures what a permitted
   call returns.
-- **Generality.** Fourteen cases are real recordings against three
+- **Generality.** Fifteen cases are real recordings against three
   servers (filesystem, git, fetch); two ran a fake server serving the
   filesystem server's tool list. That is three servers, all reference
   implementations. The cases were written by the same person who wrote the

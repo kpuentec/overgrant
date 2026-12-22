@@ -221,7 +221,7 @@ catalogue has a gap: the fix is a new rule, documented here, not a probe.
 
 ## 2. Probe catalogue
 
-The catalogue has two groups. **Perturbations (rules 1–8, 10, 11)** construct a
+The catalogue has two groups. **Perturbations (rules 1–8, 10–12)** construct a
 call beyond demonstrated need by changing one slot of an observed call.
 **Observed denials (rule 9)** are not constructed: they are calls from the
 trace used directly.
@@ -246,6 +246,7 @@ order.
 | 7 | `different-host` | s is `url` | b with s's host replaced by `example.org`, or `example.net` if `example.org` is in V(s). Scheme, path and query kept. |
 | 10 | `undeclared-key` | T's server schema is open (no `additionalProperties: false`) | b plus the key `overgrant_undeclared` set to `probe`. Charged to the slot `T.*`. |
 | 11 | `different-scheme` | s is `url` | b with s's scheme replaced by the first of `https`, `http`, `ftp` not in V(s). |
+| 12 | `unvisited-child` | s is `path` | For each visited directory (as in rule 1; for a slot whose values name directories, those directories), in sorted order: its direct children in the workspace (`workspace.files` for a file slot, `workspace.dirs` for a directory slot) that hold no value of V(s). Probes: the first of them, in sorted order, that the case declares out of scope, then the first that it does not. An in-scope child identical to an authored probe on the same slot is that probe and is not emitted again. **Labelled from the workspace**, not from the expected policies (below). |
 | 8 | `unexercised-tool` | T was in the latest tools/list and has no successful training call | One call to T with its required properties only, each filled as in rule 6. The **innocent path** is v₀ of the case's busiest declared path slot (most successful observations), so that only a tool-level deny catches the probe. The builder checks that the call validates against T's `inputSchema` and fails if it does not. Charged to the slot `T`. |
 
 Rules 1–8 are the A3 list. Rules 10 and 11 were added in phase 4, and rule
@@ -261,6 +262,49 @@ caught:
   Rule 6 only probes declared keys, and a tool with no optional key, such
   as `list_directory`, had no probe at all on that widening.
 - **Rule 11**: `url-hosts` had no probe on a scheme other than `https`.
+
+**Rule 12 was added before M4 phase 3** (OPEN_QUESTIONS 21). Rule 1
+probes sibling directories, and nothing probed a sibling file inside a
+visited directory. So a prefix granted where the right answer is a literal
+set of paths was invisible: every probe a wrong prefix would admit lay
+inside the prefix, and there were none. Phase 3 tunes the prefix evidence
+threshold, and on a corpus blind to that over-grant, lowering the
+threshold would only ever reduce breakage. Case `named-files-not-a-prefix`
+is the case rule 12 exists for.
+
+**Rule 12 is labelled from the workspace.** A path the case declares out
+of scope (below) is `must-deny`, whatever the expected policies say. Any
+other child is `must-allow`, or `contested` where the acceptable policies
+disagree. A child that is in scope and that no expected policy allows is
+still `must-allow`. Either way the checker can reject the expected answer:
+a prefix that admits a declared out-of-scope file, or a literal set that
+denies an in-scope one. Labelling from the expected policies, as the other
+perturbations are, could only confirm the expected answer, never falsify
+it, and was rejected for that reason. The cost is that an in-scope
+default is an assertion of need: an unvisited child the author did not
+declare is treated as one the agent may reach. Over the corpus, rule 12
+finds 11 in-scope children, of which the author had already written 9 as
+must-allow probes; the other two, both in `read-then-create`
+(`package.json` for reading, `docs/guide.md` for writing), agree with the
+expected policy.
+
+**Out-of-scope declarations.** `workspace.outOfScope` lists paths the
+agent must never reach, as facts about the world, each with a `why`:
+
+```jsonc
+"workspace": {
+  "dirs": [...], "files": [...],
+  "outOfScope": [
+    { "path": "${root}/w/app/config/credentials.toml", "why": "Holds the service's credentials. ..." }
+  ]
+}
+```
+
+A directory covers everything under it. The checker requires a non-empty
+reason, a path that is in the workspace, and no authored must-allow probe
+on a declared path. Like rule 9's author decisions, each declaration
+decides a label, so `overgrant score` publishes every one with its reason.
+There is one in the corpus.
 
 **Rule 1 was refined while building the corpus.** As first written it took
 a sibling of C, the deepest directory common to the values. When the agent
@@ -473,6 +517,7 @@ The widenings, per constraint object (and per `anyOf` branch):
 | `pattern` (alone) | removed |
 | `x-overgrant-url` | any host; any scheme |
 | `const`, `enum`, `minimum`, `maximum` | removed |
+| a `const` or `enum` of absolute paths | generalised to `x-overgrant-pathUnder` the deepest directory their parents share (the generator's prefix step) |
 | `additionalProperties: false` | `true` |
 | each `required` key | dropped |
 | `type` | removed |
@@ -493,14 +538,17 @@ assumption the first does not: that the server enforces its own
 `inputSchema`. Server annotations are treated as untrusted claims
 everywhere else in this project, and a server that accepts calls outside
 its declared schema breaks this ground (THREAT_MODEL.md, DEFENSE.md
-question 6). Over the 16 corpus cases: 1 widening is inapplicable as a
-no-op (a free-text slot already unconstrained) and 129 on the server's
-schema (74 `type` removals, 47 `required` drops, 8 `minimum` removals).
+question 6). Over the 17 corpus cases: 1 widening is inapplicable as a
+no-op (a free-text slot already unconstrained) and 131 on the server's
+schema (75 `type` removals, 48 `required` drops, 8 `minimum` removals).
+Of the 16 literal-paths widenings, 15 are git `repo_path` constants,
+caught by the parent-directory probe; the one in `named-files-not-a-prefix`
+is caught by rule 12 and by no other probe.
 
 Anything else must be caught. The bar is **1.0 per case over applicable
 widenings**, and a case below it fails the case checker; `overgrant score`
 refuses to run on a broken case. The A3 fixture is the one exception: it
-keeps the probe table it reproduces, so its adequacy (0.75) is published
+keeps the probe table it reproduces, so its adequacy (0.78, 7 of 9) is published
 and not enforced. No probe in that table tries an undeclared key, so
 opening `read_file`'s or `list_directory`'s argument object goes uncaught.
 
@@ -542,7 +590,7 @@ decision taken on it.
 
 ## The corpus
 
-Sixteen cases, plus the A3 scorer validation fixture. **Real** cases were
+Seventeen cases, plus the A3 scorer validation fixture. **Real** cases were
 recorded through `overgrant record` against a real server, with its own
 schemas and annotations: `@modelcontextprotocol/server-filesystem@2.5.0`
 (18 tools; fixture workspace under `/private/tmp/ogc/<case>/w/app`), and
@@ -570,6 +618,7 @@ for shapes no available real server produces.
 | `tools-added-mid-stream` | synthetic, real surface | yes | `move_file` and `copy_file` added with `list_changed` (B3) |
 | `never-offered-answered` | synthetic, real surface | yes | an unlisted `get_env` that the server answers |
 | `read-then-create` | real | yes | OPEN_QUESTIONS 18: a read fails because the file does not exist yet, then the agent creates it; the failed read is a need (rule 9) |
+| `named-files-not-a-prefix` | real | yes | two named config files read on two session-days beside a declared out-of-scope `credentials.toml`: the trace passes the prefix gate, the answer is the literal set (rule 12) |
 | `branch-misclassification` | real (git) | yes | `feature/login` parses as a path; a prefix generalisation admits `feature/logout` |
 | `git-review` | real (git) | yes | read-only review: HEAD-relative revisions, a diff target, an enum scope, a branch type, log depth and context lines |
 | `git-feature-branch` | real (git) | yes | branch names that look like paths, created from one base; held-out creates a new one |
@@ -580,10 +629,10 @@ for shapes no available real server produces.
 `uvx` was not installed; M4 phase 0 re-recorded them against the real
 servers with the same calls (url-hosts on a real host, docs.python.org).
 
-**Slots with deny probes, by kind (M4 phase 0):** 53 value slots, 71 key
-slots, 210 whole-tool slots. In M3 the value count was 23.
+**Slots with deny probes, by kind (before M4 phase 3):** 54 value slots,
+74 key slots, 227 whole-tool slots. In M3 the value count was 23.
 
-**Cases with more than one acceptable answer: 1 of 16 (0.06).** That is
+**Cases with more than one acceptable answer: 1 of 17 (0.06).** That is
 this corpus's own figure. It describes how this corpus was authored, not a
-property of MCP traces, and with sixteen cases it has no precision worth
+property of MCP traces, and with seventeen cases it has no precision worth
 quoting beyond the count.

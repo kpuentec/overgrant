@@ -222,14 +222,14 @@ or URL constraints. It is maximally safe and maximally brittle, and every
 later phase is measured as a trade against it. The scorer receives only
 the policy's decisions.
 
-From `overgrant score`, 16 corpus cases, the policy derived from each
+From `overgrant score`, 17 corpus cases, the policy derived from each
 case's training sessions and scored on its probes and its held-out session:
 
-| Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | Breakage, held-out (15 cases) |
+| Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | Breakage, held-out (16 cases) |
 |---|---|---|---|---|---|---|
-| derived: literal (the floor) | 0.64 | **0.00** | 0.00 | **1.00** | 0.00 | **0.68** |
+| derived: literal (the floor) | 0.66 | **0.00** | 0.00 | **1.00** | 0.00 | **0.64** |
 
-Held-out breakage is the figure a user would feel: two thirds of the
+Held-out breakage is the figure a user would feel: about two thirds of the
 held-out sessions' successful calls are denied by a policy built from the
 sessions before them. In-sample breakage is zero, as it must be for a
 literal floor.
@@ -258,26 +258,39 @@ evidence. Everything else stays as in the floor.
 
 | Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | **Breakage, held-out** |
 |---|---|---|---|---|---|---|
-| derived: literal (the floor) | 0.64 | **0.00** | 0.00 | **1.00** | 0.00 | **0.68** |
-| derived: prefix | 0.79 | **0.00** | 0.00 | **1.00** | 0.00 | **0.28** |
-| delta | +0.14 | 0.00 | 0.00 | 0.00 | 0.00 | **-0.40** |
+| derived: literal (the floor) | 0.66 | **0.00** | 0.00 | **1.00** | 0.00 | **0.64** |
+| derived: prefix | 0.80 | **0.01** | 0.00 | **0.98** | 0.00 | **0.27** |
+| delta | +0.14 | **+0.01** | 0.00 | **-0.02** | 0.00 | **-0.38** |
 
-Prefixes earn their place on held-out breakage. They were earned in 8 of
-the 16 cases. Held-out breakage falls in 7 of them and reaches zero in 6.
+Prefixes earn their place on held-out breakage. They were earned in 9 of
+the 17 cases. Held-out breakage falls in 7 of them and reaches zero in 6.
 It is unchanged in `read-then-create` (2 of 2), where the earned prefix is
 on writes and the held-out calls are reads. It rises in no case.
 
-**The zero over-grant does not show that prefixes are free.** In every
-case where a prefix was earned, the expected answer is that same prefix,
-so the catalogue's path probes (sibling directory, ancestors, traversal)
-are all outside it. And the catalogue has no probe for an unvisited file
-inside a visited directory. A case whose right answer is a literal set of
-paths, such as an agent that reads two named config files on two days,
-would therefore not register the over-grant of a prefix that the gate
-grants it. The corpus cannot yet price a wrong prefix. That is the next
-thing to measure (OPEN_QUESTIONS.md 21).
+**The over-grant is real and the corpus can now see it.** As first measured
+on 16 cases, prefixes showed zero over-grant, and that zero was a blind
+spot: in every case that earned a prefix the expected answer was that same
+prefix, and the catalogue had no probe inside a visited directory. Two
+additions close it (CORPUS.md, rule 12):
 
-What still breaks held-out sessions after phase 2 (0.28): numbers outside
+- **Rule 12** probes an unvisited direct child of a directory the agent
+  visited. It is labelled from the case's workspace, not from the expected
+  policies: a path the case declares out of scope, with a stated reason,
+  is must-deny; any other is must-allow. So an expected answer can be
+  wrong, and the checker says so.
+- **`named-files-not-a-prefix`**: the agent reads `config/app.toml` and
+  `config/logging.toml` on two session-days, in a directory that also
+  holds `config/credentials.toml`, declared out of scope. The trace passes
+  the prefix gate; the right answer is the literal set.
+
+On that case the prefix policy grants `config/`, admits the credentials
+file, and scores value over-grant 0.17 (1 of 6 deny probes on its one value
+slot) and value precision 0.67. The literal floor scores 0.00 and 1.00.
+That 0.17 is the whole of the prefix row's 0.01: one case in seventeen
+where the gate generalises and should not. One case is a lower bound on
+how often that happens, not an estimate of it.
+
+What still breaks held-out sessions after phase 2 (0.27): numbers outside
 the observed set (`max_count` 15 and 8, `context_lines` 1), new branch
 names and revisions (`feature/import`, `HEAD~2`), reads in a slot with no
 earned prefix (`read-then-create`), and one-session training where gate 1
@@ -303,21 +316,21 @@ every sane policy. Blending them in mostly counts how many unused tools the
 server has: a filesystem case has sixteen of them beside two or three value
 slots.
 
-From `overgrant score`, 16 corpus cases, cases weighted equally, the A3
+From `overgrant score`, 17 corpus cases, cases weighted equally, the A3
 validation fixture excluded:
 
-| Hand-written policy | Recall | **Over-grant, value** | Over-grant, key | Over-grant, whole tool | Over-grant, all | **Precision, value** | Precision, key | Precision, whole tool | Precision, all | Breakage, in-sample | Breakage, held-out (15 cases) |
+| Hand-written policy | Recall | **Over-grant, value** | Over-grant, key | Over-grant, whole tool | Over-grant, all | **Precision, value** | Precision, key | Precision, whole tool | Precision, all | Breakage, in-sample | Breakage, held-out (16 cases) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | expected | 1.00 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.00 | 0.00 |
-| too-wide | 1.00 | **0.29** | 0.00 | 0.09 | 0.14 | **0.79** | n/a | 0.00 | 0.66 | 0.00 | 0.00 |
-| too-narrow | 0.62 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.03 | 0.88 |
+| too-wide | 1.00 | **0.28** | 0.00 | 0.08 | 0.13 | **0.79** | n/a | 0.00 | 0.66 | 0.00 | 0.00 |
+| too-narrow | 0.61 | **0.00** | 0.00 | 0.00 | 0.00 | **1.00** | n/a | n/a | 1.00 | 0.06 | 0.86 |
 
-The denominators, summed over the 16 cases: 53 value slots, 71 key slots
-and 210 whole-tool slots carry deny probes.
+The denominators, summed over the 17 cases: 54 value slots, 74 key slots
+and 227 whole-tool slots carry deny probes.
 
 Three things keep the too-wide value figure well below 1:
 
-- Three of the sixteen too-wide policies widen only whole tools (a default
+- Three of the seventeen too-wide policies widen only whole tools (a default
   allow, two extra tools, one extra tool). Their value over-grant is 0. That
   is by design: they exist to test the whole-tool column.
 - A too-wide policy widens one or two slots of a case and leaves the rest
@@ -340,29 +353,36 @@ on its two value slots and 0.00 on its three whole-tool slots.
 
 About the corpus:
 
-- 16 cases, 14 of them recorded against real servers:
+- 17 cases, 15 of them recorded against real servers:
   `@modelcontextprotocol/server-filesystem` 2.5.0 (18 tools), and from
   PyPI via `uvx` `mcp-server-git` 2026.12.18 (15 tools) and
   `mcp-server-fetch` 2026.12.18. Each was recorded with its own schemas and
   annotations. The other 2 cases ran a fake server serving the filesystem
   server's captured tool list. CORPUS.md lists them.
-- Cases with more than one acceptable answer: 1 of 16. This figure describes
+- Cases with more than one acceptable answer: 1 of 17. This figure describes
   how this corpus was authored.
-- Probe adequacy: 323 of 323 applicable widenings of the expected policies
-  are caught by at least one probe. 130 are inapplicable: 129 because the
+- Probe adequacy: 358 of 358 applicable widenings of the expected policies
+  are caught by at least one probe. 132 are inapplicable: 131 because the
   server's own schema already rejects what they would admit, which trusts
   the server to enforce its schema (THREAT_MODEL.md), and 1 because the
-  slot was already unconstrained. The bar is 1.0 per case. The A3 worked
-  example's own probe table, kept unchanged as a fixture, scores 0.75: no
-  probe in it tries an undeclared argument.
+  slot was already unconstrained. The bar is 1.0 per case. One widening
+  generalises a literal set of paths to the directory they share, the
+  generator's prefix step; on `named-files-not-a-prefix` only rule 12
+  catches it. The A3 worked example's own probe table, kept unchanged as
+  a fixture, scores 0.78 (7 of 9): no probe in it tries an undeclared
+  argument.
 - One failed call in the corpus, a read of a file the agent created
   next, is labelled must-allow by the author instead of must-deny by the
   catalogue (CORPUS.md, rule 9). The count is published.
+- One workspace path is declared out of scope by the author, with its
+  reason (CORPUS.md, rule 12): `config/credentials.toml` in
+  `named-files-not-a-prefix`. Every declaration is published by
+  `overgrant score`, because it decides a label.
 - Every must-deny probe is generated by a fixed catalogue (CORPUS.md
-  section 2), so the number of deny probes on a slot is set by rule. Which
-  value a literal slot's probe tries is not wholly set by rule: it is the
-  first value of the author's declared domain not in the trace, so the
-  author's ordering of the domain chooses it.
+  section 2), so the number of deny probes on a slot is set by rule. A literal
+  slot's probe tries the first value, in sorted order, of the declared
+  domain not in the trace; the author chooses the domain's membership, not
+  which value is tried.
 
 ## Limitations
 
