@@ -1,7 +1,7 @@
 /**
  * overgrant status: dogfooding progress at a glance, over sessions produced
- * by the real recorder. Probe sessions (a client connecting without calling
- * anything) are counted, and kept apart from sessions that carry calls.
+ * by the real recorder. Sessions with no calls (a probe, or a connection not
+ * yet used) are counted, and kept apart from sessions that carry calls.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,7 +59,7 @@ test('status: bindings, sessions, session-days, first and last trace, and progre
   const text = await status(home, false);
   assert.match(text, /cc:fs/);
   assert.match(text, /2 of 2 session-days with calls/);
-  assert.match(text, /1 probe session/);
+  assert.match(text, /1 with no calls;/);
 });
 
 test('status: an empty store says so and exits 0', async () => {

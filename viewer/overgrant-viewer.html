@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Sx9+Ue44VRwXVeQ2cVHuLdGkMLJfdbnT4fzwq+jEuAA='; style-src 'sha256-m5ip7IxmfloAy5/QDzT52afTgOyW3OHuGCtUM94RsKc='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZVn4mxPgGR1MuaGN8hMoWzlQ8/XBqqS9snh8WWQ94To='; style-src 'sha256-m5ip7IxmfloAy5/QDzT52afTgOyW3OHuGCtUM94RsKc='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>overgrant trace viewer</title>
@@ -2159,7 +2159,7 @@ ${ungrantedCalls ? `<p class="alarm">${plural(ungrantedCalls, 'call')} to ${plur
 function details(b, n) {
     const r = b.report;
     const s = b.status;
-    const probes = s.sessions - s.sessionsWithCalls;
+    const noCalls = s.sessions - s.sessionsWithCalls;
     const launch = `${t(r.launch.name)}${r.launch.version ? '@' + t(r.launch.version) : ''} (${t(r.launch.kind)})`;
     return `<section id="binding-${n}">
 <h3>Binding</h3>
@@ -2168,7 +2168,7 @@ function details(b, n) {
 <dt>server</dt><dd>${launch} <span class="muted">[server id from ${r.serverIdSource === 'flag' ? 'a label' : 'a hash of the launch spec'}]</span></dd>
 ${r.serverInfo ? `<dt>serverInfo</dt><dd>${t(r.serverInfo.name ?? '?')} ${t(r.serverInfo.version ?? '')} <span class="muted">(self-reported, not used for identity)</span></dd>` : ''}
 <dt>profile</dt><dd>${t(r.profile)} <span class="muted">(from ${t(r.profileSource)})</span></dd>
-<dt>sessions</dt><dd>${s.sessions}: ${s.sessionsWithCalls} with calls, ${plural(probes, 'probe session')} (connected, called nothing)</dd>
+<dt>sessions</dt><dd>${s.sessions}: ${s.sessionsWithCalls} with calls, ${noCalls} with no calls</dd>
 <dt>session-days</dt><dd>${s.sessionDays}; ${s.sessionDaysWithCalls} with calls</dd>
 <dt>first trace</dt><dd>${time(s.firstTrace)}</dd>
 <dt>last trace</dt><dd>${time(s.lastTrace)}</dd>

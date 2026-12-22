@@ -7,9 +7,10 @@ import type { LoadedSession } from './parse.js';
  * session-days that carry at least one call, against the two-session-day
  * gate the policy generator applies to generalisation.
  *
- * A probe session (a client connecting without calling anything; Claude
- * Code makes one at every launch) is counted as a session and kept apart:
- * it says the grant was held, and gives no evidence about arguments.
+ * A session with no calls is counted as a session and kept apart: it says
+ * the grant was held, and gives no evidence about arguments. It may be a
+ * client's probe (connect, list, leave) or a live connection that has not
+ * been used yet; the trace cannot tell them apart, so neither is claimed.
  */
 export interface StatusBinding {
   id: string;

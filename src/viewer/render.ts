@@ -91,7 +91,7 @@ ${ungrantedCalls ? `<p class="alarm">${plural(ungrantedCalls, 'call')} to ${plur
 function details(b: BindingView, n: number): string {
   const r = b.report;
   const s = b.status;
-  const probes = s.sessions - s.sessionsWithCalls;
+  const noCalls = s.sessions - s.sessionsWithCalls;
   const launch = `${t(r.launch.name)}${r.launch.version ? '@' + t(r.launch.version) : ''} (${t(r.launch.kind)})`;
   return `<section id="binding-${n}">
 <h3>Binding</h3>
@@ -100,7 +100,7 @@ function details(b: BindingView, n: number): string {
 <dt>server</dt><dd>${launch} <span class="muted">[server id from ${r.serverIdSource === 'flag' ? 'a label' : 'a hash of the launch spec'}]</span></dd>
 ${r.serverInfo ? `<dt>serverInfo</dt><dd>${t(r.serverInfo.name ?? '?')} ${t(r.serverInfo.version ?? '')} <span class="muted">(self-reported, not used for identity)</span></dd>` : ''}
 <dt>profile</dt><dd>${t(r.profile)} <span class="muted">(from ${t(r.profileSource)})</span></dd>
-<dt>sessions</dt><dd>${s.sessions}: ${s.sessionsWithCalls} with calls, ${plural(probes, 'probe session')} (connected, called nothing)</dd>
+<dt>sessions</dt><dd>${s.sessions}: ${s.sessionsWithCalls} with calls, ${noCalls} with no calls</dd>
 <dt>session-days</dt><dd>${s.sessionDays}; ${s.sessionDaysWithCalls} with calls</dd>
 <dt>first trace</dt><dd>${time(s.firstTrace)}</dd>
 <dt>last trace</dt><dd>${time(s.lastTrace)}</dd>

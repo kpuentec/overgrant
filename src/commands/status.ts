@@ -30,9 +30,9 @@ export function renderStatus(s: Status): string {
     '',
   ];
   for (const b of s.bindings) {
-    const probes = b.sessions - b.sessionsWithCalls;
+    const noCalls = b.sessions - b.sessionsWithCalls;
     out.push(`  ${sanitize(b.id)}`);
-    out.push(`    ${plural(b.sessions, 'session')}: ${b.sessionsWithCalls} with calls, ${plural(probes, 'probe session')}; ${plural(b.calls, 'call')}`);
+    out.push(`    ${plural(b.sessions, 'session')}: ${b.sessionsWithCalls} with calls, ${noCalls} with no calls; ${plural(b.calls, 'call')}`);
     out.push(`    ${plural(b.sessionDays, 'session-day')}; first ${b.firstTrace.slice(0, 10)}, last ${b.lastTrace.slice(0, 10)}`);
     out.push(`    gate: ${b.gate.sessionDaysWithCalls} of ${b.gate.sessionDaysNeeded} session-days with calls ${b.gate.met ? '(met: generalisation can be considered)' : '(not yet: literal sets only)'}`);
   }
