@@ -6,11 +6,13 @@
  * Reports the funnel per server.
  *
  * `node dist/bench/harness.js --dry-run` runs the hand-picked set of section 7.
+ * `node dist/bench/harness.js --head pypi|npm` runs the targets of bench/launch.ts,
+ * appending to bench/data/harness-<ecosystem>-<date>.jsonl and resuming from it.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DATA } from './classify.js';
+import { DATA, readSnapshot } from './classify.js';
 import { handshake, type Tool } from './handshake.js';
 
 export const IMAGES = {
@@ -21,7 +23,7 @@ const APP = '/var/tmp/og';
 const INSTALL_TIMEOUT_MS = 300_000;
 const RUN_TIMEOUT_MS = 60_000;
 
-export type Target = { label: string; ecosystem: keyof typeof IMAGES; package: string; version: string; args: string[] };
+export type Target = { label: string; ecosystem: keyof typeof IMAGES; package: string; version: string; args: string[]; env?: Record<string, string> };
 
 /** Section 7's dry run: the corpus's three servers and five picked by hand, at their registry versions. */
 export const DRY_RUN: Target[] = [
@@ -120,9 +122,10 @@ async function install(t: Target): Promise<{ image: string; entry: string } | { 
 }
 
 /** Run phase: no network, no mounts, every limit; initialize and tools/list only. */
-async function runOnce(image: string, entry: string, args: string[], readOnly: boolean) {
+async function runOnce(image: string, entry: string, args: string[], readOnly: boolean, env: Record<string, string> = {}) {
   const name = `og-run-${process.pid}-${Date.now()}`;
-  const child = spawn('docker', ['run', '-i', '--rm', '--name', name, ...runFlags(readOnly), '--entrypoint', entry, image, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const envFlags = Object.entries(env).flatMap(([k, v]) => ['--env', `${k}=${v}`]);
+  const child = spawn('docker', ['run', '-i', '--rm', '--name', name, ...runFlags(readOnly), ...envFlags, '--entrypoint', entry, image, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
   child.on('error', () => {});
   const kill = setTimeout(() => spawnSync('docker', ['kill', name], { stdio: 'ignore' }), RUN_TIMEOUT_MS + 5000);
   try {
@@ -144,10 +147,10 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
   row.built = true;
   t0 = Date.now();
   try {
-    let r = await runOnce(inst.image, inst.entry, t.args, true);
+    let r = await runOnce(inst.image, inst.entry, t.args, true, t.env);
     row.rootfs = 'read-only';
     if (!r.funnel.initialized) {
-      const w = await runOnce(inst.image, inst.entry, t.args, false);
+      const w = await runOnce(inst.image, inst.entry, t.args, false, t.env);
       if (w.funnel.initialized) {
         r = w;
         row.rootfs = 'writable';
@@ -178,6 +181,7 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
 export function funnel(rows: Row[]) {
   return {
     sampled: rows.length,
+    'launch command derived': rows.filter((r) => r.failedAt !== 'launch command derived').length,
     'container built': rows.filter((r) => r.built).length,
     'process started': rows.filter((r) => r.started).length,
     'responded to initialize': rows.filter((r) => r.initialized).length,
@@ -186,9 +190,29 @@ export function funnel(rows: Row[]) {
   };
 }
 
+async function head(eco: 'pypi' | 'npm') {
+  const date = String(readSnapshot().header.finished).slice(0, 10);
+  const targets = readFileSync(`${DATA}launch-${eco}-${date}.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const file = `${DATA}harness-${eco}-${date}.jsonl`;
+  const done = new Set(existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l).package) : []);
+  for (const t of targets) {
+    if (done.has(t.package)) continue;
+    const meta = { heads: t.heads, rank: t.rank, server: t.server, args: t.launch.args ?? null, envKeys: Object.keys(t.launch.env ?? {}) };
+    let r: Row;
+    if (!t.launch.ok) r = { label: t.package, ecosystem: eco, package: t.package, version: t.version ?? '', built: false, started: false, initialized: false, listed: false, tools: 0, rootfs: null, failedAt: 'launch command derived', failure: t.launch.reason, toolList: [], seconds: { install: 0, run: 0 } };
+    else r = await harness({ label: t.package, ecosystem: eco, package: t.identifier, version: t.version, args: t.launch.args, env: t.launch.env });
+    appendFileSync(file, JSON.stringify({ ...r, package: t.package, ...meta, ran: new Date().toISOString() }) + '\n');
+    console.error(`${t.package}: ${r.failedAt ? `stopped at "${r.failedAt}"` : `${r.tools} tools`}`);
+  }
+  const rows: Row[] = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  console.log(JSON.stringify(funnel(rows), null, 2));
+}
+
 async function main() {
+  const h = process.argv.indexOf('--head');
+  if (h > 0) return head(process.argv[h + 1] as 'pypi' | 'npm');
   if (!process.argv.includes('--dry-run')) {
-    console.error('usage: node dist/bench/harness.js --dry-run   (the head list is not wired in yet)');
+    console.error('usage: node dist/bench/harness.js --dry-run | --head pypi|npm');
     process.exit(2);
   }
   const rows: Row[] = [];
