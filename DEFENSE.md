@@ -351,6 +351,46 @@ Five places, each recorded in DESIGN.md as a dated revision note.
 
 ---
 
+## 8. Is the threat real? A live credential found on the maintainer's own machine
+
+**What happened (2026-12-22).** Widening the dogfooding frame meant
+surveying the maintainer's repositories, so the agent doing the work
+listed each repository's git remotes. One remote URL, in a
+student-organisation repository on the maintainer's laptop, embedded a
+live GitHub personal access token (`ghp_…`). It sat in plain text in that
+repository's `.git/config`. Listing the remotes printed it into the
+agent's session. Nothing sent it further, and the maintainer was told to
+revoke it.
+
+A follow-up scan of all 27 repositories, reporting kinds and never values,
+found no other embedded credential: no other token in a remote URL, no
+`http.extraheader`, and no `~/.git-credentials` or `~/.netrc`. It found
+three untracked, gitignored `.env` files holding credential-named values,
+none ever committed.
+
+**Why it belongs here.** This is the threat the tool exists for, met in
+practice rather than in a corpus. An agent with a broad grant (a
+filesystem server rooted above a single project, or a shell) can read any
+file under its root. Reading a `.git/config` is a permitted call, which
+THREAT_MODEL.md lists as something the tool does not detect, so the token
+leaves through an ordinary read. The task here needed one fact per
+repository (host, owner, date). The grant reached everything the
+repositories hold, and the over-grant was not hypothetical: it delivered
+a credential. overgrant's answer is the one in this document. Record what
+the agent actually used (here, a remote's host and owner) and narrow the
+grant to that, so the next agent with this job has no grant that reaches
+`.git/config` at all. The recorder itself would not have stored the token
+if it had travelled as an argument (B5's token-shape rule redacts
+`ghp_` values). It never sees results, which is where the token was.
+
+**The lesson for every tool the benchmark and dogfooding use.** Listing git
+remotes can print embedded credentials. From now on, remote listing masks
+by default. A URL is reduced to host and owner, and userinfo is never
+printed. A credential-shaped string is reported as its kind (for example
+"remote URL: GitHub token") with the repository path, and never as a
+value. The scan that found nothing further was written that way, and so
+will every later one be.
+
 ## Appendix: measurements referenced from code
 
 ### Entropy thresholds (src/record/redact.ts)
