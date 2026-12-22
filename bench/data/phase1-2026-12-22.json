@@ -1,0 +1,1259 @@
+{
+  "snapshot": {
+    "kind": "overgrant-registry-snapshot/0",
+    "source": "https://registry.modelcontextprotocol.io/v0/servers",
+    "query": "limit=100&version=latest",
+    "userAgent": "overgrant-benchmark/0.1 (read-only research crawl)",
+    "started": "2026-12-22T04:52:50.893Z",
+    "finished": "2026-12-22T05:09:50.869Z",
+    "pages": 1019,
+    "servers": 101834,
+    "complete": true,
+    "failure": null,
+    "lastCursor": null
+  },
+  "downloads": {
+    "npm": null,
+    "pypi": {
+      "kind": "overgrant-pypi-downloads/0",
+      "source": "pypistats.org, a third-party service over PyPI's BigQuery download dataset; PyPI publishes no download API",
+      "endpoint": "https://pypistats.org/api/packages/<package>/overall?mirrors=false",
+      "snapshot": "registry-2026-12-22.jsonl.gz",
+      "windows": {
+        "early": [
+          "2026-10-22",
+          "2026-11-20"
+        ],
+        "late": [
+          "2026-11-21",
+          "2026-12-20"
+        ]
+      },
+      "packages": 5511,
+      "userAgent": "overgrant-benchmark/0.1 (read-only research crawl; +https://github.com/kpuentec/overgrant)",
+      "retrieved": "2026-12-22T05:32:58.034Z",
+      "finished": "2026-12-22T15:38:01.577Z"
+    },
+    "exists": null
+  },
+  "registry": {
+    "servers": 101834,
+    "status": {
+      "active": 100274,
+      "deprecated": 1560
+    },
+    "publishers": 62491,
+    "largestPublisher": 4400,
+    "top10PublisherShare": 0.1531904864779936,
+    "singleServerPublishers": 0.906834584180122,
+    "namespaceGithub": 50487,
+    "descriptionsUnder40": 3014,
+    "withRemotes": 73349
+  },
+  "locallyLaunchable": {
+    "servers": 33816,
+    "byRegistryType": {
+      "npm": 23275,
+      "pypi": 6662,
+      "mcpb": 2364,
+      "oci": 1116,
+      "nuget": 205,
+      "cargo": 194
+    },
+    "credentialFree": 28223,
+    "credentialFreeByRegistryType": {
+      "npm": 19249,
+      "pypi": 5717,
+      "mcpb": 2113,
+      "oci": 776,
+      "cargo": 185,
+      "nuget": 183
+    }
+  },
+  "ecosystems": {
+    "npm": {
+      "servers": 23275,
+      "credentialFree": 19249,
+      "credentialFreeStrict": 18910,
+      "uniquePackagesQueried": 0,
+      "packagesFound": 0,
+      "states": {
+        "packages": {
+          "counted": 0,
+          "countedZero": 0,
+          "absent": 0,
+          "absentNotOnRegistry": 0,
+          "absentPublishedNoData": 0,
+          "absentUnchecked": 0,
+          "failed": 0,
+          "unattempted": 18910
+        },
+        "servers": {
+          "counted": 0,
+          "countedZero": 0,
+          "absent": 0,
+          "absentNotOnRegistry": 0,
+          "absentPublishedNoData": 0,
+          "absentUnchecked": 0,
+          "failed": 0,
+          "unattempted": 19249
+        }
+      },
+      "queryErrors": 0,
+      "serversWithUsableSignal": 0,
+      "serversWithNonZeroSignal": 0,
+      "coverageOfCredentialFree": 0,
+      "distribution": {
+        "unit": "unique package, downloads in the later 30-day window",
+        "packages": 0,
+        "zero": 0,
+        "over": {
+          "10": 0,
+          "100": 0,
+          "1000": 0,
+          "10000": 0,
+          "100000": 0
+        },
+        "quantiles": {
+          "0.25": null,
+          "0.5": null,
+          "0.75": null,
+          "0.9": null,
+          "0.99": null
+        },
+        "max": null,
+        "total": 0
+      },
+      "head": {
+        "top100Overlap": 0,
+        "top100ShareOfAllDownloads": null,
+        "shareOfTop100HeldByTop5": null,
+        "shareOfTop100HeldByTop10": null,
+        "top100MinDownloads": null,
+        "top100": []
+      }
+    },
+    "pypi": {
+      "servers": 6662,
+      "credentialFree": 5717,
+      "credentialFreeStrict": 5498,
+      "uniquePackagesQueried": 5511,
+      "packagesFound": 5504,
+      "states": {
+        "packages": {
+          "counted": 5504,
+          "countedZero": 31,
+          "absent": 7,
+          "absentNotOnRegistry": 0,
+          "absentPublishedNoData": 0,
+          "absentUnchecked": 7,
+          "failed": 0,
+          "unattempted": 0
+        },
+        "servers": {
+          "counted": 5710,
+          "countedZero": 31,
+          "absent": 7,
+          "absentNotOnRegistry": 0,
+          "absentPublishedNoData": 0,
+          "absentUnchecked": 7,
+          "failed": 0,
+          "unattempted": 0
+        }
+      },
+      "queryErrors": 0,
+      "serversWithUsableSignal": 5710,
+      "serversWithNonZeroSignal": 5679,
+      "coverageOfCredentialFree": 0.9987755815987406,
+      "distribution": {
+        "unit": "unique package, downloads in the later 30-day window",
+        "packages": 5504,
+        "zero": 31,
+        "over": {
+          "10": 5471,
+          "100": 5148,
+          "1000": 718,
+          "10000": 88,
+          "100000": 23
+        },
+        "quantiles": {
+          "0.25": 157,
+          "0.5": 257,
+          "0.75": 550.25,
+          "0.9": 1362,
+          "0.99": 24834.520000000004
+        },
+        "max": 8097799,
+        "total": 25071270
+      },
+      "head": {
+        "top100Overlap": 77,
+        "top100ShareOfAllDownloads": 0.8828225295328078,
+        "shareOfTop100HeldByTop5": 0.6552971647208514,
+        "shareOfTop100HeldByTop10": 0.7923159582391962,
+        "top100MinDownloads": 8448,
+        "top100": [
+          {
+            "package": "browser-use",
+            "late": 8097799,
+            "early": 7320205
+          },
+          {
+            "package": "mcp-proxy-for-aws",
+            "late": 2038536,
+            "early": 2136959
+          },
+          {
+            "package": "edgartools",
+            "late": 1960131,
+            "early": 1227697
+          },
+          {
+            "package": "scrapling",
+            "late": 1568350,
+            "early": 1495174
+          },
+          {
+            "package": "mcp-server-fetch",
+            "late": 839192,
+            "early": 1026596
+          },
+          {
+            "package": "seleniumbase",
+            "late": 721647,
+            "early": 1197746
+          },
+          {
+            "package": "ha-mcp",
+            "late": 700409,
+            "early": 584567
+          },
+          {
+            "package": "llm-sandbox",
+            "late": 644202,
+            "early": 665034
+          },
+          {
+            "package": "mcp-server-time",
+            "late": 490023,
+            "early": 719150
+          },
+          {
+            "package": "mcp-server-git",
+            "late": 476422,
+            "early": 434356
+          },
+          {
+            "package": "mcp-clickhouse",
+            "late": 335987,
+            "early": 341694
+          },
+          {
+            "package": "mcp-server-appwrite",
+            "late": 329591,
+            "early": 321417
+          },
+          {
+            "package": "excel-mcp-server",
+            "late": 298179,
+            "early": 191126
+          },
+          {
+            "package": "workspace-mcp",
+            "late": 277008,
+            "early": 309806
+          },
+          {
+            "package": "sling",
+            "late": 225096,
+            "early": 221382
+          },
+          {
+            "package": "deep-agentic-core-mcp",
+            "late": 205104,
+            "early": 81918
+          },
+          {
+            "package": "tiss",
+            "late": 190681,
+            "early": 159488
+          },
+          {
+            "package": "windows-mcp",
+            "late": 141367,
+            "early": 113882
+          },
+          {
+            "package": "serena-agent",
+            "late": 129399,
+            "early": 144310
+          },
+          {
+            "package": "webrouter",
+            "late": 105648,
+            "early": 11525
+          },
+          {
+            "package": "ouroboros-ai",
+            "late": 104778,
+            "early": 115166
+          },
+          {
+            "package": "skylos",
+            "late": 102654,
+            "early": 80796
+          },
+          {
+            "package": "arxiv-mcp-server",
+            "late": 101740,
+            "early": 72636
+          },
+          {
+            "package": "freecad-mcp",
+            "late": 99297,
+            "early": 129004
+          },
+          {
+            "package": "avrotize",
+            "late": 78638,
+            "early": 28820
+          },
+          {
+            "package": "jcodemunch-mcp",
+            "late": 75654,
+            "early": 78713
+          },
+          {
+            "package": "oxylabs-mcp",
+            "late": 64088,
+            "early": 67101
+          },
+          {
+            "package": "basic-memory",
+            "late": 61583,
+            "early": 63384
+          },
+          {
+            "package": "anneal-memory",
+            "late": 59896,
+            "early": 26830
+          },
+          {
+            "package": "solidworks-mcp-python",
+            "late": 57348,
+            "early": 1455
+          },
+          {
+            "package": "openbrowser-ai",
+            "late": 57263,
+            "early": 1307
+          },
+          {
+            "package": "tooluniverse",
+            "late": 53544,
+            "early": 66092
+          },
+          {
+            "package": "pymemoryeditor",
+            "late": 53130,
+            "early": 81013
+          },
+          {
+            "package": "repowise",
+            "late": 47096,
+            "early": 29032
+          },
+          {
+            "package": "gflow-cli",
+            "late": 46167,
+            "early": 11317
+          },
+          {
+            "package": "zotero-mcp-server",
+            "late": 40194,
+            "early": 34528
+          },
+          {
+            "package": "snowflake-labs-mcp",
+            "late": 39019,
+            "early": 55665
+          },
+          {
+            "package": "hol-guard",
+            "late": 39007,
+            "early": 26294
+          },
+          {
+            "package": "comfy-mcp",
+            "late": 37916,
+            "early": 30845
+          },
+          {
+            "package": "mcp-server-linkedin",
+            "late": 37635,
+            "early": 49179
+          },
+          {
+            "package": "mcp-server-motherduck",
+            "late": 37448,
+            "early": 25617
+          },
+          {
+            "package": "arxyne",
+            "late": 37378,
+            "early": 58821
+          },
+          {
+            "package": "optimaru",
+            "late": 34643,
+            "early": 10518
+          },
+          {
+            "package": "autoclip-mcp",
+            "late": 33563,
+            "early": 1334
+          },
+          {
+            "package": "mcp-email-server",
+            "late": 32716,
+            "early": 20360
+          },
+          {
+            "package": "zoo-mcp",
+            "late": 32664,
+            "early": 60164
+          },
+          {
+            "package": "financedatabase",
+            "late": 31762,
+            "early": 36315
+          },
+          {
+            "package": "akquant",
+            "late": 28053,
+            "early": 16916
+          },
+          {
+            "package": "uniswap-universal-router-decoder",
+            "late": 27726,
+            "early": 19974
+          },
+          {
+            "package": "mcp-gitlab",
+            "late": 25778,
+            "early": 23107
+          },
+          {
+            "package": "fedlex-mcp",
+            "late": 25502,
+            "early": 15306
+          },
+          {
+            "package": "agentic-wallet-guardian-mcp",
+            "late": 25049,
+            "early": 18037
+          },
+          {
+            "package": "eudi-wallet-mcp",
+            "late": 24928,
+            "early": 17976
+          },
+          {
+            "package": "nephyr-wallets",
+            "late": 24913,
+            "early": 17930
+          },
+          {
+            "package": "ethereum-wallet-mcp",
+            "late": 24906,
+            "early": 17964
+          },
+          {
+            "package": "wallet-doctor",
+            "late": 24835,
+            "early": 17866
+          },
+          {
+            "package": "ai-crypto-sniper-mcp",
+            "late": 24819,
+            "early": 18229
+          },
+          {
+            "package": "solana-snipe-bot-mcp",
+            "late": 24662,
+            "early": 18220
+          },
+          {
+            "package": "base-memecoin-guard-mcp",
+            "late": 24351,
+            "early": 17994
+          },
+          {
+            "package": "voice-mode",
+            "late": 23619,
+            "early": 17418
+          },
+          {
+            "package": "mcp-gee-sweet",
+            "late": 23421,
+            "early": 16742
+          },
+          {
+            "package": "remove-ai-watermarks",
+            "late": 22870,
+            "early": 11007
+          },
+          {
+            "package": "gama-mandate",
+            "late": 22273,
+            "early": 2456
+          },
+          {
+            "package": "docling-mcp",
+            "late": 22002,
+            "early": 22611
+          },
+          {
+            "package": "praisonai",
+            "late": 21368,
+            "early": 11546
+          },
+          {
+            "package": "kinocut",
+            "late": 20532,
+            "early": 21615
+          },
+          {
+            "package": "exomem",
+            "late": 20337,
+            "early": 82001
+          },
+          {
+            "package": "depquiet",
+            "late": 18167,
+            "early": 6502
+          },
+          {
+            "package": "knos",
+            "late": 17616,
+            "early": 19989
+          },
+          {
+            "package": "cabildo",
+            "late": 16593,
+            "early": 11990
+          },
+          {
+            "package": "wmshare",
+            "late": 16433,
+            "early": 5975
+          },
+          {
+            "package": "lacuna-research-mcp",
+            "late": 15939,
+            "early": 5366
+          },
+          {
+            "package": "fcp-mcp-server",
+            "late": 15452,
+            "early": 7555
+          },
+          {
+            "package": "twelvetake-reaper-mcp",
+            "late": 13336,
+            "early": 8235
+          },
+          {
+            "package": "earnings-watch",
+            "late": 13312,
+            "early": 876
+          },
+          {
+            "package": "fiftyone-mcp-server",
+            "late": 13190,
+            "early": 22622
+          },
+          {
+            "package": "innoday",
+            "late": 13046,
+            "early": 8982
+          },
+          {
+            "package": "whosaid",
+            "late": 12653,
+            "early": 8763
+          },
+          {
+            "package": "valun",
+            "late": 11586,
+            "early": 3107
+          },
+          {
+            "package": "agentic-hil",
+            "late": 11481,
+            "early": 8586
+          },
+          {
+            "package": "build123d-mcp",
+            "late": 11270,
+            "early": 6768
+          },
+          {
+            "package": "redis-mcp-server",
+            "late": 10928,
+            "early": 13381
+          },
+          {
+            "package": "clio-kit",
+            "late": 10382,
+            "early": 38862
+          },
+          {
+            "package": "beadhive",
+            "late": 10278,
+            "early": 5327
+          },
+          {
+            "package": "lium-io",
+            "late": 10192,
+            "early": 13505
+          },
+          {
+            "package": "bosco-labs-data-mcp",
+            "late": 10155,
+            "early": 6207
+          },
+          {
+            "package": "pdf-mcp",
+            "late": 10148,
+            "early": 5546
+          },
+          {
+            "package": "zotero-mcp",
+            "late": 10049,
+            "early": 4470
+          },
+          {
+            "package": "verfy",
+            "late": 9776,
+            "early": 5155
+          },
+          {
+            "package": "mcp-weather-server",
+            "late": 9456,
+            "early": 9936
+          },
+          {
+            "package": "greptimedb-mcp-server",
+            "late": 9301,
+            "early": 787
+          },
+          {
+            "package": "evermatter",
+            "late": 9197,
+            "early": 0
+          },
+          {
+            "package": "word-mcp-live",
+            "late": 9038,
+            "early": 4179
+          },
+          {
+            "package": "skilltotal",
+            "late": 9028,
+            "early": 6115
+          },
+          {
+            "package": "archy",
+            "late": 8865,
+            "early": 6196
+          },
+          {
+            "package": "adloop",
+            "late": 8792,
+            "early": 8356
+          },
+          {
+            "package": "agentavow-trust",
+            "late": 8729,
+            "early": 3698
+          },
+          {
+            "package": "grantstamp",
+            "late": 8621,
+            "early": 0
+          },
+          {
+            "package": "heylead",
+            "late": 8489,
+            "early": 11953
+          },
+          {
+            "package": "elasticsearch-mcp-server",
+            "late": 8448,
+            "early": 11688
+          }
+        ]
+      }
+    }
+  },
+  "frame": {
+    "definition": "the most-installed MCP servers in the ecosystems that publish comparable recent-window download data (npm; PyPI through pypistats.org)",
+    "credentialFreeServersInFrame": 24966,
+    "shareOfCredentialFreeLocal": 0.8845976685681891,
+    "serversWithUsableSignal": 5710,
+    "serversWithNonZeroSignal": 5679,
+    "coverageOfCredentialFreeLocal": 0.2023172589731779,
+    "combined": {
+      "distribution": {
+        "unit": "unique package, downloads in the later 30-day window",
+        "packages": 5504,
+        "zero": 31,
+        "over": {
+          "10": 5471,
+          "100": 5148,
+          "1000": 718,
+          "10000": 88,
+          "100000": 23
+        },
+        "quantiles": {
+          "0.25": 157,
+          "0.5": 257,
+          "0.75": 550.25,
+          "0.9": 1362,
+          "0.99": 24834.520000000004
+        },
+        "max": 8097799,
+        "total": 25071270
+      },
+      "head": {
+        "top100Overlap": 77,
+        "top100ShareOfAllDownloads": 0.8828225295328078,
+        "shareOfTop100HeldByTop5": 0.6552971647208514,
+        "shareOfTop100HeldByTop10": 0.7923159582391962,
+        "top100MinDownloads": 8448,
+        "top100": [
+          {
+            "package": "pypi:browser-use",
+            "late": 8097799,
+            "early": 7320205
+          },
+          {
+            "package": "pypi:mcp-proxy-for-aws",
+            "late": 2038536,
+            "early": 2136959
+          },
+          {
+            "package": "pypi:edgartools",
+            "late": 1960131,
+            "early": 1227697
+          },
+          {
+            "package": "pypi:scrapling",
+            "late": 1568350,
+            "early": 1495174
+          },
+          {
+            "package": "pypi:mcp-server-fetch",
+            "late": 839192,
+            "early": 1026596
+          },
+          {
+            "package": "pypi:seleniumbase",
+            "late": 721647,
+            "early": 1197746
+          },
+          {
+            "package": "pypi:ha-mcp",
+            "late": 700409,
+            "early": 584567
+          },
+          {
+            "package": "pypi:llm-sandbox",
+            "late": 644202,
+            "early": 665034
+          },
+          {
+            "package": "pypi:mcp-server-time",
+            "late": 490023,
+            "early": 719150
+          },
+          {
+            "package": "pypi:mcp-server-git",
+            "late": 476422,
+            "early": 434356
+          },
+          {
+            "package": "pypi:mcp-clickhouse",
+            "late": 335987,
+            "early": 341694
+          },
+          {
+            "package": "pypi:mcp-server-appwrite",
+            "late": 329591,
+            "early": 321417
+          },
+          {
+            "package": "pypi:excel-mcp-server",
+            "late": 298179,
+            "early": 191126
+          },
+          {
+            "package": "pypi:workspace-mcp",
+            "late": 277008,
+            "early": 309806
+          },
+          {
+            "package": "pypi:sling",
+            "late": 225096,
+            "early": 221382
+          },
+          {
+            "package": "pypi:deep-agentic-core-mcp",
+            "late": 205104,
+            "early": 81918
+          },
+          {
+            "package": "pypi:tiss",
+            "late": 190681,
+            "early": 159488
+          },
+          {
+            "package": "pypi:windows-mcp",
+            "late": 141367,
+            "early": 113882
+          },
+          {
+            "package": "pypi:serena-agent",
+            "late": 129399,
+            "early": 144310
+          },
+          {
+            "package": "pypi:webrouter",
+            "late": 105648,
+            "early": 11525
+          },
+          {
+            "package": "pypi:ouroboros-ai",
+            "late": 104778,
+            "early": 115166
+          },
+          {
+            "package": "pypi:skylos",
+            "late": 102654,
+            "early": 80796
+          },
+          {
+            "package": "pypi:arxiv-mcp-server",
+            "late": 101740,
+            "early": 72636
+          },
+          {
+            "package": "pypi:freecad-mcp",
+            "late": 99297,
+            "early": 129004
+          },
+          {
+            "package": "pypi:avrotize",
+            "late": 78638,
+            "early": 28820
+          },
+          {
+            "package": "pypi:jcodemunch-mcp",
+            "late": 75654,
+            "early": 78713
+          },
+          {
+            "package": "pypi:oxylabs-mcp",
+            "late": 64088,
+            "early": 67101
+          },
+          {
+            "package": "pypi:basic-memory",
+            "late": 61583,
+            "early": 63384
+          },
+          {
+            "package": "pypi:anneal-memory",
+            "late": 59896,
+            "early": 26830
+          },
+          {
+            "package": "pypi:solidworks-mcp-python",
+            "late": 57348,
+            "early": 1455
+          },
+          {
+            "package": "pypi:openbrowser-ai",
+            "late": 57263,
+            "early": 1307
+          },
+          {
+            "package": "pypi:tooluniverse",
+            "late": 53544,
+            "early": 66092
+          },
+          {
+            "package": "pypi:pymemoryeditor",
+            "late": 53130,
+            "early": 81013
+          },
+          {
+            "package": "pypi:repowise",
+            "late": 47096,
+            "early": 29032
+          },
+          {
+            "package": "pypi:gflow-cli",
+            "late": 46167,
+            "early": 11317
+          },
+          {
+            "package": "pypi:zotero-mcp-server",
+            "late": 40194,
+            "early": 34528
+          },
+          {
+            "package": "pypi:snowflake-labs-mcp",
+            "late": 39019,
+            "early": 55665
+          },
+          {
+            "package": "pypi:hol-guard",
+            "late": 39007,
+            "early": 26294
+          },
+          {
+            "package": "pypi:comfy-mcp",
+            "late": 37916,
+            "early": 30845
+          },
+          {
+            "package": "pypi:mcp-server-linkedin",
+            "late": 37635,
+            "early": 49179
+          },
+          {
+            "package": "pypi:mcp-server-motherduck",
+            "late": 37448,
+            "early": 25617
+          },
+          {
+            "package": "pypi:arxyne",
+            "late": 37378,
+            "early": 58821
+          },
+          {
+            "package": "pypi:optimaru",
+            "late": 34643,
+            "early": 10518
+          },
+          {
+            "package": "pypi:autoclip-mcp",
+            "late": 33563,
+            "early": 1334
+          },
+          {
+            "package": "pypi:mcp-email-server",
+            "late": 32716,
+            "early": 20360
+          },
+          {
+            "package": "pypi:zoo-mcp",
+            "late": 32664,
+            "early": 60164
+          },
+          {
+            "package": "pypi:financedatabase",
+            "late": 31762,
+            "early": 36315
+          },
+          {
+            "package": "pypi:akquant",
+            "late": 28053,
+            "early": 16916
+          },
+          {
+            "package": "pypi:uniswap-universal-router-decoder",
+            "late": 27726,
+            "early": 19974
+          },
+          {
+            "package": "pypi:mcp-gitlab",
+            "late": 25778,
+            "early": 23107
+          },
+          {
+            "package": "pypi:fedlex-mcp",
+            "late": 25502,
+            "early": 15306
+          },
+          {
+            "package": "pypi:agentic-wallet-guardian-mcp",
+            "late": 25049,
+            "early": 18037
+          },
+          {
+            "package": "pypi:eudi-wallet-mcp",
+            "late": 24928,
+            "early": 17976
+          },
+          {
+            "package": "pypi:nephyr-wallets",
+            "late": 24913,
+            "early": 17930
+          },
+          {
+            "package": "pypi:ethereum-wallet-mcp",
+            "late": 24906,
+            "early": 17964
+          },
+          {
+            "package": "pypi:wallet-doctor",
+            "late": 24835,
+            "early": 17866
+          },
+          {
+            "package": "pypi:ai-crypto-sniper-mcp",
+            "late": 24819,
+            "early": 18229
+          },
+          {
+            "package": "pypi:solana-snipe-bot-mcp",
+            "late": 24662,
+            "early": 18220
+          },
+          {
+            "package": "pypi:base-memecoin-guard-mcp",
+            "late": 24351,
+            "early": 17994
+          },
+          {
+            "package": "pypi:voice-mode",
+            "late": 23619,
+            "early": 17418
+          },
+          {
+            "package": "pypi:mcp-gee-sweet",
+            "late": 23421,
+            "early": 16742
+          },
+          {
+            "package": "pypi:remove-ai-watermarks",
+            "late": 22870,
+            "early": 11007
+          },
+          {
+            "package": "pypi:gama-mandate",
+            "late": 22273,
+            "early": 2456
+          },
+          {
+            "package": "pypi:docling-mcp",
+            "late": 22002,
+            "early": 22611
+          },
+          {
+            "package": "pypi:praisonai",
+            "late": 21368,
+            "early": 11546
+          },
+          {
+            "package": "pypi:kinocut",
+            "late": 20532,
+            "early": 21615
+          },
+          {
+            "package": "pypi:exomem",
+            "late": 20337,
+            "early": 82001
+          },
+          {
+            "package": "pypi:depquiet",
+            "late": 18167,
+            "early": 6502
+          },
+          {
+            "package": "pypi:knos",
+            "late": 17616,
+            "early": 19989
+          },
+          {
+            "package": "pypi:cabildo",
+            "late": 16593,
+            "early": 11990
+          },
+          {
+            "package": "pypi:wmshare",
+            "late": 16433,
+            "early": 5975
+          },
+          {
+            "package": "pypi:lacuna-research-mcp",
+            "late": 15939,
+            "early": 5366
+          },
+          {
+            "package": "pypi:fcp-mcp-server",
+            "late": 15452,
+            "early": 7555
+          },
+          {
+            "package": "pypi:twelvetake-reaper-mcp",
+            "late": 13336,
+            "early": 8235
+          },
+          {
+            "package": "pypi:earnings-watch",
+            "late": 13312,
+            "early": 876
+          },
+          {
+            "package": "pypi:fiftyone-mcp-server",
+            "late": 13190,
+            "early": 22622
+          },
+          {
+            "package": "pypi:innoday",
+            "late": 13046,
+            "early": 8982
+          },
+          {
+            "package": "pypi:whosaid",
+            "late": 12653,
+            "early": 8763
+          },
+          {
+            "package": "pypi:valun",
+            "late": 11586,
+            "early": 3107
+          },
+          {
+            "package": "pypi:agentic-hil",
+            "late": 11481,
+            "early": 8586
+          },
+          {
+            "package": "pypi:build123d-mcp",
+            "late": 11270,
+            "early": 6768
+          },
+          {
+            "package": "pypi:redis-mcp-server",
+            "late": 10928,
+            "early": 13381
+          },
+          {
+            "package": "pypi:clio-kit",
+            "late": 10382,
+            "early": 38862
+          },
+          {
+            "package": "pypi:beadhive",
+            "late": 10278,
+            "early": 5327
+          },
+          {
+            "package": "pypi:lium-io",
+            "late": 10192,
+            "early": 13505
+          },
+          {
+            "package": "pypi:bosco-labs-data-mcp",
+            "late": 10155,
+            "early": 6207
+          },
+          {
+            "package": "pypi:pdf-mcp",
+            "late": 10148,
+            "early": 5546
+          },
+          {
+            "package": "pypi:zotero-mcp",
+            "late": 10049,
+            "early": 4470
+          },
+          {
+            "package": "pypi:verfy",
+            "late": 9776,
+            "early": 5155
+          },
+          {
+            "package": "pypi:mcp-weather-server",
+            "late": 9456,
+            "early": 9936
+          },
+          {
+            "package": "pypi:greptimedb-mcp-server",
+            "late": 9301,
+            "early": 787
+          },
+          {
+            "package": "pypi:evermatter",
+            "late": 9197,
+            "early": 0
+          },
+          {
+            "package": "pypi:word-mcp-live",
+            "late": 9038,
+            "early": 4179
+          },
+          {
+            "package": "pypi:skilltotal",
+            "late": 9028,
+            "early": 6115
+          },
+          {
+            "package": "pypi:archy",
+            "late": 8865,
+            "early": 6196
+          },
+          {
+            "package": "pypi:adloop",
+            "late": 8792,
+            "early": 8356
+          },
+          {
+            "package": "pypi:agentavow-trust",
+            "late": 8729,
+            "early": 3698
+          },
+          {
+            "package": "pypi:grantstamp",
+            "late": 8621,
+            "early": 0
+          },
+          {
+            "package": "pypi:heylead",
+            "late": 8489,
+            "early": 11953
+          },
+          {
+            "package": "pypi:elasticsearch-mcp-server",
+            "late": 8448,
+            "early": 11688
+          }
+        ]
+      }
+    }
+  },
+  "outsideFrame": {
+    "reason": "their public signals are all-time totals, which cannot be ranked against a 30-day window",
+    "servers": 3257,
+    "byRegistryType": {
+      "mcpb": 2113,
+      "oci": 776,
+      "cargo": 185,
+      "nuget": 183
+    }
+  },
+  "decision": {
+    "rule": {
+      "minNonZeroServers": 300,
+      "minTop100Overlap": 70
+    },
+    "nonZeroServers": 5679,
+    "top100Overlap": 77,
+    "installSignal": true
+  }
+}

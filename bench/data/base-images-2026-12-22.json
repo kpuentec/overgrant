@@ -9,7 +9,7 @@
     "unzip",
     "xz-utils"
   ],
-  "built": "2026-12-22T16:48:04.622Z",
+  "built": "2026-12-22T16:53:00.257Z",
   "bases": {
     "npm": {
       "from": "node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e",
