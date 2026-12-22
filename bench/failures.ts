@@ -176,19 +176,43 @@ export function atCap(rows: RunRow[], cap: number): number {
   return rows.filter((r) => r.stderrAtCap ?? (r.stderrTail ?? '').length >= cap).length;
 }
 
+const lnFact = (n: number) => {
+  let s = 0;
+  for (let i = 2; i <= n; i++) s += Math.log(i);
+  return s;
+};
+const lnChoose = (n: number, k: number) => (k < 0 || k > n ? -Infinity : lnFact(n) - lnFact(k) - lnFact(n - k));
+
 /** One-sided Fisher exact p that the first sample's share is larger: P(X >= a), X hypergeometric. */
-export function fisherGreater(_a: number, _n1: number, _c: number, _n2: number): number {
-  throw new Error('not implemented');
+export function fisherGreater(a: number, n1: number, c: number, n2: number): number {
+  const K = a + c;
+  const N = n1 + n2;
+  // At or below the smallest possible count, the probability is exactly 1; summing would give 1 - epsilon.
+  if (a <= Math.max(0, K - n2)) return 1;
+  let p = 0;
+  for (let x = a; x <= Math.min(K, n1); x++) p += Math.exp(lnChoose(K, x) + lnChoose(N - K, n1 - x) - lnChoose(N, n1));
+  return Math.min(1, p);
 }
 
 /** Wilson score interval at 95%. */
-export function wilson(_k: number, _n: number): { low: number; high: number } {
-  throw new Error('not implemented');
+export function wilson(k: number, n: number): { low: number; high: number } {
+  const z = 1.96;
+  const p = k / n;
+  const d = 1 + (z * z) / n;
+  const centre = (p + (z * z) / (2 * n)) / d;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return { low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
 }
 
 export type OutOfSampleVerdict = 'generalises' | 'pypi-specific' | 'inconclusive' | 'not testable';
 
 /** The decision rule written in METHODOLOGY.md before the npm heads ran ("npm is the out-of-sample test"). */
-export function outOfSample(_pypi: { failed: number; k: number }, _npm: { failed: number; k: number }): { pypiShare: number | null; npmShare: number | null; npmInterval: { low: number; high: number } | null; p: number | null; verdict: OutOfSampleVerdict } {
-  throw new Error('not implemented');
+export function outOfSample(pypi: { failed: number; k: number }, npm: { failed: number; k: number }): { pypiShare: number | null; npmShare: number | null; npmInterval: { low: number; high: number } | null; p: number | null; verdict: OutOfSampleVerdict } {
+  if (!pypi.failed || !npm.failed) return { pypiShare: pypi.failed ? pypi.k / pypi.failed : null, npmShare: null, npmInterval: null, p: null, verdict: 'not testable' };
+  const pypiShare = pypi.k / pypi.failed;
+  const npmShare = npm.k / npm.failed;
+  const p = fisherGreater(npm.k, npm.failed, pypi.k, pypi.failed);
+  const twice = npmShare > 2 * pypiShare;
+  const verdict: OutOfSampleVerdict = !twice && p >= 0.05 ? 'generalises' : twice && p < 0.05 ? 'pypi-specific' : 'inconclusive';
+  return { pypiShare, npmShare, npmInterval: wilson(npm.k, npm.failed), p, verdict };
 }

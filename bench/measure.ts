@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { judge } from '../src/report/destructive.js';
 import { DATA, readSnapshot } from './classify.js';
 import type { Tool } from './handshake.js';
-import { atCap, compareRuns, funnel, runPhase } from './failures.js';
+import { atCap, compareRuns, funnel, outOfSample, runPhase } from './failures.js';
 import { STDERR_CAP } from './stderr.js';
 
 /** The PyPI first pass predates per-row stderrCap; it stored 500 characters (METHODOLOGY.md section 8, "Stored stderr"). */
@@ -129,6 +129,19 @@ function headFigures(rows: HRow[], merged: Map<string, HRow> = new Map()) {
   };
 }
 
+/** The comparison METHODOLOGY.md fixed before npm ran: npm's other and silent-exit shares against PyPI's, frozen rules. */
+function outOfSampleBlock(rows: HRow[], merged: Map<string, HRow>) {
+  const phase = (e: string) => runPhase(rows.filter((r) => r.ecosystem === e).map((r) => merged.get(r.package) ?? r));
+  const py = phase('pypi');
+  const np = phase('npm');
+  return {
+    rulesFrozenAt: 'e186377 (METHODOLOGY.md section 8, "npm is the out-of-sample test")',
+    note: np.failed ? 'other tests the rules; silent-exit tests whether servers leave evidence' : 'not testable: no npm harness rows yet',
+    other: outOfSample({ failed: py.failed, k: py.byClass.other }, { failed: np.failed, k: np.byClass.other }),
+    silentExit: outOfSample({ failed: py.failed, k: py.byClass['silent-exit'] }, { failed: np.failed, k: np.byClass['silent-exit'] }),
+  };
+}
+
 function main() {
   const which = process.argv[2] ?? 'all';
   const date = String(readSnapshot().header.finished).slice(0, 10);
@@ -169,6 +182,7 @@ function main() {
     note: 'Aggregates only (METHODOLOGY.md sections 8 and 9). Destructive judgement and injection indicators are heuristics.',
     ecosystems: ecos,
     passes,
+    outOfSample: outOfSampleBlock(rows, merged),
     union: { note: 'the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it', funnel: funnel(rows), runPhase: runPhase(rows.map((r) => merged.get(r.package) ?? r)) },
     heads: { primary: headFigures(primary, merged), 'mcp-primary': headFigures(mcp, merged), 'top 100, not MCP-primary': headFigures(bolted, merged), 'top 100, MCP-primary': headFigures(purpose, merged) },
     missingSystemTools: Object.entries(rows.reduce((m: Record<string, number>, r: any) => (r.missing ? ((m[r.missing] = (m[r.missing] ?? 0) + 1), m) : m), {})).sort((a, b) => b[1] - a[1]),
