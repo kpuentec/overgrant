@@ -394,9 +394,22 @@ credential is supplied to any server, and no authentication is bypassed:
 a server that needs one is outside the frame (section 3), and one that
 asks anyway fails in the funnel.
 
-The funnel, one row per server: sampled → container built → process
-started → responded to initialize → answered `tools/list` → returned at
-least one tool. Each row records the step reached, the failure reason,
+The funnel, one row per server: sampled → launch command derived →
+container built → process started → responded to initialize → answered
+`tools/list` → returned at least one tool.
+
+**Launch command derived** (added 2026-12-22, before the head runs). The
+command line comes from the server's full registry entry, fetched
+because the snapshot keeps only declaration names. Values the entry fixes
+are passed as given. A required argument without a value takes its
+default, or `/tmp` if its format is filepath. A required environment
+variable takes its default. Optional unvalued declarations are left out.
+A secret is never filled, and an unfilled template such as `{region}` is
+not a value. A server with a required declaration that cannot be filled
+this way is not launched: guessing a URL, host or account would be
+inventing the configuration being measured. Runtime arguments (flags for
+`uvx` or `npx`) are recorded and not used, because the harness runs the
+installed entry point directly. Each row records the step reached, the failure reason,
 the root-filesystem mode, the server's self-reported `serverInfo` and
 protocol version, the tool list in full, and the last 500 bytes of
 stderr. A server's stderr is stored only as a diagnostic and is never
