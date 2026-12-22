@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { judge } from '../src/report/destructive.js';
 import { DATA, readSnapshot } from './classify.js';
 import type { Tool } from './handshake.js';
+import { funnel, runPhase } from './failures.js';
 
 /** Standard normal CDF (Abramowitz and Stegun 7.1.26, error under 1.5e-7). */
 function phi(z: number): number {
@@ -112,6 +113,9 @@ function headFigures(rows: HRow[]) {
   return {
     servers: rows.length,
     withTools: ok.length,
+    denominator: 'tool-count figures below are over withTools: the servers in this head that returned at least one tool',
+    funnel: funnel(rows),
+    runPhase: runPhase(rows),
     toolCount: { q25: q(counts, 0.25), median: q(counts, 0.5), q75: q(counts, 0.75), p90: q(counts, 0.9), max: counts.length ? Math.max(...counts) : null, over10: counts.filter((c) => c > 10).length, over25: counts.filter((c) => c > 25).length, over50: counts.filter((c) => c > 50).length, total: pooled.tools },
     pooled,
     shares: Object.fromEntries((['judgedHigh', 'judgedHighOrMedium', 'anyAnnotations', 'explicitReadOnly', 'explicitDestructive', 'destructiveByDefault', 'claimShapeMismatch', 'acceptsUndeclaredKeys', 'noDeclaredProperties'] as const).map((k) => [k, share(k)])),
@@ -148,6 +152,7 @@ function main() {
     kind: 'overgrant-measure/0',
     note: 'Aggregates only (METHODOLOGY.md sections 8 and 9). Destructive judgement and injection indicators are heuristics.',
     ecosystems: ecos,
+    union: { note: 'the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it', funnel: funnel(rows), runPhase: runPhase(rows) },
     heads: { primary: headFigures(primary), 'mcp-primary': headFigures(mcp), 'top 100, not MCP-primary': headFigures(bolted), 'top 100, MCP-primary': headFigures(purpose) },
     missingSystemTools: Object.entries(rows.reduce((m: Record<string, number>, r: any) => (r.missing ? ((m[r.missing] = (m[r.missing] ?? 0) + 1), m) : m), {})).sort((a, b) => b[1] - a[1]),
     hypothesis: { statement: 'packages that add an MCP server to an existing library expose larger tool surfaces than purpose-built servers', samples: 'within the download top 100: not MCP-primary against MCP-primary (section 8, amended 2026-12-22)', n: { notMcpPrimary: A.length, mcpPrimary: B.length }, medians: { notMcpPrimary: medA, mcpPrimary: medB }, mannWhitney: mw, verdict },

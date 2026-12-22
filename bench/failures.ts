@@ -32,13 +32,43 @@ export interface RunRow {
   stderrTail?: string;
 }
 
-export function classifyFailure(_r: RunRow): FailureClass {
-  throw new Error('not implemented');
+// Node's error codes are matched case-sensitively and as words: /ENOTFOUND/i matches "ModuleNotFoundError".
+const OUTSIDE_PHRASE = /Temporary failure in name resolution|Name or service not known|getaddrinfo|Network is unreachable/i;
+const OUTSIDE_CODE = /\b(?:ENOTFOUND|EAI_AGAIN)\b/;
+const OUTSIDE = { test: (s: string) => OUTSIDE_PHRASE.test(s) || OUTSIDE_CODE.test(s) };
+const SDK = /No module named 'mcp\.[^']*'|cannot import name '[^']+' from 'mcp(?:\.[^']*)?'|'(?:Server|FastMCP)' object has no attribute/;
+const CRED_WORD = /api[ _-]?key|token|secret|credential|password|authenticat/i;
+const CRED_NEED = /required|missing|not set|not configured|configure|must|failed|no [^\n]{0,30}configured/i;
+const PATH_VAR = /\b[A-Z][A-Z0-9_]*(?:_PATH|_DIR|_ROOT|_HOME|_VAULT)\b[^\n]{0,40}\b(?:is not set|not set|required|must be set)/;
+const SYSLIB = /cannot open shared object file|spawn \S+ ENOENT|: not found\s*$|command not found/m;
+const MODULE = /ModuleNotFoundError|ImportError|Cannot find module/;
+const PLATFORM = /does not support platform|unsupported platform|PlatformUnsupported/i;
+const ARGPARSE = /error: (?:unrecognized arguments|the following arguments are required|argument )/;
+const CLICK = /^Usage: [\s\S]*^Error: /m;
+const ARGS = { test: (s: string) => ARGPARSE.test(s) || CLICK.test(s) };
+const CONNECT = /Connection refused|ECONNREFUSED|ConnectError|Failed to connect/i;
+
+/** One class per server that started and did not list, first matching rule wins (METHODOLOGY.md section 8). */
+export function classifyFailure(r: RunRow): FailureClass {
+  const err = r.stderrTail ?? '';
+  const text = `${r.failure ?? ''}\n${err}`;
+  if (OUTSIDE.test(text)) return 'outside-network';
+  if (SDK.test(text)) return 'mcp-sdk-drift';
+  if (text.split('\n').some((l) => CRED_WORD.test(l) && CRED_NEED.test(l.replace(CRED_WORD, '')))) return 'undeclared-credential';
+  if (PATH_VAR.test(text)) return 'undeclared-path';
+  if (SYSLIB.test(err)) return 'missing-system-library';
+  if (MODULE.test(err)) return 'missing-module';
+  if (PLATFORM.test(err)) return 'unsupported-platform';
+  if (ARGS.test(err)) return 'arguments';
+  if (CONNECT.test(err)) return 'connect-failed';
+  if (/^no answer within/.test(r.failure ?? '')) return 'no-stdio-answer';
+  if (!err.trim()) return 'silent-exit';
+  return 'other';
 }
 
 /** Rule 1 alone, for servers that listed their tools anyway. */
-export function outsideNetworkAttempt(_stderr: string | undefined): boolean {
-  throw new Error('not implemented');
+export function outsideNetworkAttempt(stderr: string | undefined): boolean {
+  return OUTSIDE.test(stderr ?? '');
 }
 
 export interface Funnel {
@@ -51,8 +81,17 @@ export interface Funnel {
   returnedAtLeastOneTool: number;
 }
 
-export function funnel(_rows: RunRow[]): Funnel {
-  throw new Error('not implemented');
+export function funnel(rows: RunRow[]): Funnel {
+  const n = (f: (r: RunRow) => boolean) => rows.filter(f).length;
+  return {
+    attempted: rows.length,
+    launchCommandDerived: n((r) => r.failedAt !== 'launch command derived'),
+    containerBuilt: n((r) => r.built === true),
+    processStarted: n((r) => r.started === true),
+    respondedToInitialize: n((r) => r.initialized === true),
+    answeredToolsList: n((r) => r.listed === true),
+    returnedAtLeastOneTool: n((r) => (r.tools ?? 0) > 0),
+  };
 }
 
 export interface RunPhase {
@@ -64,6 +103,17 @@ export interface RunPhase {
   lowerBound: string;
 }
 
-export function runPhase(_rows: RunRow[]): RunPhase {
-  throw new Error('not implemented');
+export const LOWER_BOUND =
+  'Every count is a lower bound: the harness stores only the last 500 characters of stderr, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.';
+
+export function runPhase(rows: RunRow[]): RunPhase {
+  const failed = rows.filter((r) => r.started === true && r.listed !== true);
+  const byClass = Object.fromEntries(FAILURE_CLASSES.map((c) => [c, 0])) as Record<FailureClass, number>;
+  for (const r of failed) byClass[classifyFailure(r)]++;
+  return {
+    failed: failed.length,
+    byClass,
+    listedAfterOutsideNetworkAttempt: rows.filter((r) => r.listed === true && outsideNetworkAttempt(r.stderrTail)).length,
+    lowerBound: LOWER_BOUND,
+  };
 }
