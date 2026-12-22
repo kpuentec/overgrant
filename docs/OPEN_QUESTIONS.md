@@ -44,8 +44,19 @@ M2.
    counting too little". For the `observed` line of the report they can
    count too much. The policy gates are not affected, because they count
    session-days of the slot's own observations, which come only from
-   calls. `overgrant status` counts probe sessions separately. The design
-   is unchanged until weeks of traces show how large the effect is.
+   calls. `overgrant status` counts sessions with no calls separately. It
+   does not call them probes: the trace cannot tell a probe from a live
+   connection that has not been used yet. The design is unchanged until
+   weeks of traces show how large the effect is.
+
+   *Second observation, the same day, Claude Code 2.1.353:* the
+   two-connection behaviour did not reproduce. Session start produced one
+   connection (`server/discover`, then `tools/list`), and that connection
+   stayed open as the working one. One conversation was one session. The
+   first observation therefore holds for 2.1.232, not for Claude Code in
+   general. Client connection behaviour depends on the client's version,
+   so any claim derived from it, here how far session-days overcount,
+   holds only for the version it was observed on and is stated with it.
 
 3. **How much does filesystem knowledge improve path rules?** Score the path
    cases of the corpus twice, once with trace-only derivation and once with the
