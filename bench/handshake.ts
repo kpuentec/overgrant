@@ -19,7 +19,7 @@ const MAX_PAGES = 20;
 
 export type Tool = { name: string; title?: string; description?: string; inputSchema?: unknown; outputSchema?: unknown; annotations?: Record<string, unknown> };
 export type Funnel = { started: boolean; initialized: boolean; listed: boolean; tools: number };
-export type Result = { funnel: Funnel; serverInfo?: unknown; protocolVersion?: string; capabilities?: unknown; tools: Tool[]; error?: string; stderrTail?: string };
+export type Result = { funnel: Funnel; serverInfo?: unknown; protocolVersion?: string; capabilities?: unknown; tools: Tool[]; error?: string; stderrTail?: string; stderrRedactions?: number };
 
 /** Speak initialize and tools/list over an already-running child's stdio. */
 export async function handshake(child: ChildProcessByStdio<Writable, Readable, Readable>, timeoutMs: number): Promise<Result> {
