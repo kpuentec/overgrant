@@ -43,17 +43,20 @@ test('phase 1 figures: coverage, the distribution and the head, by the rule fixe
     { package: 'b', found: true, early: 5, late: 0, days: 60 },
     { package: 'gone', found: false, early: null, late: null, days: 0 },
   ];
-  const f = phase1(servers, rows);
+  const f = phase1(servers, { npm: rows, pypi: [{ package: 'e', found: true, early: 1, late: 2, days: 60 }] });
   assert.equal(f.registry.servers, 6);
   assert.equal(f.locallyLaunchable.servers, 5);
   assert.equal(f.locallyLaunchable.credentialFree, 4, 'a, b, gone, and the pypi one');
-  assert.equal(f.npm.credentialFree, 3);
-  assert.equal(f.coverage.serversWithUsableSignal, 2);
-  assert.equal(f.coverage.serversWithNonZeroSignal, 1);
-  assert.equal(f.coverage.ofCredentialFreeNpmServers, 2 / 3);
-  assert.equal(f.coverage.ofCredentialFreeLocalServers, 2 / 4);
-  assert.equal(f.distribution.zero, 1);
-  assert.equal(f.head.top100Overlap, 2);
-  assert.equal(f.head.shareOfTop100HeldByTop5, 1);
+  assert.equal(f.ecosystems.npm.credentialFree, 3);
+  assert.equal(f.ecosystems.npm.serversWithUsableSignal, 2);
+  assert.equal(f.ecosystems.npm.serversWithNonZeroSignal, 1);
+  assert.equal(f.ecosystems.npm.coverageOfCredentialFree, 2 / 3);
+  assert.equal(f.ecosystems.pypi.serversWithNonZeroSignal, 1);
+  assert.equal(f.frame.credentialFreeServersInFrame, 4);
+  assert.equal(f.frame.coverageOfCredentialFreeLocal, 3 / 4);
+  assert.equal(f.outsideFrame.servers, 0);
+  assert.equal(f.ecosystems.npm.distribution.zero, 1);
+  assert.equal(f.ecosystems.npm.head.top100Overlap, 2);
+  assert.deepEqual(f.frame.combined.head.top100.map((r) => r.package), ['npm:a', 'pypi:e', 'npm:b']);
   assert.equal(f.decision.installSignal, false, 'fewer than 300 servers with a non-zero signal');
 });
