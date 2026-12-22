@@ -26,7 +26,7 @@ test('annotations: no annotation is the destructive default, kept apart from an 
   assert.equal(m.anyAnnotations, 2);
   assert.equal(m.explicitReadOnly, 2);
   assert.equal(m.explicitDestructive, 1);
-  assert.equal(m.destructiveByDefault, 2, 'frobnicate has no annotations; delete_file sets readOnlyHint only');
+  assert.equal(m.destructiveByDefault, 1, 'only frobnicate: the destructiveHint default applies only when readOnlyHint is not true');
   assert.equal(m.judgedHigh, 1);
   assert.equal(m.claimShapeMismatch, 1, 'delete_file claims read-only and its shape is judged high');
   assert.equal(m.acceptsUndeclaredKeys, 2);
