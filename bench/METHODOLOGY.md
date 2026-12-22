@@ -684,7 +684,15 @@ stored, it passes through the recorder's own rules from
 2. *Sensitive assignments*: in `NAME=value`, `NAME: value` and
    `"name": "value"`, the value is replaced when the name is sensitive
    under the recorder's key-name rules (`isSensitiveKey`, whole-segment
-   matching, so `max_tokens` is kept and `API_TOKEN` is not).
+   matching, so `max_tokens` is kept and `API_TOKEN` is not). *Narrowed
+   2026-12-22, before the npm heads run:* a name ending in `Error`,
+   `Exception` or `Warning`, dotted or not, is an exception class in a
+   traceback line (`SomeCredentialsError: message`), not an assignment, so
+   its message is kept. Stored stderr is mostly tracebacks, and the
+   failure classes read the stored text, so redacting the first word of an
+   error message removes a word the classes may need. A secret after such
+   a name is still caught by rules 1 and 3. In the PyPI data this false
+   positive had replaced one word, in one re-run row.
 3. *High-entropy runs* (`highEntropyRun`), replaced line by line. This
    also removes commit hashes and UUIDs, which no class depends on.
 

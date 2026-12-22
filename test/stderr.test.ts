@@ -71,3 +71,27 @@ test('each replacement is described for review by rule, name, length and charact
   assert.ok(r.notes.some((n) => /^entropy: 32 chars, digit\+lower\+upper$/.test(n)), r.notes.join(' | '));
   for (const n of r.notes) assert.doesNotMatch(n, /s3cr3tvalue|AKIAIOSFODNN7EXAMPLE|Zx9Qw2/);
 });
+
+test('an exception line is not an assignment: SomeError: message keeps its message', () => {
+  for (const line of [
+    'google.auth.exceptions.DefaultCredentialsError: Your default credentials were not found.',
+    'TokenExpiredException: token has expired',
+    'CredentialsWarning: falling back to anonymous access',
+    'AuthenticationError: Invalid API key provided',
+  ]) {
+    const r = storedStderr(line);
+    assert.equal(r.text, line, line);
+    assert.equal(r.redactions, 0, line);
+  }
+});
+
+test('a secret after an exception name is still caught by the token and entropy rules', () => {
+  const r = storedStderr('TokenError: rejected AKIAIOSFODNN7EXAMPLE\nSecretError: Zx9Qw2Lr7Kp4Vb8Nm3Jt6Hy1Gf5Dc0Sa');
+  assert.doesNotMatch(r.text, /AKIAIOSFODNN7EXAMPLE|Zx9Qw2Lr7Kp4Vb8Nm3Jt6Hy1Gf5Dc0Sa/);
+  assert.equal(r.redactions, 2);
+});
+
+test('assignments under sensitive names are still redacted after the narrowing', () => {
+  const r = storedStderr('api_key: v4lue\nAUTH_TOKEN=abc123\n{"client_secret": "x9"}');
+  assert.equal(r.redactions, 3);
+});
