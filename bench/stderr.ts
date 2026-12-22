@@ -11,6 +11,8 @@ export const STDERR_CAP = 16_384;
 const MARK = '<redacted>';
 // NAME=value, NAME: value, "name": "value". The value stops at whitespace, a quote, or a separator.
 const ASSIGNMENT = /(["']?)([A-Za-z][A-Za-z0-9_.-]{0,80})\1(\s*[=:]\s*)(["']?)([^\s"',;}]+)\4/g;
+// An exception class in a traceback line, dotted or not: SomeCredentialsError: message is not an assignment.
+const EXCEPTION_NAME = /(?:Error|Exception|Warning)$/;
 const TOKEN_MARK = /\[redacted:([a-z0-9-]+)\]/g;
 
 /** Length and character classes of a value: enough to tell a placeholder from a key, and nothing of the value. */
@@ -38,7 +40,7 @@ export function storedStderr(raw: string): { text: string; redactions: number; t
   for (const name of after) notes.push(`token ${name}`);
 
   text = text.replace(ASSIGNMENT, (whole, q1: string, name: string, sep: string, q2: string, value: string) => {
-    if (!isSensitiveKey(name) || value === MARK || value.startsWith('[redacted:')) return whole;
+    if (EXCEPTION_NAME.test(name) || !isSensitiveKey(name) || value === MARK || value.startsWith('[redacted:')) return whole;
     notes.push(`assignment ${name}: ${shape(value)}`);
     return `${q1}${name}${q1}${sep}${q2}${MARK}${q2}`;
   });
