@@ -486,6 +486,20 @@ tightening the expected answers to the observed range, would have made
 3000 read as must-deny, though each grants strictly less than what was
 observed.
 
+**The sweep now sees ranges.** `score --sweep` used to derive in phase
+`prefix`, but the same novelty threshold also gates ranges in phase
+`tuned`, so the curve that set the threshold could not see a wrong range.
+It now sweeps phase `tuned`, counting ranges per point. **The threshold
+does not move.** Good-Turing's optimum stays at 0.3, on the same plateau
+from 0.1 to 0.3, and counts' optimum is still at the minimum. The wrong
+range in `discrete-ports-not-a-range` costs 0.03 value over-grant at every
+threshold up to 1, because its novelty is 1: both ports were new. No
+threshold removes it without dropping every range. Novelty cannot tell a
+port from a page size, and only the slot's meaning can. Under phase
+`tuned` the ranking check still orders correctly. Settled: 26 slots, 2%
+new in the held-out session. All new: 6 slots, 58%. Unrated: 7 slots,
+29%. Ranged slots are scored as one unit, so most of them are settled.
+
 Value over-grant by constraint type, tuned:
 
 | Constraint | Slots | With deny probes | Deny probes admitted |

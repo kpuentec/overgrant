@@ -279,15 +279,16 @@ const f2 = (x: number | null | undefined) => (x == null ? 'n/a' : x.toFixed(2));
 
 export function renderSweep(r: SweepRun): string {
   const out: string[] = [];
-  out.push(`overgrant score --sweep  ${r.cases} corpus cases; each policy derived from the training sessions only`);
+  out.push(`overgrant score --sweep  ${r.cases} corpus cases; each policy derived from the training sessions only, in phase ${r.phase}: the threshold gates prefixes and numeric ranges alike`);
   out.push(`optimum: minimises ${r.objective}`);
   out.push('');
-  const row = (t: string, p: { recall?: number | null; overGrantValue: number | null; precisionValue?: number | null; breakageHeldOut: number | null; prefixes?: number }) =>
-    `${t.padEnd(36)}${f2(p.recall).padEnd(8)}${f2(p.overGrantValue).padEnd(18)}${f2(p.precisionValue).padEnd(17)}${f2(p.breakageHeldOut).padEnd(19)}${p.prefixes ?? ''}`;
-  const head = `${'threshold'.padEnd(36)}${'recall'.padEnd(8)}${'over-grant-value'.padEnd(18)}${'precision-value'.padEnd(17)}${'breakage-held-out'.padEnd(19)}prefixes`;
+  const row = (t: string, p: { recall?: number | null; overGrantValue: number | null; precisionValue?: number | null; breakageHeldOut: number | null; prefixes?: number; ranges?: number }) =>
+    `${t.padEnd(42)}${f2(p.recall).padEnd(8)}${f2(p.overGrantValue).padEnd(18)}${f2(p.precisionValue).padEnd(17)}${f2(p.breakageHeldOut).padEnd(19)}${String(p.prefixes ?? '').padEnd(10)}${p.ranges ?? ''}`;
+  const head = `${'threshold'.padEnd(42)}${'recall'.padEnd(8)}${'over-grant-value'.padEnd(18)}${'precision-value'.padEnd(17)}${'breakage-held-out'.padEnd(19)}${'prefixes'.padEnd(10)}ranges`;
   out.push(head);
-  out.push(row('floor (no prefixes)', r.floor));
-  out.push(row('phase 2 (the fixed gates alone)', r.phase2));
+  out.push(row('floor (literal sets only)', r.floor));
+  out.push(row('phase 2 as published (no ranges)', r.phase2));
+  out.push(row('the fixed gates alone', r.gates));
   for (const e of [r.counts, r.goodTuring]) {
     out.push('');
     out.push(`${e.estimator}`);

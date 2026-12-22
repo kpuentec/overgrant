@@ -37,12 +37,12 @@ export interface EstimatorSweep {
 export interface Sweep {
   cases: number;
   /** The generator phase swept: tuned, where the rule gates prefixes and ranges alike. */
-  phase?: 'tuned';
+  phase: 'tuned';
   floor: SweepPoint;
   /** M4 phase 2 as published: prefixes at the fixed gates, no ranges. */
   phase2: SweepPoint;
   /** The swept phase at the fixed gates alone: every curve's minimum threshold. */
-  gates?: SweepPoint;
+  gates: SweepPoint;
   counts: EstimatorSweep;
   goodTuring: EstimatorSweep;
   /** The objective the optimum minimises, stated. */
@@ -66,13 +66,15 @@ const train = (c: LoadedCase) => c.meta.sessions.train.map((n) => ({ name: n, ev
 function point(cases: LoadedCase[], threshold: string, d: (c: LoadedCase) => Derivation, rule?: PrefixRule): SweepPoint {
   const scores = [];
   let prefixes = 0;
+  let ranges = 0;
   for (const c of cases) {
     const x = d(c);
     prefixes += x.tools.flatMap((t) => t.slots).reduce((m, s) => m + (s.prefixes?.length ?? 0), 0);
+    ranges += x.tools.flatMap((t) => t.slots).filter((s) => s.range).length;
     scores.push(scoreCase(scoringCase(c), 'derived', loadPolicy(x.policy)));
   }
   const a = aggregate(scores)[0]!;
-  return { threshold, ...(rule ? { rule } : {}), recall: a.recall, overGrantValue: a.byKind.value.overGrant, precisionValue: a.byKind.value.precision, breakageHeldOut: a.breakageHeldOut, prefixes };
+  return { threshold, ...(rule ? { rule } : {}), recall: a.recall, overGrantValue: a.byKind.value.overGrant, precisionValue: a.byKind.value.precision, breakageHeldOut: a.breakageHeldOut, prefixes, ranges };
 }
 
 export const COUNTS_GRID: { minChildren: number; minSessionDays: number }[] = [];
@@ -83,7 +85,9 @@ export const GOOD_TURING_GRID = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
 
 export function sweep(cases: LoadedCase[]): Sweep {
   const corpus = cases.filter((c) => !c.meta.fixture);
-  const run = (rule: PrefixRule) => (c: LoadedCase) => derive(train(c), { phase: 'prefix', prefixRule: rule });
+  // Phase tuned: the rule gates prefixes and numeric ranges alike, so a
+  // threshold swept without ranges would never see what a wrong range costs.
+  const run = (rule: PrefixRule) => (c: LoadedCase) => derive(train(c), { phase: 'tuned', prefixRule: rule });
   const counts = COUNTS_GRID.map((g) => {
     const rule: PrefixRule = { estimator: 'counts', ...g };
     return point(corpus, `children>=${g.minChildren}, session-days>=${g.minSessionDays}`, run(rule), rule);
@@ -94,8 +98,10 @@ export function sweep(cases: LoadedCase[]): Sweep {
   });
   return {
     cases: corpus.length,
+    phase: 'tuned',
     floor: point(corpus, 'floor', (c) => derive(train(c), { phase: 'literal' })),
-    phase2: point(corpus, 'phase 2', run(GATES_ONLY), GATES_ONLY),
+    phase2: point(corpus, 'phase 2', (c) => derive(train(c), { phase: 'prefix', prefixRule: GATES_ONLY }), GATES_ONLY),
+    gates: point(corpus, 'fixed gates', run(GATES_ONLY), GATES_ONLY),
     counts: { estimator: 'counts', points: counts, optimum: optimum(counts) },
     goodTuring: { estimator: 'good-turing', points: gt, optimum: optimum(gt) },
     objective: OBJECTIVE,
@@ -153,7 +159,7 @@ function admits(s: DerivedSlot, r: SlotRecord): { unit: string; admitted: boolea
 export function calibrate(cases: LoadedCase[], rule: PrefixRule): Calibration {
   const slots: CalibrationSlot[] = [];
   for (const c of cases.filter((x) => !x.meta.fixture && x.meta.sessions.heldout)) {
-    const d = derive(train(c), { phase: 'prefix', prefixRule: rule });
+    const d = derive(train(c), { phase: 'tuned', prefixRule: rule });
     const derived = new Map(d.tools.flatMap((t) => t.slots).map((s) => [s.slot, s]));
     const held = observeGranting([{ events: c.sessions.get(c.meta.sessions.heldout!)!.events }]);
     const seen = new Map<string, Map<string, boolean>>();
