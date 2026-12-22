@@ -642,8 +642,9 @@ does with what it receives").
 > variation between runs, and there is never a question of which run to
 > report. The 10 rows without a launch command are not re-run, because no
 > container was involved. Re-run rows go to
-> `harness-pypi-rerun-<date>.jsonl` beside the first pass, which is kept
-> unchanged. PyPI's run-phase classes are computed from the re-run rows.
+> `harness-pypi-rerun-<date>.jsonl` beside the first pass, which is not
+> re-written except for the retroactive redaction below. PyPI's run-phase
+> classes are computed from the re-run rows.
 > A row that failed before and succeeds on re-run is counted and reported
 > as a re-run disagreement. It is not added to any tool-count figure. A row
 > whose class changes between passes is counted too, as evidence of how
@@ -679,12 +680,33 @@ Each row records how many replacements were made (`stderrRedactions`).
 Redaction is pattern matching. It will miss secrets, and a row is never
 described as free of them.
 
-The first pass stored its 500-character tails unredacted, and they are
-committed. A scan of them with the same three rules on 2026-12-22 matched
-4 fields. On reading, they were a placeholder value, a line of source
-code in a traceback, a function name in a log field, and a 40-character
-value shaped like a commit hash. A scan that matches nothing a reader
-judges secret does not show that none is there.
+**Rows written before redaction existed.** The PyPI first pass was
+written before stored stderr was redacted, and its 500-character tails
+were committed unredacted. On 2026-12-22 they were handled in three
+steps:
+
+1. *Scanned retroactively* with the same three rules. The scan matched 4
+   fields. On reading, they were a placeholder value, a line of source
+   code in a traceback, a function name in a log field, and a
+   40-character value shaped like a commit hash (with a UUID beside it).
+   None was judged a credential. A scan that matches nothing a reader
+   judges secret does not show that none is there.
+2. *Processed with the same rules, in place* (`bench/retro-redact.ts`),
+   for all 152 rows: the rows not re-run, and the first-pass versions of
+   the rows that were. Whether each tail had reached the 500-character
+   cap was recorded first, because redaction shortens a tail. Each row
+   records `stderrCap`, `stderrRedactions` and `redactedRetroactively`.
+   The run-phase classes of all 36 initialize failures, and the 37 rows
+   at the cap, were checked to be unchanged by the processing.
+3. *Scanned by gitleaks in CI* from then on, with `bench/data/` added to
+   the job that already scanned `corpus/`. Before that, nothing automated
+   had scanned `bench/data/`, in CI or locally.
+
+**Git history still holds the unredacted first-pass tails.** The commits
+before the retroactive processing contain them as they were stored. That
+history has not been rewritten, because the scan found nothing judged
+real, and rewriting published history has costs of its own. It is stated
+here so that the boundary is explicit, not left for a reader to find.
 
 ## 9. Ethics
 
@@ -692,3 +714,27 @@ Aggregate statistics only. No maintainer or server is named in a negative
 finding without disclosure first. Anything that looks genuinely dangerous
 in a specific server stops publication and is reported to the maintainer
 of this project first.
+
+**A credential in third-party output** (added 2026-12-22, before the npm
+heads run at 16 KiB). Redaction keeps a matched value out of a stored
+row, but the match itself can be a finding. If a server's stderr or
+install output holds something that looks like a real credential shipped
+in a third-party package, then publishing the row, even redacted, would
+say that this package leaks a secret, and publishing it unredacted would
+republish someone else's secret. A placeholder, a commit hash, a UUID or
+a function name is not such a case. The rule:
+
+1. *Review before commit.* Every row with `stderrRedactions > 0` is read
+   by a person, in a masked view that shows each match's surroundings and
+   character classes, never the value, before the data file is committed.
+2. *Stop.* A match that looks like a real credential stops the commit of
+   that row. The row is held out of the published data file. It is not
+   deleted, and its existence is not hidden.
+3. *Report* it to the maintainer of this project. Nothing about it is
+   published until step 4 is done.
+4. *Disclose* it to the server's maintainer, as for any finding about an
+   individual server, before anything about it is published.
+5. *Count it.* RESULTS.md reports the number of rows held out under this
+   rule, per ecosystem and head, even while their detail is withheld. The
+   funnel says how many rows are held out, so that no denominator shrinks
+   silently. A count of zero is reported as zero.

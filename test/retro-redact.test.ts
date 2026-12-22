@@ -1,0 +1,30 @@
+/** M5: retroactive redaction of a harness file written before redaction existed. Invented rows. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { retroRedact } from '../bench/retro-redact.js';
+
+test('the cap flag is taken from the stored length before redaction shortens it', () => {
+  const tail = 'x'.repeat(470) + '\nexport SERVICE_API_TOKEN=s3cr3tvalue';
+  assert.equal(tail.length >= 500, true);
+  const { row } = retroRedact({ package: 'p', stderrTail: tail, failure: 'exited (1) before answering' }, 500, '2026-12-22');
+  assert.equal(row.stderrAtCap, true);
+  assert.ok((row.stderrTail as string).length < tail.length, 'redaction shortened it');
+  assert.doesNotMatch(row.stderrTail as string, /s3cr3tvalue/);
+  assert.equal(row.stderrRedactions, 1);
+  assert.equal(row.stderrCap, 500);
+  assert.equal(row.redactedRetroactively, '2026-12-22');
+});
+
+test('a row already processed is left alone, so the script can run twice', () => {
+  const once = retroRedact({ package: 'p', stderrTail: 'api_key: v4lue', failure: null }, 500, '2026-12-22').row;
+  const twice = retroRedact(once, 500, '2026-12-23');
+  assert.deepEqual(twice.row, once);
+});
+
+test('the failure text is redacted too, and a row with no stderr gets a zero count', () => {
+  const { row } = retroRedact({ package: 'p', failure: 'install failed (1): token=abc123def' }, 500, '2026-12-22');
+  assert.doesNotMatch(row.failure as string, /abc123def/);
+  assert.equal(row.stderrAtCap, undefined);
+  const none = retroRedact({ package: 'q', failure: null }, 500, '2026-12-22').row;
+  assert.equal(none.stderrRedactions, 0);
+});
