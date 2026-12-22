@@ -131,11 +131,35 @@ export interface RunComparison {
   classChanges: Record<string, number>;
 }
 
-export function compareRuns(_first: (RunRow & { package: string })[], _rerun: (RunRow & { package: string })[]): RunComparison {
-  throw new Error('not implemented');
+export function compareRuns(first: (RunRow & { package: string })[], rerun: (RunRow & { package: string })[]): RunComparison {
+  const before = new Map(first.map((r) => [r.package, r]));
+  const out: RunComparison = { rerun: 0, nowListed: 0, stageChanged: 0, classChanged: 0, classChanges: {} };
+  for (const r of rerun) {
+    const b = before.get(r.package);
+    if (!b) continue;
+    out.rerun++;
+    if (r.listed === true) {
+      out.nowListed++;
+      continue;
+    }
+    if (r.failedAt !== b.failedAt) {
+      out.stageChanged++;
+      continue;
+    }
+    if (r.started === true && b.started === true) {
+      const from = classifyFailure(b);
+      const to = classifyFailure(r);
+      if (from !== to) {
+        out.classChanged++;
+        const k = `${from} -> ${to}`;
+        out.classChanges[k] = (out.classChanges[k] ?? 0) + 1;
+      }
+    }
+  }
+  return out;
 }
 
 /** Rows whose stored stderr reached the cap it was stored at. */
-export function atCap(_rows: RunRow[], _cap: number): number {
-  throw new Error('not implemented');
+export function atCap(rows: RunRow[], cap: number): number {
+  return rows.filter((r) => (r.stderrTail ?? '').length >= cap).length;
 }

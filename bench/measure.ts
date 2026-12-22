@@ -11,7 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { judge } from '../src/report/destructive.js';
 import { DATA, readSnapshot } from './classify.js';
 import type { Tool } from './handshake.js';
-import { funnel, runPhase } from './failures.js';
+import { atCap, compareRuns, funnel, runPhase } from './failures.js';
+import { STDERR_CAP } from './stderr.js';
+
+/** The PyPI first pass predates per-row stderrCap; it stored 500 characters (METHODOLOGY.md section 8, "Stored stderr"). */
+const FIRST_PASS_STDERR_CAP = 500;
 
 /** Standard normal CDF (Abramowitz and Stegun 7.1.26, error under 1.5e-7). */
 function phi(z: number): number {
@@ -105,7 +109,7 @@ export function hypothesisSamples(rows: { rank: number; verdict: string; tools: 
 
 type HRow = { package: string; heads: string[]; tools: number; toolList: Tool[]; failedAt: string | null; ecosystem: string };
 
-function headFigures(rows: HRow[]) {
+function headFigures(rows: HRow[], merged: Map<string, HRow> = new Map()) {
   const ok = rows.filter((r) => r.tools > 0);
   const counts = ok.map((r) => r.tools);
   const pooled = toolMeasures(ok.flatMap((r) => r.toolList));
@@ -115,7 +119,7 @@ function headFigures(rows: HRow[]) {
     withTools: ok.length,
     denominator: 'tool-count figures below are over withTools: the servers in this head that returned at least one tool',
     funnel: funnel(rows),
-    runPhase: runPhase(rows),
+    runPhase: runPhase(rows.map((r) => merged.get(r.package) ?? r)),
     toolCount: { q25: q(counts, 0.25), median: q(counts, 0.5), q75: q(counts, 0.75), p90: q(counts, 0.9), max: counts.length ? Math.max(...counts) : null, over10: counts.filter((c) => c > 10).length, over25: counts.filter((c) => c > 25).length, over50: counts.filter((c) => c > 50).length, total: pooled.tools },
     pooled,
     shares: Object.fromEntries((['judgedHigh', 'judgedHighOrMedium', 'anyAnnotations', 'explicitReadOnly', 'explicitDestructive', 'destructiveByDefault', 'claimShapeMismatch', 'acceptsUndeclaredKeys', 'noDeclaredProperties'] as const).map((k) => [k, share(k)])),
@@ -130,6 +134,8 @@ function main() {
   const date = String(readSnapshot().header.finished).slice(0, 10);
   const ecos = which === 'all' ? ['pypi', 'npm'] : [which];
   const rows: (HRow & { verdict: string })[] = [];
+  const merged = new Map<string, HRow>();
+  const passes: Record<string, unknown> = {};
   for (const e of ecos) {
     const f = `${DATA}harness-${e}-${date}.jsonl`;
     if (!existsSync(f)) continue;
@@ -138,6 +144,16 @@ function main() {
       const r = JSON.parse(l);
       rows.push({ ...r, ecosystem: e, verdict: verdict.get(r.package) ?? 'unclassified' });
     }
+    const first = rows.filter((r) => r.ecosystem === e);
+    const capOf = (r: any) => r.stderrCap ?? FIRST_PASS_STDERR_CAP;
+    const firstCap = Math.max(...first.map(capOf));
+    const rf = `${DATA}harness-${e}-rerun-${date}.jsonl`;
+    const again: HRow[] = existsSync(rf) ? readFileSync(rf, 'utf8').trim().split('\n').filter(Boolean).map((l) => ({ ...JSON.parse(l), ecosystem: e })) : [];
+    for (const r of again) merged.set(r.package, r);
+    passes[e] = {
+      firstPass: { stderrCap: firstCap, rows: first.length, atCap: atCap(first.filter((r) => capOf(r) === firstCap), firstCap) },
+      rerun: again.length ? { stderrCap: Math.max(...again.map(capOf)), rows: again.length, atCap: atCap(again, STDERR_CAP), comparison: compareRuns(first, again), note: 'run-phase classes use re-run rows where they exist; the funnel and every tool-count figure are first-pass only' } : null,
+    };
   }
   const primary = rows.filter((r) => r.heads.includes('primary'));
   const mcp = rows.filter((r) => r.heads.includes('mcp-primary'));
@@ -152,8 +168,9 @@ function main() {
     kind: 'overgrant-measure/0',
     note: 'Aggregates only (METHODOLOGY.md sections 8 and 9). Destructive judgement and injection indicators are heuristics.',
     ecosystems: ecos,
-    union: { note: 'the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it', funnel: funnel(rows), runPhase: runPhase(rows) },
-    heads: { primary: headFigures(primary), 'mcp-primary': headFigures(mcp), 'top 100, not MCP-primary': headFigures(bolted), 'top 100, MCP-primary': headFigures(purpose) },
+    passes,
+    union: { note: 'the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it', funnel: funnel(rows), runPhase: runPhase(rows.map((r) => merged.get(r.package) ?? r)) },
+    heads: { primary: headFigures(primary, merged), 'mcp-primary': headFigures(mcp, merged), 'top 100, not MCP-primary': headFigures(bolted, merged), 'top 100, MCP-primary': headFigures(purpose, merged) },
     missingSystemTools: Object.entries(rows.reduce((m: Record<string, number>, r: any) => (r.missing ? ((m[r.missing] = (m[r.missing] ?? 0) + 1), m) : m), {})).sort((a, b) => b[1] - a[1]),
     hypothesis: { statement: 'packages that add an MCP server to an existing library expose larger tool surfaces than purpose-built servers', samples: 'within the download top 100: not MCP-primary against MCP-primary (section 8, amended 2026-12-22)', n: { notMcpPrimary: A.length, mcpPrimary: B.length }, medians: { notMcpPrimary: medA, mcpPrimary: medB }, mannWhitney: mw, verdict },
   };

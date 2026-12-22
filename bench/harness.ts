@@ -287,7 +287,7 @@ async function head(eco: 'pypi' | 'npm') {
   const done = new Set(existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l).package) : []);
   for (const t of targets) {
     if (done.has(t.package)) continue;
-    const meta = { heads: t.heads, rank: t.rank, server: t.server, args: t.launch.args ?? null, envKeys: Object.keys(t.launch.env ?? {}) };
+    const meta = { heads: t.heads, rank: t.rank, server: t.server, args: t.launch.args ?? null, envKeys: Object.keys(t.launch.env ?? {}), stderrCap: STDERR_CAP };
     let r: Row;
     if (!t.launch.ok) r = { label: t.package, ecosystem: eco, package: t.package, version: t.version ?? '', built: false, started: false, initialized: false, listed: false, tools: 0, rootfs: null, failedAt: 'launch command derived', failure: t.launch.reason, toolList: [], seconds: { install: 0, run: 0 } };
     else {
