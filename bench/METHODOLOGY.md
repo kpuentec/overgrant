@@ -578,7 +578,12 @@ that matches wins, in this order:
 3. **undeclared-credential**: one line names a credential (API key,
    token, secret, credential, password, authentication) and says it is
    required, missing, not set or not configured, or that it must be
-   configured or failed.
+   configured or failed. *Added 2026-12-22, after the re-run:* or a
+   line says required environment variables are missing, and one of the
+   five lines under it lists a variable named like a credential (section
+   3's pattern). The 16 KiB re-run showed this layout, a heading with the
+   names listed below it, in a row the 500-character first pass had cut
+   above the heading.
 4. **undeclared-path**: an environment variable named like a location
    (`_PATH`, `_DIR`, `_ROOT`, `_HOME`, `_VAULT`) is reported not set or
    required.
