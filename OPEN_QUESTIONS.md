@@ -229,14 +229,13 @@ M2.
     (dogfood), and whether the in-scope default (a child not declared is a
     need) overstates need.
 
-22. **Is the Good-Turing breakage estimate calibrated?** (DESIGN.md open
-    question 4.) First measurement, M4 phase 3: it orders slots correctly
-    (predicted 0: observed 0.03 over 20 slots; predicted 1: observed 0.44
-    over 17) but overstates the top. With two session-days it takes only
-    a few values, and a slot seen on one session-day always scores 1.
-    Needed: traces with more session-days per binding (dogfood), and a
-    decision on whether a slot below some evidence floor should report a
-    tier instead of a number.
+22. **Is the Good-Turing estimate calibrated?** (DESIGN.md open question
+    4.) Answered for this corpus: no, it is a rank. Settled slots saw 3% new
+    held-out values (20 slots), all-new slots 55% (10), and slots on one
+    session-day, which always score 1, 29% (7). It is reported as a rank
+    (DESIGN.md A2, revised 2026-12-21). Whether more session-days make it a
+    usable probability needs dogfood traces; nothing is fitted to these 38
+    slots.
 
 23. **The corpus trains everything at the gate's minimum.** Every case has
     two training sessions, and every earned prefix has two children. A
@@ -246,12 +245,8 @@ M2.
     and directories with more children, including ones where the right
     answer stays a literal set as evidence grows.
 
-24. **Open non-path slots stay literal (flag against DESIGN.md A2).** A2
-    says a slot whose estimate is high is open, and the generator must
-    either generalise it structurally or declare it unconstrained with a
-    reason. The M4 brief defers ranges and format classes, so an open
-    number or branch-name slot has no structural generalisation, and the
-    generator keeps its literal set and reports the predicted breakage
-    (for example `git_log.max_count`, predicted 1.00). Declaring such slots
-    unconstrained would trade that breakage for over-grant. Not decided.
-
+24. **Open non-path slots: generalise, unconstrain, or neither?** Decided
+    (DESIGN.md A2, revised 2026-12-21): neither, where no structure exists.
+    Such a slot is kept constrained and reported as known brittle. Numeric
+    ranges are built as the first structure for number slots (M4 phase 3
+    amendment); branch names and revisions stay known brittle.

@@ -19,6 +19,9 @@ changes, stating what the text said, what testing showed and why it changed.
   ancestor directory.
 - 2026-12-21, A2: unconstrained reasons are split into intrinsic and
   capture-limited.
+- 2026-12-21, A2: a high-estimate slot with no structure to generalise to is
+  kept constrained and reported as known brittle, not unconstrained; the
+  estimate is reported as a novelty rank, not a chance of breakage.
 
 ## Provenance of figures
 
@@ -401,6 +404,26 @@ rule reports its raw evidence (calls, sessions, first and last seen) together wi
 the estimated chance of breakage on the next session. Unlike a score invented from
 counts, this one makes a prediction that the scorer can check against held-out
 sessions. Whether the prediction is calibrated is not known (open question 4).
+
+> **Revision, 2026-12-21.** *Originally said:* a slot whose estimate is high
+> is open, "and the generator must either generalise structurally (a
+> prefix, a format class) or declare the slot unconstrained with a reason";
+> and the estimate is "the estimated chance of breakage on the next
+> session". *Testing showed* (M4 phase 3): first, the binary is false.
+> Where no structural generalisation exists, unconstrained grants
+> everything, which is worse than a brittle literal set. An open branch-name
+> slot or an open number slot without ranges has nothing between the two.
+> Second, the estimate is not a probability: slots it scored 1 saw 44% new
+> held-out values, and slots it scored 0 saw 3%. On one session-day it is
+> 1 for every slot. *Changed because:* a third state is the honest one, and
+> a rank is what was shown. A high-estimate slot is now generalised where a
+> structure exists, and otherwise kept **constrained but known brittle**:
+> its literal set stands, the policy reports it as brittle, and its
+> estimate is shown. It is never silently unconstrained. The estimate is
+> reported as a **novelty rank** (settled, mixed, all new, or unrated on a
+> single session-day), not as a chance of breakage. Branch names and
+> revisions stay literal and known brittle: no format class helps an
+> arbitrary string.
 
 Two fixed gates apply regardless of the estimator: no generalisation beyond a
 literal set with evidence from fewer than two sessions, and no grant at all from a

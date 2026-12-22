@@ -63,6 +63,12 @@ export function renderDerivation(id: string, d: Derivation): string {
     for (const c of d.captureLimited) out.push(`  ${sanitize(c.slot)}  ${c.causes.map((x) => CAUSE_TEXT[x] ?? x).join('; ')} (${c.shapes.join(', ')})`);
     out.push('');
   }
+  if (d.brittle.length) {
+    out.push(`CONSTRAINED, KNOWN BRITTLE  ${plural(d.brittle.length, 'slot')} kept to what was observed, though the values keep changing.`);
+    out.push('  Expect calls with new values here to be denied. Unconstraining them would grant everything; this version has no wider structure for them.');
+    for (const b of d.brittle) out.push(`  ${sanitize(b)}`);
+    out.push('');
+  }
   out.push(`allow  ${allowed.length} of ${d.tools.length} tools`);
   for (const t of allowed) {
     out.push(`  ${sanitize(t.tool)}  (${plural(t.evidence.calls, 'successful call')}, ${plural(t.evidence.sessionDays, 'session-day')})`);
@@ -71,7 +77,7 @@ export function renderDerivation(id: string, d: Derivation): string {
       const prefixes = (s.prefixes ?? []).map((p) => `under ${sanitize(p.prefix)} (trace-only: ${`${p.children.length} distinct ${p.children.length === 1 ? 'child' : 'children'}`} across ${plural(p.sessionDays, 'session-day')}, missing mass ${(p.missingMass ?? 0).toFixed(2)})`);
       const literal = s.values?.length ? [`${s.over === 'scheme-and-host' ? 'scheme and host one of' : 'one of'} ${s.values.length}: ${s.values.map((v) => sanitize(JSON.stringify(v))).join(', ')}`] : [];
       const c = s.confidence;
-      const conf = c && c.predictedBreakage !== null ? `  [predicted breakage ${c.predictedBreakage.toFixed(2)}, ${c.tier}]` : '';
+      const conf = !c ? '' : c.rank === 'unrated' ? '  [novelty unrated: one session-day]' : `  [novelty ${c.rank === 'all-new' ? 'all new' : c.rank}${c.brittle ? '; KNOWN BRITTLE' : ''}; evidence ${c.tier}]`;
       const what =
         s.constraint === 'literal'
           ? [...prefixes, ...literal].join('; or ') + conf

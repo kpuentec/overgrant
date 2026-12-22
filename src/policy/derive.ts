@@ -90,12 +90,38 @@ export function tierOf(sessionDays: number): Tier {
 
 export type Tier = 'single-session-day' | 'thin' | 'moderate' | 'strong';
 
-/** Per constrained slot: the chance the next session-day uses a value the rule does not admit, and a tier from raw counts. */
+/**
+ * The Good-Turing estimate as an ordering, which is all the corpus shows it
+ * to be (M4 phase 3: estimate 1 saw 0.44 new held-out values, estimate 0
+ * saw 0.03). settled: every unit recurred; all-new: none did; mixed:
+ * between. unrated: one session-day of evidence, where every unit is a
+ * singleton and the estimate is 1 whatever the slot does.
+ */
+export type NoveltyRank = 'settled' | 'mixed' | 'all-new' | 'unrated';
+
+/**
+ * Per constrained slot: how often the units its rule admits were new from
+ * one session-day to the next (a rank, not a probability of breakage),
+ * and a tier from raw counts. A literal slot whose units keep changing is
+ * kept constrained and reported as known brittle (DESIGN.md A2, revised).
+ */
 export interface Confidence {
-  predictedBreakage: number | null;
+  /** The Good-Turing estimate. Ordinal: compare it, do not read it as a probability. */
+  novelty: number | null;
+  rank: NoveltyRank;
+  /** Constrained, and the rank says the constraint will break: rank mixed or all-new at or above BRITTLE_AT. */
+  brittle: boolean;
   incidences: number;
   singletons: number;
   tier: Tier;
+}
+
+/** The novelty at which a constrained slot is reported as known brittle: the open threshold of the tuned prefix rule. */
+export const BRITTLE_AT = 0.3;
+
+export function rankOf(novelty: number | null, tier: Tier): NoveltyRank {
+  if (novelty === null || tier === 'single-session-day') return 'unrated';
+  return novelty === 0 ? 'settled' : novelty === 1 ? 'all-new' : 'mixed';
 }
 
 /** DESIGN.md A2: nothing about the data lets any policy constrain the slot. */
@@ -185,6 +211,8 @@ export interface Derivation {
   intrinsic: Partial<Record<IntrinsicReason, number>>;
   /** Capture-limited slots, each listed: the actionable ones. */
   captureLimited: { slot: string; causes: WithheldCause[]; shapes: string[] }[];
+  /** Constrained but known brittle (DESIGN.md A2, revised): kept constrained, reported. */
+  brittle: string[];
 }
 
 interface Observed {
@@ -303,7 +331,10 @@ function confidence(leaf: Leaf, slot: Omit<DerivedSlot, 'slot' | 'evidence'>): C
     return p ? `prefix ${p.prefix}` : `value ${key(r.value)}`;
   };
   const m = missingMass(leaf.records.map(({ r, call }) => [dayKey(call), unit(r)]));
-  return { predictedBreakage: m.estimate, incidences: m.incidences, singletons: m.singletons, tier: tierOf(days(leaf.records.map((x) => x.call))) };
+  const tier = tierOf(days(leaf.records.map((x) => x.call)));
+  const rank = rankOf(m.estimate, tier);
+  const brittle = (rank === 'mixed' || rank === 'all-new') && (m.estimate ?? 0) >= BRITTLE_AT;
+  return { novelty: m.estimate, rank, brittle, incidences: m.incidences, singletons: m.singletons, tier };
 }
 
 function constrain(leaf: Leaf, phase: GeneratorPhase, rule: PrefixRule): { schema: Schema; slot: Omit<DerivedSlot, 'slot' | 'evidence'> } {
@@ -464,5 +495,6 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     derivedFrom: { sessions: sessions.length, sessionDays: days(calls), surfaceFingerprint },
     tools: policyTools,
   };
-  return { phase, policy, tools, ungranted, sessions: sessions.length, sessionDays: days(calls), intrinsic, captureLimited };
+  const brittle = tools.flatMap((t) => t.slots).filter((s) => s.confidence?.brittle).map((s) => s.slot);
+  return { phase, policy, tools, ungranted, sessions: sessions.length, sessionDays: days(calls), intrinsic, captureLimited, brittle };
 }

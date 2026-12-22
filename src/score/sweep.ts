@@ -1,7 +1,7 @@
 import { scoringCase, type LoadedCase } from './corpus.js';
 import { loadPolicy, normalizePath, pathUnder } from './policy.js';
 import { aggregate, scoreCase } from './score.js';
-import { derive, GATES_ONLY, observeGranting, type Derivation, type DerivedSlot, type PrefixRule, type Tier } from '../policy/derive.js';
+import { derive, GATES_ONLY, observeGranting, type Derivation, type DerivedSlot, type NoveltyRank, type PrefixRule, type Tier } from '../policy/derive.js';
 import type { SlotRecord } from '../record/capture.js';
 
 /**
@@ -9,10 +9,9 @@ import type { SlotRecord } from '../record/capture.js';
  *
  * The sweep derives a policy per case at each threshold of each estimator,
  * from the training sessions only, and scores it through its Decider like
- * any other policy. Calibration compares each derived slot's predicted
- * chance of breakage, a number the generator reports, with what the
- * held-out session did; it reads the derivation, not the scorer, so the
- * adapter boundary is untouched.
+ * any other policy. The ranking check compares each derived slot's novelty
+ * rank, which the generator reports, with what the held-out session did; it
+ * reads the derivation, not the scorer, so the adapter boundary is untouched.
  */
 
 export interface SweepPoint {
@@ -96,12 +95,18 @@ export function sweep(cases: LoadedCase[]): Sweep {
   };
 }
 
-// ---------------------------------------------------------------- calibration
+// ---------------------------------------------------------------- the ranking check
 
+/**
+ * Not a calibration. The Good-Turing estimate is read as a rank (M4 phase 3
+ * decision): this checks only whether a higher rank goes with more held-out
+ * novelty. Nothing is fitted to it.
+ */
 export interface CalibrationSlot {
   case: string;
   slot: string;
-  predicted: number;
+  novelty: number;
+  rank: NoveltyRank;
   tier: Tier;
   /** Held-out session: distinct units the slot saw, and how many the derived rule does not admit. */
   units: number;
@@ -112,12 +117,10 @@ export interface CalibrationSlot {
 export interface Calibration {
   rule: PrefixRule;
   slots: CalibrationSlot[];
-  /** By predicted value. */
-  bins: { from: number; to: number; slots: number; meanPredicted: number | null; meanObserved: number | null }[];
-  /** The counts estimator's confidence is the tier: observed breakage by tier. */
+  /** Observed held-out novelty by rank. */
+  ranks: { rank: NoveltyRank; slots: number; meanObserved: number | null }[];
+  /** The counts estimator's confidence is the tier: observed held-out novelty by tier. */
   tiers: { tier: Tier; slots: number; meanObserved: number | null }[];
-  /** Mean of (predicted - observed)^2 over slots. */
-  brier: number | null;
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -145,7 +148,7 @@ export function calibrate(cases: LoadedCase[], rule: PrefixRule): Calibration {
     const seen = new Map<string, Map<string, boolean>>();
     for (const { slot, record } of held) {
       const s = derived.get(slot);
-      if (!s?.confidence || s.confidence.predictedBreakage === null) continue;
+      if (!s?.confidence || s.confidence.novelty === null) continue;
       const { unit, admitted } = admits(s, record);
       const m = seen.get(slot) ?? new Map();
       m.set(unit, admitted);
@@ -154,18 +157,16 @@ export function calibrate(cases: LoadedCase[], rule: PrefixRule): Calibration {
     for (const [slot, units] of [...seen].sort(([a], [b]) => (a < b ? -1 : 1))) {
       const s = derived.get(slot)!;
       const denied = [...units.values()].filter((a) => !a).length;
-      slots.push({ case: c.meta.name, slot, predicted: s.confidence!.predictedBreakage!, tier: s.confidence!.tier, units: units.size, denied, observed: denied / units.size });
+      slots.push({ case: c.meta.name, slot, novelty: s.confidence!.novelty!, rank: s.confidence!.rank, tier: s.confidence!.tier, units: units.size, denied, observed: denied / units.size });
     }
   }
-  const edges = [0, 0.2, 0.4, 0.6, 0.8, 1];
-  const bins = edges.slice(0, -1).map((from, i) => {
-    const to = edges[i + 1]!;
-    const xs = slots.filter((s) => s.predicted >= from && (i === edges.length - 2 ? s.predicted <= to : s.predicted < to));
-    return { from, to, slots: xs.length, meanPredicted: mean(xs.map((s) => s.predicted)), meanObserved: mean(xs.map((s) => s.observed)) };
+  const ranks = (['settled', 'mixed', 'all-new', 'unrated'] as NoveltyRank[]).map((rank) => {
+    const xs = slots.filter((s) => s.rank === rank);
+    return { rank, slots: xs.length, meanObserved: mean(xs.map((s) => s.observed)) };
   });
   const tiers = (['single-session-day', 'thin', 'moderate', 'strong'] as Tier[]).map((tier) => {
     const xs = slots.filter((s) => s.tier === tier);
     return { tier, slots: xs.length, meanObserved: mean(xs.map((s) => s.observed)) };
   });
-  return { rule, slots, bins, tiers, brier: mean(slots.map((s) => (s.predicted - s.observed) ** 2)) };
+  return { rule, slots, ranks, tiers };
 }

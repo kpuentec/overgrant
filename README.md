@@ -99,14 +99,15 @@ overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--sweep] [-
 prints it; `--json` prints the policy document. It writes nothing and
 enforces nothing. `--phase literal` gives the floor and `--phase prefix`
 the phase 2 generator; the default, `tuned`, decides path prefixes with
-the estimator the threshold sweep chose. Each constrained slot is shown
-with its predicted chance of breakage and a coarse evidence tier
-(Metrics, below).
+Good-Turing (Metrics, below). Each constrained slot is shown with its
+novelty rank and evidence tier, and slots that are constrained but known
+brittle are listed first.
 
 `score` scores policies against the corpus in `corpus/` and prints a
 per-case table, the aggregate, probe adequacy and the corpus composition.
 Numbers only. `--sweep` sweeps the prefix threshold of both estimators
-and prints the tradeoff curves, the optimum and the calibration.
+and prints each point, the optimum with its diagnostic, and the ranking
+check.
 
 `record` is what the client runs. It is byte-transparent: everything the
 client and server send each other is forwarded unchanged, the server's
@@ -304,83 +305,66 @@ names and revisions (`feature/import`, `HEAD~2`), reads in a slot with no
 earned prefix (`read-then-create`), and one-session training where gate 1
 holds everything literal (`tools-added-mid-stream`).
 
-### The threshold, measured (M4 phase 3)
+### The threshold (M4 phase 3): a limit of this corpus, not a curve
 
 Whether a directory that passes the fixed gates becomes a prefix is a
 threshold. Two estimators were built and swept against the scorer
-(`overgrant score --sweep`), each policy derived from the training sessions
-alone:
+(`overgrant score --sweep`), each policy derived from the training
+sessions alone:
 
 - **Counts**: at least *k* distinct children across at least *m*
-  session-days, with a coarse tier from session-days as the confidence.
-- **Good-Turing** (DESIGN.md A2): the chance that the next session-day
-  reaches a child not yet seen, estimated as the children seen on exactly
-  one session-day over all (session-day, child) pairs. A directory whose
-  children are new each day looks open; one whose children are re-read
-  every day looks closed.
+  session-days.
+- **Good-Turing** (DESIGN.md A2): the share of (session-day, child) pairs
+  whose child was seen on that session-day only. It asks whether the next
+  access is likely to be somewhere new, instead of just counting.
 
-The optimum minimises held-out breakage plus value over-grant, with equal
-weight, and a tie goes to the higher threshold.
+**The corpus cannot explore the threshold space.** Every case trains on
+exactly two sessions, the gate's minimum, and every prefix the gates admit
+has exactly two children. Counts therefore gives two points and nothing
+between: at the gates (recall 0.80, value over-grant 0.01, held-out
+breakage 0.27), or at any higher *k* or *m*, the floor (0.67, 0.00,
+0.64). Its optimum sits at the minimum threshold. That is a statement
+about the corpus, not evidence that a low threshold is good. Fixing it
+needs cases with four or more training session-days and directories with
+varying numbers of children, including ones where the right answer stays
+a literal set as the evidence grows (OPEN_QUESTIONS.md 23).
 
-Good-Turing, 17 cases:
+**Good-Turing is the default (`tuned`), on a behaviour difference counts
+cannot express.** In `named-files-not-a-prefix` the agent re-read the same
+two files of `config/` on both days rather than going anywhere new.
+Good-Turing scores that 0 and keeps the literal set; counts sees two
+children on two days and grants `config/`, credentials file included.
+Everywhere else the two agree. Value over-grant is 0.00 against 0.01, at
+the same recall (0.80) and held-out breakage (0.27). The threshold, 0.3,
+is **provisional and rests on two cases**: `named-files-not-a-prefix` at
+0 and `two-acceptable-logs` at 1/3 (`a.log` was re-read). Any value
+between them scores the same.
 
-| Threshold | Prefixes earned | Recall | **Over-grant, value** | **Precision, value** | **Breakage, held-out** |
-|---|---|---|---|---|---|
-| missing mass >= 0 (the fixed gates alone) | 10 | 0.80 | 0.01 | 0.98 | 0.27 |
-| missing mass >= 0.1 | 9 | 0.80 | 0.00 | 1.00 | 0.27 |
-| missing mass >= 0.2 | 9 | 0.80 | 0.00 | 1.00 | 0.27 |
-| **missing mass >= 0.3 (optimum)** | 9 | 0.80 | **0.00** | **1.00** | **0.27** |
-| missing mass >= 0.4 to >= 1 | 8 | 0.76 | 0.00 | 1.00 | 0.33 |
-| none (the floor) | 0 | 0.67 | 0.00 | 1.00 | 0.64 |
+**The estimate is a rank, not a probability.** Each constrained slot
+reports how often its admitted values were new from one session-day to
+the next. Over the 38 slots the held-out session touched:
 
-Counts, 17 cases:
+| Novelty rank | Slots | New values in the held-out session |
+|---|---|---|
+| settled (estimate 0) | 20 | 3% |
+| mixed | 1 | 0% |
+| all new (estimate 1) | 10 | 55% |
+| unrated (one session-day) | 7 | 29% |
 
-| Threshold | Prefixes earned | Recall | **Over-grant, value** | **Precision, value** | **Breakage, held-out** |
-|---|---|---|---|---|---|
-| **children >= 2, session-days >= 2 (optimum; the fixed gates alone)** | 10 | 0.80 | 0.01 | 0.98 | 0.27 |
-| any higher *k* or *m*, up to 4 and 4 | 0 | 0.67 | 0.00 | 1.00 | 0.64 |
+Higher rank goes with more held-out novelty, so the order is right. The
+numbers are not probabilities: when the estimate is 1, only about half of
+the held-out values are new. On one session-day every value is a
+singleton and the estimate is 1 whatever the slot does, so those slots
+are unrated. Nothing is fitted to these 38 slots; that would be fitting
+noise. The counts tier barely separates slots: single-session-day 29%
+(7), thin 19% (31).
 
-**The counts optimum sits at the minimum threshold, and that is evidence
-about the corpus, not about thresholds.** Every case trains on exactly two
-sessions, and every prefix the gates admit has exactly two children. So
-any count above the gates admits nothing: the curve has two points, the
-phase 2 generator and the floor. The corpus cannot say what a higher count
-would buy.
-
-**Good-Turing is the winner on the numbers, and ships as `tuned`.** Its
-optimum keeps every prefix that cuts held-out breakage and drops the one
-that over-grants: value over-grant 0.00 against 0.01, at the same recall
-and held-out breakage. The margin rests on two cases. The plateau of
-equally good thresholds runs from just above 0 to 1/3. Its lower bound is
-`named-files-not-a-prefix`, where both files are re-read on both days
-(missing mass 0, a wrong prefix, dropped). Its upper bound is
-`two-acceptable-logs`, where `a.log` is re-read (missing mass 1/3, a right
-prefix, kept). Above 1/3, `logs/` is lost and its held-out read breaks.
-The other seven prefixes have missing mass 1, because each child was
-read on one day only. The chosen 0.3 is the plateau's conservative end,
-fitted to one observation of 1/3, and it is provisional.
-
-**Calibration.** Each constrained slot carries a predicted chance of
-breakage: the Good-Turing estimate over the units its rule admits (each
-literal value, each scheme and host, each prefix). Against the held-out
-session, over the 38 slots it touched (the tuned generator):
-
-| Predicted breakage | Slots | Mean predicted | Mean observed |
-|---|---|---|---|
-| 0.0–0.2 | 20 | 0.00 | 0.03 |
-| 0.4–0.6 | 1 | 0.50 | 0.00 |
-| 0.8–1.0 | 17 | 1.00 | 0.44 |
-
-The estimate ranks the slots correctly, but it is not calibrated. Where it
-predicts 1.00, 44% of held-out values are new, not all of them. With two
-session-days of evidence it can only take a handful of values, and a slot
-seen on one session-day always scores 1. 7 of the 17 in the top bin are
-such slots, for example `git_diff.repo_path`, a constant called on one day.
-The counts tier barely separates the slots: observed breakage is 0.29 on
-single-session-day slots (7) and 0.19 on thin ones (31). No slot reaches a
-higher tier. The Brier score is 0.26. DESIGN.md open question 4 asks
-whether the estimate predicts. On this corpus it orders the slots but
-overstates the top of the scale.
+**Constrained but known brittle.** A literal slot whose values keep
+changing, and has no structure to generalise to, stays a literal set and
+is reported as known brittle with its rank (DESIGN.md A2, revised). It is
+never silently unconstrained, because that would grant everything. Branch
+names and revisions are in this state by design. No format class helps an
+arbitrary string.
 
 **Where value over-grant remains, by constraint type**, under the tuned
 generator: literal sets 0 (44 slots with deny probes), prefixes 0 (8),

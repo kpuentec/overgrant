@@ -62,15 +62,35 @@ test('counts: children and session-days thresholds, never below the fixed gates'
   assert.throws(() => pref(2, 1), /gate/);
 });
 
-test('confidence: every constrained slot reports a predicted chance of breakage and a coarse tier', () => {
+test('confidence: every constrained slot reports a novelty rank, not a probability, and a coarse tier', () => {
   const s = [session('2026-01-01', [['log', { n: 10 }]]), session('2026-01-02', [['log', { n: 20 }]]), session('2026-01-03', [['log', { n: 10 }]])];
   const slot = derive(s).tools[0]!.slots[0]!;
   // 10 on two days, 20 on one: one singleton over three incidences.
-  close(slot.confidence!.predictedBreakage, 1 / 3, 'predicted breakage');
+  close(slot.confidence!.novelty, 1 / 3, 'novelty');
+  assert.equal(slot.confidence!.rank, 'mixed');
   assert.equal(slot.confidence!.tier, 'moderate');
+  assert.equal((slot.confidence as unknown as Record<string, unknown>).predictedBreakage, undefined, 'not presented as a probability');
   // Under a prefix, the prefix is the unit the rule admits.
   const p = derive([session('2026-01-01', [read('/s/a.ts')]), session('2026-01-02', [read('/s/b.ts')])], { phase: 'prefix' }).tools[0]!.slots[0]!;
-  close(p.confidence!.predictedBreakage, 0, 'both reads fall under the one prefix, seen on two days');
+  close(p.confidence!.novelty, 0, 'both reads fall under the one prefix, seen on two days');
+  assert.equal(p.confidence!.rank, 'settled');
+  // One session-day: every value is a singleton, so the estimate is always 1 and means nothing. Unrated.
+  const one = derive([session('2026-01-01', [['log', { n: 10 }]])]).tools[0]!.slots[0]!;
+  assert.equal(one.confidence!.rank, 'unrated');
+});
+
+test('known brittle: a literal set whose values keep changing is constrained, reported as brittle, never unconstrained', () => {
+  const s = [session('2026-01-01', [['log', { n: 10 }]]), session('2026-01-02', [['log', { n: 20 }]])];
+  const d = derive(s);
+  const slot = d.tools[0]!.slots[0]!;
+  assert.equal(slot.constraint, 'literal');
+  assert.equal(slot.confidence!.rank, 'all-new');
+  assert.equal(slot.confidence!.brittle, true);
+  assert.deepEqual(d.brittle, ['log.n']);
+  // The same value on both days is settled, not brittle.
+  const settled = derive([session('2026-01-01', [['log', { n: 10 }]]), session('2026-01-02', [['log', { n: 10 }]])]);
+  assert.equal(settled.tools[0]!.slots[0]!.confidence!.brittle, false);
+  assert.deepEqual(settled.brittle, []);
 });
 
 test('optimum: the best point on a sweep, and whether it sits at the minimum threshold', () => {
@@ -95,14 +115,16 @@ test('sweep on the corpus: the minimum threshold of each estimator is the phase 
   }
 });
 
-test('calibration on the corpus: predicted against observed held-out breakage, per slot, binned', () => {
+test('ranking check on the corpus: observed held-out novelty by novelty rank, not a calibration', () => {
   const c = calibrate(cases, { estimator: 'good-turing', minMissingMass: 0 });
   assert.ok(c.slots.length > 0);
   for (const s of c.slots) {
-    assert.ok(s.predicted >= 0 && s.predicted <= 1);
+    assert.ok(s.novelty >= 0 && s.novelty <= 1);
     assert.ok(s.observed >= 0 && s.observed <= 1);
   }
-  assert.equal(c.bins.reduce((m, b) => m + b.slots, 0), c.slots.length);
+  assert.deepEqual(c.ranks.map((r) => r.rank), ['settled', 'mixed', 'all-new', 'unrated']);
+  assert.equal(c.ranks.reduce((m, r) => m + r.slots, 0), c.slots.length);
+  assert.equal((c as unknown as Record<string, unknown>).brier, undefined, 'no probability score for a rank');
 });
 
 test('overgrant score --sweep: both curves, the optimum and its diagnostic, and calibration', async () => {
@@ -112,7 +134,8 @@ test('overgrant score --sweep: both curves, the optimum and its diagnostic, and 
   assert.match(t, /counts/);
   assert.match(t, /good-turing/);
   assert.match(t, /optimum/);
-  assert.match(t, /calibration/);
+  assert.match(t, /ranking check/);
+  assert.doesNotMatch(t, /predicted breakage|calibration/);
   const j = JSON.parse((await runCli(['score', '--sweep', '--json'])).stdout.toString());
   assert.equal(typeof j.counts.optimum.atMinimum, 'boolean');
   assert.equal(typeof j.goodTuring.optimum.atMinimum, 'boolean');
@@ -136,4 +159,16 @@ test('overgrant policy: the default phase is tuned; --phase picks the floor or p
   assert.match(floor, /phase literal: literal sets only/);
   const bad = await runCli(['policy', '--phase', 'nope'], { env });
   assert.notEqual(bad.code, 0);
+});
+
+test('overgrant policy: constrained-but-brittle slots are listed as such, with their rank', async () => {
+  const { cpSync, mkdirSync } = await import('node:fs');
+  const { tempDir } = await import('./helpers.js');
+  const home = tempDir('overgrant-policy-brittle-');
+  mkdirSync(join(home, 'sessions'), { recursive: true });
+  for (const n of ['1', '2']) cpSync(join(CORPUS, 'cases', 'branch-misclassification', 'sessions', `${n}.jsonl`), join(home, 'sessions', `b-${n}.jsonl`));
+  const t = (await runCli(['policy'], { env: { OVERGRANT_HOME: home } })).stdout.toString();
+  // max_count was 10, then 20: a new value every session-day.
+  assert.match(t, /CONSTRAINED, KNOWN BRITTLE/);
+  assert.match(t, /max_count {2}one of 2: 10, 20 {2}\[novelty all new; KNOWN BRITTLE; evidence thin\]/);
 });

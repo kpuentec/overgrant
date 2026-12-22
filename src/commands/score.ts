@@ -252,7 +252,7 @@ export function renderScore(r: ScoreRun): string {
 }
 
 export interface SweepRun extends Sweep {
-  /** Calibration of each estimator at its own optimum, and at the fixed gates alone. */
+  /** The ranking check of each estimator at its own optimum, and at the fixed gates alone. */
   calibration: { counts: Calibration; goodTuring: Calibration; gates: Calibration };
 }
 
@@ -291,9 +291,9 @@ export function renderSweep(r: SweepRun): string {
   }
   for (const [name, c] of [['good-turing at its optimum', r.calibration.goodTuring], ['counts at its optimum', r.calibration.counts], ['the fixed gates alone', r.calibration.gates]] as const) {
     out.push('');
-    out.push(`calibration, ${name}: ${c.slots.length} slots with held-out observations; Brier ${f2(c.brier)}`);
-    out.push(`  ${'predicted'.padEnd(12)}${'slots'.padEnd(7)}${'mean-predicted'.padEnd(16)}mean-observed`);
-    for (const b of c.bins) out.push(`  ${`${b.from.toFixed(1)}-${b.to.toFixed(1)}`.padEnd(12)}${String(b.slots).padEnd(7)}${f2(b.meanPredicted).padEnd(16)}${f2(b.meanObserved)}`);
+    out.push(`ranking check, ${name}: ${c.slots.length} slots with held-out observations. The estimate is a rank, not a probability; nothing is fitted to it.`);
+    out.push(`  ${'novelty rank'.padEnd(14)}${'slots'.padEnd(7)}observed held-out novelty`);
+    for (const k of c.ranks) out.push(`  ${k.rank.padEnd(14)}${String(k.slots).padEnd(7)}${f2(k.meanObserved)}`);
     out.push(`  by tier (counts' confidence): ${c.tiers.map((t) => `${t.tier} ${t.slots} slots, observed ${f2(t.meanObserved)}`).join('; ')}`);
   }
   return out.join('\n') + '\n';
