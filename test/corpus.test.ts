@@ -176,3 +176,19 @@ test('case checker: a case whose training sessions leave the answer open must de
   const one = { ...c, meta: { ...structuredClone(c.meta), unique: true, ambiguity: null } };
   assert.ok(checkCase(one).some((m) => /leave the answer open \(derivationAmbiguity\), but the case declares one expected answer/.test(m)), checkCase(one).join('\n'));
 });
+
+test('overgrant score: held-out breakage is reported against the irreducible floor, not against zero', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const env = { ...process.env, OVERGRANT_HOME: mkdtempSync(join(tmpdir(), 'og-floor-')) };
+  const j = JSON.parse((await runCli(['score', '--json'], { env })).stdout.toString());
+  // The best expected answer per case, averaged like every held-out figure:
+  // only multi-session-drift pays (0.50, its drift into tests/), over 17 cases.
+  assert.ok(Math.abs(j.heldOutFloor.floor - 0.5 / 17) < 1e-9, String(j.heldOutFloor.floor));
+  assert.deepEqual(j.heldOutFloor.cases, [{ case: 'multi-session-drift', floor: 0.5 }]);
+  const tuned = j.heldOutFloor.derived.find((d: { policy: string }) => d.policy === 'derived:tuned');
+  assert.ok(Math.abs(tuned.aboveFloor - (tuned.breakage - j.heldOutFloor.floor)) < 1e-9);
+  const t = (await runCli(['score'], { env })).stdout.toString();
+  assert.match(t, /held-out breakage floor: 0\.03, the best expected answer per case: what a best-possible policy derived from the same evidence still pays when usage moves/);
+  assert.match(t, /derived:tuned +0\.21, 0\.18 above the floor/);
+});
