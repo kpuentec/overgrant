@@ -3,16 +3,19 @@
   "note": "A test of the harness on a hand-picked set (METHODOLOGY.md section 7). Not a benchmark result.",
   "images": {
     "npm": "node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e",
-    "pypi": "python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2"
+    "pypi": "python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
+    "pypi-3.13": "python@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7",
+    "pypi-3.14": "python@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85"
   },
-  "ran": "2026-12-22T15:16:51.976Z",
+  "ran": "2026-12-22T16:52:34.471Z",
   "funnel": {
     "sampled": 8,
+    "launch command derived": 8,
     "container built": 8,
     "process started": 8,
-    "responded to initialize": 7,
-    "answered tools/list": 7,
-    "returned at least one tool": 7
+    "responded to initialize": 8,
+    "answered tools/list": 8,
+    "returned at least one tool": 8
   },
   "rows": [
     {
@@ -861,15 +864,17 @@
         }
       ],
       "seconds": {
-        "install": 13,
+        "install": 21,
         "run": 2
       },
+      "python": null,
       "serverInfo": {
         "name": "secure-filesystem-server",
         "version": "2.5.0"
       },
       "protocolVersion": "2025-06-18",
-      "stderrTail": "Secure MCP Filesystem Server running on stdio\nEffective allowed directories (from the command line):\n  /tmp\nClient does not support MCP Roots, using allowed directories set from server args: [ '/tmp' ]\nEffective allowed directories (from the command line):\n  /tmp\n"
+      "stderrTail": "Secure MCP Filesystem Server running on stdio\nEffective allowed directories (from the command line):\n  /tmp\nClient does not support MCP Roots, using allowed directories set from server args: [ '/tmp' ]\nEffective allowed directories (from the command line):\n  /tmp\n",
+      "missing": null
     },
     {
       "label": "git (corpus)",
@@ -878,18 +883,573 @@
       "version": "2026.12.18",
       "built": true,
       "started": true,
-      "initialized": false,
-      "listed": false,
-      "tools": 0,
-      "rootfs": null,
-      "failedAt": "responded to initialize",
-      "failure": "exited (1) before answering",
-      "toolList": [],
+      "initialized": true,
+      "listed": true,
+      "tools": 15,
+      "rootfs": "read-only",
+      "failedAt": null,
+      "failure": null,
+      "toolList": [
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Shows the working tree status",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "type": "object"
+          },
+          "name": "git_status"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Shows changes in the working directory that are not yet staged",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "context_lines": {
+                "default": 3,
+                "description": "Number of context lines to show around each change. Must be at least 0. Defaults to 3.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "type": "object"
+          },
+          "name": "git_diff_unstaged"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Shows changes that are staged for commit",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "context_lines": {
+                "default": 3,
+                "description": "Number of context lines to show around each change. Must be at least 0. Defaults to 3.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "type": "object"
+          },
+          "name": "git_diff_staged"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Shows differences between branches or commits, or across a revision range (main..feature, main...feature)",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "target": {
+                "description": "A branch, tag, commit SHA or relative revision (HEAD~1) to diff the working tree against, or a revision range (main..feature, main...feature) to diff between",
+                "type": "string"
+              },
+              "context_lines": {
+                "default": 3,
+                "description": "Number of context lines to show around each change. Must be at least 0. Defaults to 3.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "repo_path",
+              "target"
+            ],
+            "type": "object"
+          },
+          "name": "git_diff"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Lists the changed files with their added and deleted line counts, without any file content, for unstaged changes, staged changes, or a revision or revision range. Untracked files are not listed",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "scope": {
+                "description": "What to summarize: 'unstaged' (what git_diff_unstaged shows), 'staged' (what git_diff_staged shows), or 'revision' (what git_diff shows for target)",
+                "enum": [
+                  "unstaged",
+                  "staged",
+                  "revision"
+                ],
+                "type": "string"
+              },
+              "target": {
+                "default": "",
+                "description": "Required with scope 'revision', and refused with any other: a branch, tag, commit SHA or relative revision (HEAD~1) to compare the working tree with, or a revision range (main..feature, main...feature)",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path",
+              "scope"
+            ],
+            "type": "object"
+          },
+          "name": "git_diff_summary",
+          "outputSchema": {
+            "properties": {
+              "files": {
+                "description": "The changed files, in Git's order; empty when nothing changed",
+                "items": {
+                  "$ref": "#/$defs/FileChange"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "files"
+            ],
+            "type": "object",
+            "$defs": {
+              "FileChange": {
+                "description": "One changed file and its line counts.",
+                "properties": {
+                  "path": {
+                    "description": "The file's path, relative to the repository root. A byte that is not valid UTF-8 is shown as U+FFFD",
+                    "type": "string"
+                  },
+                  "added": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Lines added; null for a binary file"
+                  },
+                  "deleted": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Lines deleted; null for a binary file"
+                  },
+                  "old_path": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Present only for a file Git reports as renamed or copied: the path it came from"
+                  }
+                },
+                "required": [
+                  "path",
+                  "added",
+                  "deleted"
+                ],
+                "title": "FileChange",
+                "type": "object"
+              }
+            },
+            "description": "The files that changed.",
+            "title": "DiffSummary"
+          }
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          },
+          "description": "Records changes to the repository",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "message": {
+                "description": "The commit message",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path",
+              "message"
+            ],
+            "type": "object"
+          },
+          "name": "git_commit"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          },
+          "description": "Adds file contents to the staging area",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "files": {
+                "description": "Paths of the files to stage, relative to the repository root or absolute inside it. ['.'] stages everything",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "repo_path",
+              "files"
+            ],
+            "type": "object"
+          },
+          "name": "git_add"
+        },
+        {
+          "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          },
+          "description": "Unstages all staged changes",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "type": "object"
+          },
+          "name": "git_reset"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Shows the commit log, newest commit first. For the latest commits, pass only repo_path (and optionally max_count). start_timestamp and end_timestamp are optional filters for a date range: omit them unless a specific period is asked for, because a range that holds no commits returns none.",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "max_count": {
+                "default": 10,
+                "description": "Maximum number of commits to show. Must be at least 1.",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "start_timestamp": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Optional: only show commits at or after this time. Omit for no lower bound. Accepts: ISO 8601 format (e.g., '2024-01-15T14:30:25'), relative dates (e.g., '2 weeks ago', 'yesterday'), or absolute dates (e.g., '2024-01-15', 'Jan 15 2024')"
+              },
+              "end_timestamp": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Optional: only show commits at or before this time. Omit for no upper bound. Accepts: ISO 8601 format (e.g., '2024-01-15T14:30:25'), relative dates (e.g., '2 weeks ago', 'yesterday'), or absolute dates (e.g., '2024-01-15', 'Jan 15 2024')"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "type": "object"
+          },
+          "name": "git_log"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          },
+          "description": "Creates a new branch from an optional base branch or commit",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "branch_name": {
+                "description": "The name of the new branch to create",
+                "type": "string"
+              },
+              "base_branch": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Branch, tag or commit SHA to create the branch from. Defaults to the current branch, or to the current commit when HEAD is detached"
+              }
+            },
+            "required": [
+              "repo_path",
+              "branch_name"
+            ],
+            "type": "object"
+          },
+          "name": "git_create_branch"
+        },
+        {
+          "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          },
+          "description": "Switches branches",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "branch_name": {
+                "description": "The branch to switch to. A tag, commit SHA or remote-tracking branch is also accepted, and detaches HEAD",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path",
+              "branch_name"
+            ],
+            "type": "object"
+          },
+          "name": "git_checkout"
+        },
+        {
+          "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": false
+          },
+          "description": "Merges a branch into the current branch. Fast-forward only unless fast_forward_only is false; refuses a dirty working tree, and aborts a merge that conflicts, restoring HEAD and the tracked files (as git merge --abort does)",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "source_branch": {
+                "description": "Branch, tag or commit to merge into the current branch",
+                "type": "string"
+              },
+              "fast_forward_only": {
+                "default": true,
+                "description": "Only fast-forward, failing if the branches have diverged. False allows a merge commit",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "repo_path",
+              "source_branch"
+            ],
+            "type": "object"
+          },
+          "name": "git_merge"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Shows the contents of a commit, or of a file or directory given as <revision>:<path>",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "revision": {
+                "description": "The commit to show: a branch, tag, commit SHA or relative revision (HEAD~1). <revision>:<path> shows a file's contents or a directory's listing at that revision",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path",
+              "revision"
+            ],
+            "type": "object"
+          },
+          "name": "git_show"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "List Git branches",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              },
+              "branch_type": {
+                "description": "Whether to list local branches ('local'), remote branches ('remote') or all branches('all').",
+                "type": "string"
+              },
+              "contains": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The commit sha that branch should contain. Do not pass anything to this param if no commit sha is specified"
+              },
+              "not_contains": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The commit sha that branch should NOT contain. Do not pass anything to this param if no commit sha is specified"
+              }
+            },
+            "required": [
+              "repo_path",
+              "branch_type"
+            ],
+            "type": "object"
+          },
+          "name": "git_branch"
+        },
+        {
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "readOnlyHint": true
+          },
+          "description": "Lists the repository's remotes with their fetch and push URLs, like `git remote -v`. Credentials embedded in a URL's userinfo, query values or fragment are shown as <redacted>; path segments are shown as configured",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "type": "object"
+          },
+          "name": "git_remote"
+        }
+      ],
       "seconds": {
-        "install": 18,
-        "run": 4
+        "install": 23,
+        "run": 3
       },
-      "stderrTail": "git-executable>)\n\nAll git commands will error until this is rectified.\n\nThis initial message can be silenced or aggravated in the future by setting the\n$GIT_PYTHON_REFRESH environment variable. Use one of the following values:\n    - quiet|q|silence|s|silent|none|n|0: for no message or exception\n    - warn|w|warning|log|l|1: for a warning message (logging level CRITICAL, displayed by default)\n    - error|e|exception|raise|r|2: for a raised exception\n\nExample:\n    export GIT_PYTHON_REFRESH=quiet\n\n"
+      "python": "3.12",
+      "serverInfo": {
+        "name": "mcp-git",
+        "version": "2026.12.18"
+      },
+      "protocolVersion": "2025-06-18",
+      "stderrTail": "",
+      "missing": null
     },
     {
       "label": "fetch (corpus)",
@@ -956,15 +1516,17 @@
         }
       ],
       "seconds": {
-        "install": 18,
-        "run": 3
+        "install": 117,
+        "run": 2
       },
+      "python": "3.12",
       "serverInfo": {
         "name": "mcp-fetch",
         "version": "2026.12.18"
       },
       "protocolVersion": "2025-06-18",
-      "stderrTail": ""
+      "stderrTail": "",
+      "missing": null
     },
     {
       "label": "memory",
@@ -1745,15 +2307,17 @@
         }
       ],
       "seconds": {
-        "install": 6,
+        "install": 9,
         "run": 1
       },
+      "python": null,
       "serverInfo": {
         "name": "memory-server",
         "version": "2.2.4"
       },
       "protocolVersion": "2025-06-18",
-      "stderrTail": "WARNING: the memory file /var/tmp/og/node_modules/@modelcontextprotocol/server-memory/dist/memory.jsonl is inside a node_modules directory, which npm manages: reinstalling or updating the server, or clearing the npx cache, can delete it and the knowledge graph it holds. Set MEMORY_FILE_PATH to an absolute path outside node_modules, in a directory that exists (for example ~/memory.jsonl), and move this file there to keep the graph.\nKnowledge Graph MCP Server running on stdio\n"
+      "stderrTail": "WARNING: the memory file /var/tmp/og/node_modules/@modelcontextprotocol/server-memory/dist/memory.jsonl is inside a node_modules directory, which npm manages: reinstalling or updating the server, or clearing the npx cache, can delete it and the knowledge graph it holds. Set MEMORY_FILE_PATH to an absolute path outside node_modules, in a directory that exists (for example ~/memory.jsonl), and move this file there to keep the graph.\nKnowledge Graph MCP Server running on stdio\n",
+      "missing": null
     },
     {
       "label": "sequential-thinking",
@@ -1879,15 +2443,17 @@
         }
       ],
       "seconds": {
-        "install": 7,
+        "install": 8,
         "run": 1
       },
+      "python": null,
       "serverInfo": {
         "name": "sequential-thinking-server",
         "version": "2.2.2"
       },
       "protocolVersion": "2025-06-18",
-      "stderrTail": "Sequential Thinking MCP Server running on stdio\n"
+      "stderrTail": "Sequential Thinking MCP Server running on stdio\n",
+      "missing": null
     },
     {
       "label": "everything",
@@ -2651,9 +3217,10 @@
         }
       ],
       "seconds": {
-        "install": 7,
+        "install": 8,
         "run": 1
       },
+      "python": null,
       "serverInfo": {
         "name": "mcp-servers/everything",
         "title": "Everything Reference Server",
@@ -2678,7 +3245,8 @@
         "version": "2.5.0"
       },
       "protocolVersion": "2025-06-18",
-      "stderrTail": "Starting default (STDIO) server...\n"
+      "stderrTail": "Starting default (STDIO) server...\n",
+      "missing": null
     },
     {
       "label": "playwright",
@@ -3625,12 +4193,14 @@
         "install": 7,
         "run": 2
       },
+      "python": null,
       "serverInfo": {
         "name": "Playwright",
         "version": "1.66.0-alpha-2026-11-18"
       },
       "protocolVersion": "2025-06-18",
-      "stderrTail": ""
+      "stderrTail": "",
+      "missing": null
     },
     {
       "label": "time",
@@ -3887,15 +4457,17 @@
         }
       ],
       "seconds": {
-        "install": 13,
-        "run": 2
+        "install": 31,
+        "run": 3
       },
+      "python": "3.12",
       "serverInfo": {
         "name": "mcp-time",
         "version": "2026.12.18"
       },
       "protocolVersion": "2025-06-18",
-      "stderrTail": ""
+      "stderrTail": "",
+      "missing": null
     }
   ]
 }
