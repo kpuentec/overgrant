@@ -1,0 +1,100 @@
+/**
+ * M5 phase 1: a complete snapshot of the official MCP registry, latest
+ * versions only (bench/METHODOLOGY.md section 3). Follows the cursor until
+ * the API returns none, at most one request per second, identified by the
+ * user agent in section 5. Writes bench/data/registry-<date>.jsonl.gz: one
+ * line per server, the fields the frame uses, and a header line with the
+ * crawl's own record (start, end, pages, complete or not).
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+export const USER_AGENT = 'overgrant-benchmark/0.1 (read-only research crawl)';
+const BASE = 'https://registry.modelcontextprotocol.io/v0/servers';
+const DATA = fileURLToPath(new URL('../../bench/data/', import.meta.url));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** GET with the published conduct: one user agent, at most three retries with a growing pause. */
+export async function get(url: string, minGapMs: number, state: { last: number }): Promise<{ status: number; body: unknown }> {
+  for (let attempt = 0; ; attempt++) {
+    const wait = state.last + minGapMs - Date.now();
+    if (wait > 0) await sleep(wait);
+    state.last = Date.now();
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' } });
+      if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
+      return { status: r.status, body: r.status === 200 ? await r.json() : await r.text() };
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      await sleep(2000 * 2 ** attempt);
+    }
+  }
+}
+
+interface Arg { name?: string; type?: string; isRequired?: boolean; isSecret?: boolean }
+interface Pkg { registryType?: string; identifier?: string; version?: string; transport?: { type?: string }; environmentVariables?: Arg[]; packageArguments?: Arg[]; runtimeArguments?: Arg[] }
+
+/** The fields kept for one server: no argument values or defaults, only names and flags. */
+function compact(entry: any) {
+  const s = entry.server ?? {};
+  const meta = entry._meta?.['io.modelcontextprotocol.registry/official'] ?? {};
+  const flags = (xs: Arg[] | undefined) => (xs ?? []).map((a) => ({ name: a.name ?? null, type: a.type ?? null, isRequired: a.isRequired === true, isSecret: a.isSecret === true }));
+  return {
+    name: s.name,
+    publisher: String(s.name ?? '').split('/')[0],
+    version: s.version ?? null,
+    description: s.description ?? null,
+    status: meta.status ?? null,
+    publishedAt: meta.publishedAt ?? null,
+    updatedAt: meta.updatedAt ?? null,
+    isLatest: meta.isLatest ?? null,
+    remotes: (s.remotes ?? []).map((r: any) => r.type ?? null),
+    packages: ((s.packages ?? []) as Pkg[]).map((p) => ({
+      registryType: p.registryType ?? null,
+      identifier: p.identifier ?? null,
+      version: p.version ?? null,
+      transport: p.transport?.type ?? null,
+      environmentVariables: flags(p.environmentVariables),
+      packageArguments: flags(p.packageArguments),
+      runtimeArguments: flags(p.runtimeArguments),
+    })),
+  };
+}
+
+async function main() {
+  const started = new Date().toISOString();
+  const state = { last: 0 };
+  const lines: string[] = [];
+  let cursor: string | null = null;
+  let pages = 0;
+  let complete = false;
+  let failure: string | null = null;
+  try {
+    for (;;) {
+      const url = `${BASE}?limit=100&version=latest${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const { status, body } = await get(url, 1000, state);
+      if (status !== 200) throw new Error(`HTTP ${status} at page ${pages + 1}: ${String(body).slice(0, 200)}`);
+      const b = body as { servers?: unknown[]; metadata?: { nextCursor?: string } };
+      pages++;
+      for (const e of b.servers ?? []) lines.push(JSON.stringify(compact(e)));
+      if (pages % 50 === 0) console.error(`page ${pages}, ${lines.length} servers`);
+      cursor = b.metadata?.nextCursor ?? null;
+      if (!cursor) {
+        complete = true;
+        break;
+      }
+    }
+  } catch (e) {
+    failure = (e as Error).message;
+  }
+  const finished = new Date().toISOString();
+  const header = { kind: 'overgrant-registry-snapshot/0', source: BASE, query: 'limit=100&version=latest', userAgent: USER_AGENT, started, finished, pages, servers: lines.length, complete, failure, lastCursor: complete ? null : cursor };
+  mkdirSync(DATA, { recursive: true });
+  const file = `${DATA}registry-${finished.slice(0, 10)}.jsonl.gz`;
+  writeFileSync(file, gzipSync([JSON.stringify(header), ...lines].join('\n') + '\n'));
+  console.log(JSON.stringify({ ...header, file }));
+  if (!complete) process.exitCode = 1;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) void main();
