@@ -3,6 +3,7 @@
  * section 8, "Run-phase failure classes" and "The funnel leads").
  * Aggregates only: nothing here names a server.
  */
+import { CREDENTIAL_NAME } from './classify.js';
 
 export const FAILURE_CLASSES = [
   'outside-network',
@@ -50,6 +51,14 @@ const CLICK = /^Usage: [\s\S]*^Error: /m;
 const ARGS = { test: (s: string) => ARGPARSE.test(s) || CLICK.test(s) };
 const CONNECT = /Connection refused|ECONNREFUSED|ConnectError|Failed to connect/i;
 
+const MISSING_VARS = /missing required environment variables?/i;
+
+/** A missing-variables heading with a credential-named variable among the five lines under it (METHODOLOGY.md rule 3). */
+function missingCredentialListed(text: string): boolean {
+  const lines = text.split('\n');
+  return lines.some((l, i) => MISSING_VARS.test(l) && lines.slice(i + 1, i + 6).some((v) => /^\s*[-*]?\s*[A-Z][A-Z0-9_]*\s*$/.test(v) && CREDENTIAL_NAME.test(v)));
+}
+
 /** One class per server that started and did not list, first matching rule wins (METHODOLOGY.md section 8). */
 export function classifyFailure(r: RunRow): FailureClass {
   const err = r.stderrTail ?? '';
@@ -57,6 +66,7 @@ export function classifyFailure(r: RunRow): FailureClass {
   if (OUTSIDE.test(text)) return 'outside-network';
   if (SDK.test(text)) return 'mcp-sdk-drift';
   if (text.split('\n').some((l) => CRED_WORD.test(l) && CRED_NEED.test(l.replace(CRED_WORD, '')))) return 'undeclared-credential';
+  if (missingCredentialListed(text)) return 'undeclared-credential';
   if (PATH_VAR.test(text)) return 'undeclared-path';
   if (SYSLIB.test(err)) return 'missing-system-library';
   if (MODULE.test(err)) return 'missing-module';

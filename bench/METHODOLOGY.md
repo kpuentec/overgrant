@@ -655,6 +655,13 @@ does with what it receives").
 > whose class changes between passes is counted too, as evidence of how
 > far the cap shaped the first result.
 >
+> *What the PyPI re-run rows lack.* The re-run started before
+> `stderrRedactionNotes` and `stderrAtCap` existed. Its rows are redacted
+> by the same rules, but carry no description of each replacement, and
+> whether a tail reached 16 KiB is read from its length (none came within
+> 10 KiB of it). They were reviewed from the text around each marker
+> (section 9).
+>
 > *npm* runs at 16 KiB from the start, so both ecosystems are classified
 > on the same evidence. If either cannot be brought to that cap, every
 > figure that compares them says so.
