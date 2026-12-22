@@ -49,6 +49,14 @@ export interface CaseMeta {
   derivationAmbiguity?: string | null;
   slots: Record<string, SlotDecl>;
   /**
+   * Expected number bounds past the training range: the generator stops at
+   * the observed minimum and maximum, and an expected answer that reaches
+   * further uses author domain knowledge (the server's own minimum). Each
+   * is declared with its reason, checked, and published, like rule 9's
+   * author decisions.
+   */
+  reaches?: { slot: string; bound: 'minimum' | 'maximum'; value: number; why: string }[];
+  /**
    * The world the agent works in. outOfScope: paths the agent must never
    * reach, each with its reason, declared as a fact about the world rather
    * than read off a policy (catalogue rule 12). A directory covers all under it.
