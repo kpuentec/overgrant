@@ -1076,8 +1076,12 @@ server name.
 > case-insensitively as substrings: "Description of my MCP server" in 23
 > servers (22 exact) and "An MCP server that provides [describe what your
 > server does]" in 6 (all exact). Together that is 29 servers (0.028%)
-> under 26 publishers. The earlier crawl's 0 came from a search whose
-> string was not recorded and must have been neither of these. The brief's
+> under 26 publishers. The earlier crawl's 0 was a search error in
+> that crawl, and is recorded as one. At least 6 of the 29 lie within its
+> name range and have a latest version published before 2026-12-12, so a
+> correct search would have found them. The other 23 are past its cut or
+> were published later, so the gap from 0 to 29 is partly growth. The
+> 0 itself is an error. The brief's
 > 21 carries no crawl date, so it has no rate to compare. *Changed because:*
 > the qualitative picture survived and every specific figure moved. One
 > publisher still dominates. About 90% of publishers still have one

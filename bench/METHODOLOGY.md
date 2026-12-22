@@ -55,6 +55,36 @@ As DESIGN.md B8: three populations, reported separately.
   install tier, each publisher capped at three servers, a published seed.
 - **Full registry**: totals, capped and uncapped, as context only.
 
+### What the frame measures: servers developers run locally
+
+The head census and every measurement drawn from it cover credential-free,
+locally launchable servers. **This measures what developers run locally,
+not what organisations deploy.** Both populations are real; only one is in
+scope, and the reason is the sampling frame. It is not a judgement that
+the other population matters less.
+
+The frame is biased by construction, and the complete crawl of 2026-12-22
+shows how strongly:
+
+- 72.0% of registry servers declare a remote endpoint, and 65.7% are
+  remote-only. None of them can enter a frame of local packages. The
+  registry does not say who operates an endpoint, so the 72% is a
+  transport figure, not a count of vendor services.
+- Transport follows namespace. Of `io.github.*` servers, 48.5% declare a
+  remote and 58.8% are locally launchable. Of all other namespaces, which
+  are mostly domain names, 95.2% declare a remote and 8.0% are locally
+  launchable. By alphabetical position, names up to `io.usefulapi` are
+  69.2% remote and the names after it 96.8% (section 4b).
+- So the frame is mostly `io.github.*`: 49.6% of the registry, 87.8% of
+  locally launchable servers, 90.2% of credential-free ones.
+
+An `io.github.*` namespace belongs to a GitHub account, which can be a
+person or an organisation (open question 9). The frame therefore leans
+toward open-source projects published from GitHub accounts and away from
+services published under company domains. Any finding is stated for
+servers developers launch locally. It is never extended to remote servers
+or to what organisations deploy.
+
 ## 3. Definitions
 
 - **Registry snapshot**: every server's latest version
@@ -110,33 +140,6 @@ launchable servers have a usable non-zero signal, and the top 100 by the
 later window overlaps the top 100 by the earlier window by at least 70.
 Otherwise the curated fallback is used, and the reason is stated.
 
-## 5. Client conduct
-
-- Identification: every request carries the user agent
-  `overgrant-benchmark/0.1 (read-only research crawl; +https://github.com/kpuentec/overgrant)`,
-  which names the tool, what it is doing, and where to find and contact
-  the project.
-- **A site's crawler policy is followed or the site is not crawled.** If a
-  policy asks for something (contact details, a rate, a different data
-  source), it is provided, or the site is left alone. It is never crawled
-  around.
-- Rate: at most one request per second to the registry, at most two per
-  second to the npm downloads API, and for pypistats.org at most one
-  request per 1.2 seconds, under its published IP limit of 60 a minute,
-  slowing further when its rate-limit headers say so. pypistats asks
-  that it not be used to download every package's history and that
-  results be cached. This pass fetches one named set of packages once,
-  and the results are committed, so it is never fetched again for the same
-  snapshot. A failed request is retried at most three times with a
-  growing pause, then recorded as failed.
-
-> **Note, 2026-12-22.** The registry snapshot of 2026-12-22 was crawled
-> before the project URL was added to the user agent, with
-> `overgrant-benchmark/0.1 (read-only research crawl)`. The snapshot's
-> header records the agent it used. Every later request carries the URL.
-- Read-only public endpoints only. No authentication, no credentials, no
-  attempt to reach anything the API does not list.
-
 ## 4a. Outside the frame, with one shared reason
 
 Credential-free locally launchable servers in other ecosystems are counted
@@ -176,6 +179,33 @@ remote and the names after it 96.8%, so the 2026-12-12 cut understated the
 remote share where the `com.s` cut overstated it. The rule that follows is
 that no figure is taken from a crawl that did not end on an empty cursor.
 The snapshot header's `complete` field records this.
+
+## 5. Client conduct
+
+- Identification: every request carries the user agent
+  `overgrant-benchmark/0.1 (read-only research crawl; +https://github.com/kpuentec/overgrant)`,
+  which names the tool, what it is doing, and where to find and contact
+  the project.
+- **A site's crawler policy is followed or the site is not crawled.** If a
+  policy asks for something (contact details, a rate, a different data
+  source), it is provided, or the site is left alone. It is never crawled
+  around.
+- Rate: at most one request per second to the registry, at most two per
+  second to the npm downloads API, and for pypistats.org at most one
+  request per 1.2 seconds, under its published IP limit of 60 a minute,
+  slowing further when its rate-limit headers say so. pypistats asks
+  that it not be used to download every package's history and that
+  results be cached. This pass fetches one named set of packages once,
+  and the results are committed, so it is never fetched again for the same
+  snapshot. A failed request is retried at most three times with a
+  growing pause, then recorded as failed.
+
+> **Note, 2026-12-22.** The registry snapshot of 2026-12-22 was crawled
+> before the project URL was added to the user agent, with
+> `overgrant-benchmark/0.1 (read-only research crawl)`. The snapshot's
+> header records the agent it used. Every later request carries the URL.
+- Read-only public endpoints only. No authentication, no credentials, no
+  attempt to reach anything the API does not list.
 
 ## 6. Container isolation (phase 2)
 
