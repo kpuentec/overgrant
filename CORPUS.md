@@ -365,6 +365,16 @@ written: `fetch-paged` `max_length` 6500 and `start_index` 2500, and
 `max_count` 15, was already authored. In `discrete-ports-not-a-range`
 the probe is port 2937, and it is `must-deny`.
 
+**Rule 14 is what makes ranges priceable at all, as rule 12 is for
+prefixes.** The two are the same lesson. A generalisation interpolates
+between observed values, and only a probe placed between them can show
+it was wrong: an unvisited child inside a visited directory, a number
+between observed numbers. Before each rule, the generalisation it
+belongs to scored 0.00 over-grant because no probe could do otherwise,
+not because it was right. The checker invariant (a generalised slot
+needs a deny probe, below) generalises the lesson. It cannot place the
+probe, but it refuses to score a generalised slot that none tests.
+
 **Rule 1 was refined while building the corpus.** As first written it took
 a sibling of C, the deepest directory common to the values. When the agent
 works in two sibling directories (`src/` and `tests/`), C is their parent,
