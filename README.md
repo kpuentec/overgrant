@@ -144,6 +144,18 @@ and anything that looks secret are stored as a keyed hash and a length.
 Tool results are never stored, only the outcome and the result's content
 block types and sizes. Environment variables are never recorded.
 
+## See it run
+
+![overgrant in a terminal: wedge prints a config edit, record is shown to be byte-transparent, report shows 18 tools granted and 2 exercised, policy shows each slot with its alternatives, and enforce --dry-run logs two calls it would refuse](demo/overgrant-demo.svg)
+
+Every command shown was run, as shown, by `npm run demo` (`demo/build.ts`)
+against the corpus case `headline-2-of-18`: a real recording through the
+real filesystem server, with invented files. The output is what the
+commands printed, except that three local paths are replaced with
+`~/.overgrant`, `/path/to/overgrant` and `/path/to/node`. Typing speed and
+pauses are synthetic. `demo/overgrant-demo.cast` is the same recording in
+asciicast v2, for `asciinema play`.
+
 ## Measured
 
 All figures from `overgrant score` on the corpus in `corpus/`, cases
