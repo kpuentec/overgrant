@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA, readSnapshot } from './classify.js';
 import { handshake, type Tool } from './handshake.js';
 import { interpretRuntime } from './launch.js';
+import { STDERR_CAP, storedStderr } from './stderr.js';
 
 export const IMAGES = {
   npm: 'node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e',
@@ -119,7 +120,7 @@ export function installScript(t: Target): string {
     return [
       'set -e',
       `mkdir -p ${APP} && cd ${APP}`,
-      `npm install --ignore-scripts --no-audit --no-fund --no-update-notifier --cache /var/tmp/npm-cache ${q(`${t.package}@${t.version}`)} > /var/tmp/install.log 2>&1 || { tail -c 600 /var/tmp/install.log; exit 1; }`,
+      `npm install --ignore-scripts --no-audit --no-fund --no-update-notifier --cache /var/tmp/npm-cache ${q(`${t.package}@${t.version}`)} > /var/tmp/install.log 2>&1 || { tail -c ${STDERR_CAP} /var/tmp/install.log; exit 1; }`,
       'rm -rf /var/tmp/npm-cache',
       `node -e ${q(pick)}`,
     ].join('\n');
@@ -128,7 +129,7 @@ export function installScript(t: Target): string {
   return [
     'set -e',
     `python -m venv ${APP}/venv`,
-    `${APP}/venv/bin/pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: ${(t.requirements ?? [`${t.package}==${t.version}`]).map(q).join(' ')} > /var/tmp/install.log 2>&1 || { tail -c 600 /var/tmp/install.log; exit 1; }`,
+    `${APP}/venv/bin/pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: ${(t.requirements ?? [`${t.package}==${t.version}`]).map(q).join(' ')} > /var/tmp/install.log 2>&1 || { tail -c ${STDERR_CAP} /var/tmp/install.log; exit 1; }`,
     `${APP}/venv/bin/python -c ${q(pick)}`,
   ].join('\n');
 }
@@ -140,7 +141,7 @@ function docker(args: string[], timeoutMs: number, name?: string): Promise<{ cod
     let err = '';
     let timedOut = false;
     c.stdout.on('data', (b: Buffer) => (out += b));
-    c.stderr.on('data', (b: Buffer) => (err = (err + b).slice(-4000)));
+    c.stderr.on('data', (b: Buffer) => (err = (err + b).slice(-STDERR_CAP)));
     const t = setTimeout(() => {
       timedOut = true;
       if (name) spawnSync('docker', ['kill', name]);
@@ -162,7 +163,7 @@ export type Row = {
   rootfs: 'read-only' | 'writable' | null; python?: string | null; failedAt: string | null; failure: string | null;
   /** A system tool outside the declared base that the error names (section 6). */
   missing?: string | null;
-  serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; seconds: { install: number; run: number };
+  serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; stderrRedactions?: number; seconds: { install: number; run: number };
 };
 
 /** Install phase: network on, the package manager only, committed to a local image. */
@@ -186,7 +187,7 @@ async function installWith(t: Target, imageKey: keyof typeof IMAGES): Promise<In
   rmf(name);
   const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', '--entrypoint', 'sh', baseTag(imageKey), '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
   const fail = (error: string) => (rmf(name), { error });
-  if (r.code !== 0) return fail(r.timedOut ? `install timed out after ${INSTALL_TIMEOUT_MS / 1000} s` : `install failed (${r.code}): ${(r.out + r.err).trim().slice(-300)}`);
+  if (r.code !== 0) return fail(r.timedOut ? `install timed out after ${INSTALL_TIMEOUT_MS / 1000} s` : `install failed (${r.code}): ${storedStderr((r.out + r.err).trim()).text}`);
   let entry = /ENTRY (\S+)\s*$/m.exec(r.out)?.[1];
   let leading = [...(t.leading ?? [])];
   if (t.ecosystem === 'pypi') {
@@ -253,6 +254,7 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
       protocolVersion: r.protocolVersion,
       toolList: r.tools,
       stderrTail: r.stderrTail,
+      stderrRedactions: r.stderrRedactions,
     });
     if (!r.funnel.initialized) row.rootfs = null;
     row.failedAt = notStarted ? 'process started' : !r.funnel.initialized ? 'responded to initialize' : !r.funnel.listed ? 'answered tools/list' : r.funnel.tools === 0 ? 'returned at least one tool' : null;

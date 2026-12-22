@@ -11,6 +11,7 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import type { Readable, Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { STDERR_CAP, storedStderr } from './stderr.js';
 
 export const CLIENT_INFO = { name: 'overgrant-benchmark', version: '0.1', title: 'overgrant benchmark: initialize and tools/list only (+https://github.com/kpuentec/overgrant)' };
 const PROTOCOL = '2025-06-18';
@@ -26,7 +27,7 @@ export async function handshake(child: ChildProcessByStdio<Writable, Readable, R
   const funnel: Funnel = { started: true, initialized: false, listed: false, tools: 0 };
   const tools: Tool[] = [];
   let stderr = '';
-  child.stderr.on('data', (b: Buffer) => (stderr = (stderr + b.toString('utf8')).slice(-2000)));
+  child.stderr.on('data', (b: Buffer) => (stderr = (stderr + b.toString('utf8')).slice(-STDERR_CAP)));
   const pending = new Map<number, (m: any) => void>();
   let buf = '';
   let exited: string | null = null;
@@ -83,7 +84,9 @@ export async function handshake(child: ChildProcessByStdio<Writable, Readable, R
   } catch (e) {
     result.error = exited ?? (e as Error).message;
   }
-  result.stderrTail = stderr.slice(-500);
+  const stored = storedStderr(stderr);
+  result.stderrTail = stored.text;
+  result.stderrRedactions = stored.redactions;
   return result;
 }
 
