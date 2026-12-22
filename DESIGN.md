@@ -45,7 +45,7 @@ summarised here.
 | karanb192/mcp-least-privilege behaviour | VERIFIED | `tools/derive_policy.py` (4,511 bytes), a committed derived policy, a trace fixture and the test list, all read this session |
 | mcp-seatbelt `baseline` behaviour | VERIFIED | npm tarball v0.7.1, `dist/commands/baseline.js` and `dist/policy/engine.js`, read this session |
 | Registry: 82,020 distinct servers, 49,262 publishers, top-10 publishers 17.2%, largest publisher 4,383 servers | VERIFIED against my own crawl only | Official registry API, crawl of 2026-12-12. The crawl is incomplete: it stops at `io.usefulapi`, so everything alphabetically later is missing |
-| Registry figures given in the design brief: one publisher with 1,505 servers, top-10 share 17.7%, 21 placeholder descriptions, 578 descriptions under 40 characters | NOT REPRODUCED | My crawl finds no publisher with 1,505 servers, zero occurrences of the placeholder string, and 2,706 descriptions under 40 characters. See B8 |
+| Registry figures given in the design brief: one publisher with 1,505 servers, top-10 share 17.7%, 21 placeholder descriptions, 578 descriptions under 40 characters | RESOLVED 2026-12-22 as date mismatches: the rates held (3.1% vs 3.0% short descriptions, 5.0% vs 4.3% largest publisher); 29 placeholder descriptions in the complete crawl. See B8, revised. Originally: NOT REPRODUCED | My crawl finds no publisher with 1,505 servers, zero occurrences of the placeholder string, and 2,706 descriptions under 40 characters. See B8 |
 | Good–Turing missing-mass estimate (singletons divided by observations) | NOT VERIFIED this session | Textbook result (Good, 1953), stated from memory |
 | Secret token prefixes listed in B5 | NOT VERIFIED this session | Vendor formats stated from memory; each must be checked against vendor documentation before M1 |
 | Registry `io.github.*` namespaces are GitHub-authenticated and other namespaces are DNS-verified | NOT VERIFIED this session | Stated from memory of the registry's publishing rules; must be confirmed before the benchmark frame relies on it |
@@ -1055,15 +1055,36 @@ server name.
 > | Latest version published October to December 2026 | 69% | 73.9% (75,289) |
 > | After capping each publisher at three servers | 56,045 | 70,661 |
 >
-> The literal placeholder figure cannot be recomputed: the string the
-> brief counted was never recorded here, so that row stays unresolved
-> rather than being matched against a guessed string. *Changed because:*
+> **The brief's figures are date mismatches, not discrepancies.** The
+> 1,505 and the 578 come from third-party crawls dated 2026-09-10 (30,375
+> servers) and 2026-07-28 (18,843 servers). The dates and sizes were
+> supplied with the decision; I have not checked those crawls. The
+> registry has grown three to five times since, so the counts were never
+> comparable. The rates are:
+>
+> | Measure | Third-party crawl | Complete crawl, 2026-12-22 |
+> |---|---|---|
+> | Descriptions under 40 characters | 578 / 18,843 = 3.1% (2026-07-28) | 3,014 / 101,834 = 3.0% |
+> | Largest single publisher's share | 1,505 / 30,375 = 5.0% (2026-09-10) | 4,400 / 101,834 = 4.3% |
+>
+> Both rates held across a growth of more than three times, so the
+> composition of the registry is stable on these two measures. The two
+> crawlers may not define a description or a publisher exactly alike; the
+> agreement of the rates suggests they are close.
+>
+> **Placeholder descriptions.** The two template strings, matched
+> case-insensitively as substrings: "Description of my MCP server" in 23
+> servers (22 exact) and "An MCP server that provides [describe what your
+> server does]" in 6 (all exact). Together that is 29 servers (0.028%)
+> under 26 publishers. The earlier crawl's 0 came from a search whose
+> string was not recorded and must have been neither of these. The brief's
+> 21 carries no crawl date, so it has no rate to compare. *Changed because:*
 > the qualitative picture survived and every specific figure moved. One
 > publisher still dominates. About 90% of publishers still have one
 > server. Recent bulk publishing still makes up most of the registry, more
 > so than before. But each number differs from the incomplete crawl's, and
 > the `io.github.*` majority reversed. Only a complete crawl could say
-> which figures held. The brief's 1,505 and 578 are still not reproduced.
+> which figures held.
 > The complete crawl's figures replace the incomplete ones wherever this
 > document or the benchmark quotes them.
 

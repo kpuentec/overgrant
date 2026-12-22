@@ -61,9 +61,10 @@ M2.
 8. **Which registry figures are right?** RESOLVED 2026-12-22, by a
    complete crawl (DESIGN.md B8, revised): the complete-crawl figures
    replace the incomplete ones. The definition of publisher is written
-   (METHODOLOGY.md section 3). The literal-placeholder figure is not
-   recomputable, because its string was never recorded. The original
-   entry follows. **Which registry figures are right?** Complete the crawl past `io.usefulapi`,
+   (METHODOLOGY.md section 3). The brief's 1,505 and 578 were date
+   mismatches against third-party crawls of 2026-09-10 and 2026-07-28, and
+   their rates held (5.0% vs 4.3%, 3.1% vs 3.0%). The two placeholder
+   strings occur in 29 servers (0.028%). The original entry follows. **Which registry figures are right?** Complete the crawl past `io.usefulapi`,
    fix the definitions of publisher, placeholder and stub in writing, and
    recompute the four figures on which the brief and DESIGN.md disagree.
 

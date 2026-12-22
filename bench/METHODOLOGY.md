@@ -153,6 +153,30 @@ incompatibility.
 - Cargo (crates.io) and NuGet: both publish all-time totals. They are also
   too few to move any figure.
 
+## 4b. A truncated crawl distorts; it does not only undercount
+
+The registry API pages in alphabetical order of server name, and
+namespaces are not spread evenly through the alphabet. A crawl that stops
+early therefore misstates the registry's composition, not just its size.
+Two truncated crawls show it. In each case the complete crawl of
+2026-12-22 measures the cut on the same names.
+
+- The crawl of 2026-12-12 stopped at `io.usefulapi`. The names past that
+  point hold 10,281 servers in the complete crawl, and none are
+  `io.github.*`: `org.*`, `uk.*`, `net.*`, `xyz.*`, `tech.*`, `ru.*`, `me.*`,
+  `sh.*`, other `io.*` and more. With those names missing, `io.github.*`
+  looked like a majority (46,926 against 35,091) when it is not (50,487
+  against 51,347).
+- The first pass in FEASIBILITY.md covered `a`–`com.s` and gave a 90.1%
+  remote share. On those names the complete crawl gives 95.4% remote,
+  against 72.0% for the whole registry.
+
+The cut can bias a figure either way. Names up to `io.usefulapi` are 69.2%
+remote and the names after it 96.8%, so the 2026-12-12 cut understated the
+remote share where the `com.s` cut overstated it. The rule that follows is
+that no figure is taken from a crawl that did not end on an empty cursor.
+The snapshot header's `complete` field records this.
+
 ## 6. Container isolation (phase 2)
 
 Written before the harness exists. Not yet written.
