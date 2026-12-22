@@ -79,7 +79,9 @@ export function renderDerivation(id: string, d: Derivation): string {
       const c = s.confidence;
       const conf = !c ? '' : c.rank === 'unrated' ? '  [novelty unrated: one session-day]' : `  [novelty ${c.rank === 'all-new' ? 'all new' : c.rank}${c.brittle ? '; KNOWN BRITTLE' : ''}; evidence ${c.tier}]`;
       const what =
-        s.constraint === 'literal'
+        s.constraint === 'range'
+          ? `${s.range!.integer ? 'an integer' : 'a number'} from ${s.range!.minimum} to ${s.range!.maximum} (observed range: ${s.range!.distinct} distinct values across ${plural(s.range!.sessionDays, 'session-day')}, novelty ${s.range!.novelty.toFixed(2)})` + conf
+          : s.constraint === 'literal'
           ? [...prefixes, ...literal].join('; or ') + conf
           : u!.class === 'intrinsic'
             ? `any value: unconstrained, intrinsic (${u!.reason})`

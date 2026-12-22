@@ -318,6 +318,19 @@ function prefixesFor(leaf: Leaf, rule: PrefixRule): PathPrefix[] {
   return earned.filter((p) => !earned.some((o) => o !== p && pathUnder(p.prefix, o.prefix)));
 }
 
+/** Phase 3 amendment: whether a number slot earns its observed range. The same gates and rule as a prefix, over values. */
+function rangeFor(leaf: Leaf, values: number[], rule: PrefixRule): DerivedSlot['range'] | null {
+  const sd = days(leaf.records.map((x) => x.call));
+  const novelty = missingMass(leaf.records.map(({ r, call }) => [dayKey(call), key(r.value)])).estimate ?? 0;
+  const distinct = values.length;
+  const passes =
+    distinct >= PREFIX_MIN_CHILDREN &&
+    sd >= PREFIX_MIN_SESSION_DAYS &&
+    (rule.estimator === 'counts' ? distinct >= rule.minChildren && sd >= rule.minSessionDays : novelty >= rule.minMissingMass);
+  if (!passes) return null;
+  return { minimum: Math.min(...values), maximum: Math.max(...values), integer: values.every((v) => Number.isInteger(v)), distinct, sessionDays: sd, novelty };
+}
+
 /**
  * The confidence of a constrained slot (DESIGN.md A2): the Good-Turing
  * chance that the next session-day uses a value the rule does not admit,
@@ -325,8 +338,9 @@ function prefixesFor(leaf: Leaf, rule: PrefixRule): PathPrefix[] {
  * each prefix as one unit), with the tier beside it.
  */
 function confidence(leaf: Leaf, slot: Omit<DerivedSlot, 'slot' | 'evidence'>): Confidence | undefined {
-  if (slot.constraint !== 'literal') return undefined;
+  if (slot.constraint === 'unconstrained') return undefined;
   const unit = (r: SlotRecord): string => {
+    if (slot.range) return 'range';
     if (slot.over === 'scheme-and-host') return `${r.url!.scheme}://${r.url!.host.toLowerCase()}`;
     const v = typeof r.value === 'string' ? normalizePath(r.value) : null;
     const p = v === null ? undefined : slot.prefixes?.find((x) => pathUnder(v, x.prefix));
@@ -375,6 +389,21 @@ function constrain(leaf: Leaf, phase: GeneratorPhase, rule: PrefixRule): { schem
   const values: unknown[] = [];
   for (const r of rs) if (!values.some((v) => key(v) === key(r.value))) values.push(r.value);
   sortValues(values);
+  // Phase 3 amendment: a number slot whose values keep changing becomes the
+  // range it was observed over, gated as a prefix is. Never wider than the
+  // smallest and largest observed values.
+  if (phase === 'tuned' && rs.every((r) => r.type === 'number' && typeof r.value === 'number')) {
+    const range = rangeFor(leaf, values as number[], rule);
+    if (range) {
+      const schema: Schema = {
+        type: range.integer ? 'integer' : 'number',
+        minimum: range.minimum,
+        maximum: range.maximum,
+        'x-overgrant-derivation': { distinct: range.distinct, sessionDays: range.sessionDays, missingMass: range.novelty, estimator: rule.estimator },
+      };
+      return { schema, slot: { constraint: 'range', over: 'value', values, range } };
+    }
+  }
   if (phase !== 'literal' && rs.every((r) => r.shape === 'path')) {
     const prefixes = prefixesFor(leaf, rule);
     if (prefixes.length) {

@@ -366,12 +366,45 @@ never silently unconstrained, because that would grant everything. Branch
 names and revisions are in this state by design. No format class helps an
 arbitrary string.
 
+### Numeric ranges (M4 phase 3 amendment)
+
+Phase 2's residual held-out breakage named `max_count` and
+`context_lines`, which made numbers the biggest bucket. So ranges are the
+first deferred constraint type to be built. They are gated exactly as
+prefixes are. A number slot whose values keep changing (at least two
+distinct values across at least two session-days, novelty at least 0.3)
+becomes the range from its smallest to its largest observed value. It
+interpolates, never extrapolates, integers stay integers, and failed calls
+never contribute. Five slots in three cases earn a range.
+
+| Tuned generator, 17 cases | Recall | **Over-grant, value** | **Precision, value** | **Breakage, held-out** |
+|---|---|---|---|---|
+| without ranges | 0.80 | 0.00 | 1.00 | 0.27 |
+| with ranges (`tuned`) | 0.82 | **0.00** | **1.00** | **0.22** |
+
+**Ranges pay on breakage**: two held-out calls that were denied are now
+allowed, `max_count` 15 between 10 and 20 and `max_count` 8 between 5 and
+10. **Their over-grant cost is not priced, so the zero is a lower bound.**
+Every expected policy for a number slot in this corpus is itself a range,
+from the server's minimum up to the largest observed value. So no value
+inside an observed range is beyond need anywhere in the corpus, and no
+probe tries one. A number slot whose right answer is a literal set (a
+port, a mode, a status code) would show what a wrong range costs. No such
+case exists yet. This is the blind spot prefixes had before rule 12. One
+of the five ranges, `fetch.start_index` from 0 to 8000, is on a slot the
+case author typed `identifier`. That slot has no deny probe, so even an
+outward widening of it is not measured. Residual number breakage is below
+the observed minimum (`context_lines` 1 against an observed 3). The
+expected answers reach down to the server's minimum, and the generator
+does not, because "smaller is safer" is an assumption, not evidence.
+
 **Where value over-grant remains, by constraint type**, under the tuned
-generator: literal sets 0 (44 slots with deny probes), prefixes 0 (8),
-URL scheme and host 0 (2). The two unconstrained value slots, a free-text
-`content` and the capture-limited glob `*.ts`, have no deny probes, so
-their over-grant is not measured. A URL's path and query are
-unconstrained by design and also unprobed.
+generator: literal sets 0 (40 slots, all with deny probes, 7 of them known
+brittle), prefixes 0 (8), ranges 0 (5, 4 with deny probes), URL scheme and
+host 0 (2). The two unconstrained value slots, a free-text `content` and
+the capture-limited glob `*.ts`, have no deny probes, so their over-grant
+is not measured. A URL's path and query are unconstrained by design and
+also unprobed.
 
 ### Scorer validation
 

@@ -170,9 +170,14 @@ test('overgrant policy: constrained-but-brittle slots are listed as such, with t
   mkdirSync(join(home, 'sessions'), { recursive: true });
   for (const n of ['1', '2']) cpSync(join(CORPUS, 'cases', 'branch-misclassification', 'sessions', `${n}.jsonl`), join(home, 'sessions', `b-${n}.jsonl`));
   const t = (await runCli(['policy'], { env: { OVERGRANT_HOME: home } })).stdout.toString();
-  // max_count was 10, then 20: a new value every session-day.
-  assert.match(t, /CONSTRAINED, KNOWN BRITTLE/);
-  assert.match(t, /max_count {2}one of 2: 10, 20 {2}\[novelty all new; KNOWN BRITTLE; evidence thin\]/);
+  // Branch names: main, then feature/login and dev. New every session-day, and no structure helps an arbitrary string.
+  assert.match(t, /CONSTRAINED, KNOWN BRITTLE  1 slot[\s\S]*\n  git_checkout\.branch_name\n/);
+  assert.match(t, /branch_name {2}one of 3: "dev", "feature\/login", "main" {2}\[novelty all new; KNOWN BRITTLE; evidence thin\]/);
+  // max_count was 10, then 20: tuned gives it its observed range instead.
+  assert.match(t, /max_count {2}an integer from 10 to 20 \(observed range: 2 distinct values across 2 session-days, novelty 1\.00\)/);
+  // Phase 2 has no ranges, so there max_count is brittle too.
+  const p2 = (await runCli(['policy', '--phase', 'prefix'], { env: { OVERGRANT_HOME: home } })).stdout.toString();
+  assert.match(p2, /max_count {2}one of 2: 10, 20 {2}\[novelty all new; KNOWN BRITTLE; evidence thin\]/);
 });
 
 // ---------------------------------------------------------------- numeric ranges (phase 3 amendment)

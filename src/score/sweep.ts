@@ -132,6 +132,10 @@ function admits(s: DerivedSlot, r: SlotRecord): { unit: string; admitted: boolea
     return { unit: u, admitted: (s.values ?? []).includes(u) };
   }
   if (!('value' in r) || r.redacted !== undefined) return { unit: `hash ${r.h}`, admitted: false };
+  if (s.range && typeof r.value === 'number') {
+    const ok = r.value >= s.range.minimum && r.value <= s.range.maximum && (!s.range.integer || Number.isInteger(r.value));
+    return ok ? { unit: 'range', admitted: true } : { unit: `value ${JSON.stringify(r.value)}`, admitted: false };
+  }
   const v = typeof r.value === 'string' ? normalizePath(r.value) : null;
   const p = v === null ? undefined : s.prefixes?.find((x) => pathUnder(v, x.prefix));
   if (p) return { unit: `prefix ${p.prefix}`, admitted: true };
