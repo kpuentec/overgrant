@@ -217,26 +217,25 @@ case's training sessions and scored on its probes and its held-out session:
 
 | Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | Breakage, held-out (15 cases) |
 |---|---|---|---|---|---|---|
-| derived: literal (the floor) | 0.65 | **0.05** | 0.02 | **0.98** | 0.00 | **0.67** |
+| derived: literal (the floor) | 0.64 | **0.00** | 0.00 | **1.00** | 0.00 | **0.68** |
 
 Held-out breakage is the figure a user would feel: two thirds of the
 held-out sessions' successful calls are denied by a policy built from the
 sessions before them. In-sample breakage is zero, as it must be for a
 literal floor.
 
-The floor's value over-grant is not zero, and all of it sits in three
-slots whose values the recorder does not keep, so no literal set can be
-written. They are unconstrained with the reason `value-not-kept`:
-
-- two URL slots (`url-hosts`, `fetch-paged`): the recorder keeps a URL's
-  scheme and host only (DESIGN.md B5). Listing the observed scheme and host
-  would make the floor's value over-grant 0.005, but that is a URL
-  constraint, which this phase does not build;
-- `git_show.revision` (`git-review`): `HEAD~1` contains `~`, which the
-  recorder's short-enumerable-string class does not admit, so the value
-  is stored as a hash.
-
-Every slot the floor constrains has zero over-grant; a test asserts it.
+The first floor had value over-grant 0.05, all of it in three slots whose
+values the recorder had not kept. Those were two URL slots and a git
+revision slot (`HEAD~1`, hashed because `~` was outside the recorder's
+short-string class). Now a URL gets literal sets over the scheme and host
+the recorder keeps, and git revision syntax is kept. Unconstrained slots
+are reported in two classes (DESIGN.md A2): **intrinsic**, which no policy
+could constrain (free text), and **capture-limited**, where the recorder
+did not keep the value. Capture-limited slots are listed first with the
+cause: redacted as a potential secret, withheld by design, or a shape the
+classifier did not recognise. One remains in the corpus: a search pattern
+`*.ts`, which is a glob and stays hashed (DEFENSE.md appendix explains
+why), in a free-text slot with no deny probe.
 
 ### Scorer validation
 

@@ -31,20 +31,36 @@ export function parsePolicyArgs(argv: string[]): PolicyArgs {
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
+const CAUSE_TEXT: Record<string, string> = {
+  'redacted-as-potential-secret': 'redacted as a potential secret',
+  'withheld-by-design': 'a shape this capture level never keeps',
+  'shape-not-recognised': 'shape not recognised by the classifier',
+};
+
 export function renderDerivation(id: string, d: Derivation): string {
   const out: string[] = [];
   const allowed = d.tools.filter((t) => t.decision === 'allow');
   const denied = d.tools.filter((t) => t.decision === 'deny');
   out.push(`overgrant policy  ${sanitize(id)}`);
   out.push(`derived from ${plural(d.sessions, 'session')}, ${plural(d.sessionDays, 'session-day')}; phase ${d.phase}: literal sets only, no generalisation`, '');
+  // Capture-limited slots first: they are where the recorder, not the data, set the limit.
+  if (d.captureLimited.length) {
+    out.push(`CAPTURE-LIMITED  ${plural(d.captureLimited.length, 'slot')} left unconstrained because the recorder did not keep the value.`);
+    out.push('  A different capture level would constrain these.');
+    for (const c of d.captureLimited) out.push(`  ${sanitize(c.slot)}  ${c.causes.map((x) => CAUSE_TEXT[x] ?? x).join('; ')} (${c.shapes.join(', ')})`);
+    out.push('');
+  }
   out.push(`allow  ${allowed.length} of ${d.tools.length} tools`);
   for (const t of allowed) {
     out.push(`  ${sanitize(t.tool)}  (${plural(t.evidence.calls, 'successful call')}, ${plural(t.evidence.sessionDays, 'session-day')})`);
     for (const s of t.slots) {
+      const u = s.unconstrained;
       const what =
         s.constraint === 'literal'
-          ? `one of ${s.values!.length}: ${s.values!.map((v) => sanitize(JSON.stringify(v))).join(', ')}`
-          : `any value: unconstrained (${s.reason})`;
+          ? `${s.over === 'scheme-and-host' ? 'scheme and host one of' : 'one of'} ${s.values!.length}: ${s.values!.map((v) => sanitize(JSON.stringify(v))).join(', ')}`
+          : u!.class === 'intrinsic'
+            ? `any value: unconstrained, intrinsic (${u!.reason})`
+            : `any value: unconstrained, CAPTURE-LIMITED (${u!.reason})`;
       out.push(`    ${sanitize(s.slot.slice(t.tool.length + 1))}  ${what}`);
     }
   }
@@ -54,13 +70,8 @@ export function renderDerivation(id: string, d: Derivation): string {
     out.push('', 'not granted: tools never offered that answered anyway');
     for (const u of d.ungranted) out.push(`  ${sanitize(u.tool)}  (${plural(u.calls, 'call')})`);
   }
-  const nk = d.unconstrained['value-not-kept'];
-  const ft = d.unconstrained['free-text'];
-  if (nk || ft) {
-    out.push('');
-    if (ft) out.push(`${plural(ft, 'slot')} unconstrained as free text.`);
-    if (nk) out.push(`${plural(nk, 'slot')} unconstrained because the recorder keeps no value to list (URLs keep scheme and host only; hashed values keep nothing).`);
-  }
+  const intrinsic = Object.entries(d.intrinsic);
+  if (intrinsic.length) out.push('', `intrinsic: ${intrinsic.map(([r, n]) => `${plural(n!, 'slot')} ${r}`).join(', ')}; no policy could constrain these.`);
   return out.join('\n') + '\n';
 }
 

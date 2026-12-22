@@ -17,6 +17,8 @@ changes, stating what the text said, what testing showed and why it changed.
   host label, not to the whole value.
 - 2026-12-21, A3: the parent-directory perturbation becomes one probe per
   ancestor directory.
+- 2026-12-21, A2: unconstrained reasons are split into intrinsic and
+  capture-limited.
 
 ## Provenance of figures
 
@@ -287,6 +289,28 @@ of the following.
   `high-cardinality-no-structure` or `opaque-identifier`. This is a first-class
   constraint, and the report counts unconstrained slots separately so that they
   are never mistaken for constrained ones.
+
+  > **Revision, 2026-12-21.** *Originally said:* one list of four reasons.
+  > *Testing showed:* the first generator (M4 phase 1) met slots it could not
+  > list because the recorder had not kept the value: a URL's path, a hashed
+  > string, a redacted path segment. Those slots carried all of the first
+  > floor's value over-grant. None of the four reasons describes them, and
+  > the four are claims about the data: nothing could constrain this slot.
+  > A withheld value is a claim about this tool: something could have
+  > constrained it, and the capture level threw the data away. *Changed
+  > because:* the two claims mean different things to a user, and only the
+  > second is actionable. The reasons are now two classes:
+  > **intrinsic** (the four above: no policy could constrain the slot) and
+  > **capture-limited** (`value-not-kept`: this tool, at this capture level,
+  > did not keep what it needed), with the cause the recorder states for
+  > withholding the value: redacted as a potential secret, a shape withheld
+  > by design, or a shape the classifier did not recognise. Capture-limited
+  > slots are reported separately and first, by `overgrant policy` and
+  > `overgrant score`: they show where the recorder, not the generator, is
+  > the limit. For a URL the recorder keeps scheme and host, so the
+  > literal-set rule applies to those two fields. Written with
+  > `x-overgrant-url`, that is exactly the URL constraint below: scheme and
+  > host each in a set, path and query unconstrained.
 
 Two structural rules apply to the argument object as a whole. An argument key that
 was never observed is not permitted, so the object is closed over its observed

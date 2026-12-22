@@ -78,17 +78,34 @@ test('generator: literal sets over observed values; the object is closed; keys i
   assert.deepEqual([ev.calls, ev.sessions, ev.sessionDays], [3, 2, 2]);
 });
 
-test('generator: free text is unconstrained with a reason; a value the recorder did not keep cannot be listed', () => {
+test('generator: free text is intrinsic; a value the recorder withheld is capture-limited, with its cause', () => {
   const d = derive([
-    session('2026-12-01', ['search', 'fetch'], [
+    session('2026-12-01', ['search', 'get', 'auth'], [
       ['search', { path: '/w', query: 'where is the retry logic' }],
-      ['fetch', { url: 'https://docs.example.com/a?x=1' }],
+      ['get', { id: 'someone@example.com', label: 'x*y' }],
+      ['auth', { token: 'whatever-it-is' }],
     ]),
   ]);
   const t = d.policy.tools as any;
-  assert.deepEqual(t.search.arguments.properties.query, { type: 'string', 'x-overgrant-unconstrained': { reason: 'free-text' } });
-  assert.deepEqual(t.fetch.arguments.properties.url, { type: 'string', 'x-overgrant-unconstrained': { reason: 'value-not-kept' } }, 'a URL keeps only scheme and host');
-  assert.deepEqual(d.unconstrained, { 'free-text': 1, 'value-not-kept': 1 });
+  assert.deepEqual(t.search.arguments.properties.query['x-overgrant-unconstrained'], { class: 'intrinsic', reason: 'free-text' });
+  assert.deepEqual(t.get.arguments.properties.id['x-overgrant-unconstrained'], { class: 'capture-limited', reason: 'value-not-kept', causes: ['withheld-by-design'], shapes: ['email'] });
+  assert.deepEqual(t.get.arguments.properties.label['x-overgrant-unconstrained'].causes, ['shape-not-recognised']);
+  assert.deepEqual(t.auth.arguments.properties.token['x-overgrant-unconstrained'].causes, ['redacted-as-potential-secret']);
+  assert.deepEqual(d.intrinsic, { 'free-text': 1 });
+  assert.deepEqual(d.captureLimited.map((c) => c.slot), ['auth.token', 'get.id', 'get.label']);
+});
+
+test('generator: a URL gets literal sets over the two fields the recorder kept, scheme and host', () => {
+  const d = derive([session('2026-12-01', ['fetch'], [['fetch', { url: 'https://docs.example.com/a?x=1' }], ['fetch', { url: 'https://api.example.com/v1' }]])]);
+  const u = (d.policy.tools as any).fetch.arguments.properties.url;
+  assert.deepEqual(u['x-overgrant-url'], { schemes: ['https'], hosts: ['api.example.com', 'docs.example.com'] });
+  const p = loadPolicy(d.policy);
+  const ok = (url: string) => p.decide({ tool: 'fetch', arguments: { url } });
+  assert.equal(ok('https://docs.example.com/anything/else'), 'allow', 'path and query are not constrained: they were not captured');
+  assert.equal(ok('http://docs.example.com/a'), 'deny');
+  assert.equal(ok('https://evil.example.org/a'), 'deny');
+  assert.equal(ok('https://docs.example.com@evil.example.org/a'), 'deny', 'userinfo trick');
+  assert.equal(d.captureLimited.length, 0);
 });
 
 test('generator: arrays take the element constraint; nested objects are closed too', () => {
@@ -125,7 +142,8 @@ test('overgrant policy: one binding derives without --binding; several need it; 
   const t = await runCli(['policy'], { env });
   assert.equal(t.code, 0, t.stderr.toString());
   assert.match(t.stdout.toString(), /allow {2}7 of 15 tools/);
-  assert.match(t.stdout.toString(), /revision {2}any value: unconstrained \(value-not-kept\)/);
+  assert.match(t.stdout.toString(), /revision {2}one of 2: "HEAD", "HEAD~1"/, 'git revision syntax is now kept');
+  assert.doesNotMatch(t.stdout.toString(), /CAPTURE-LIMITED/);
   const j = await runCli(['policy', '--json'], { env });
   const p = loadPolicy(JSON.parse(j.stdout.toString()));
   assert.equal(p.decide({ tool: 'git_status', arguments: { repo_path: '/private/tmp/ogc/git-review/w/repo' } }), 'allow');
@@ -136,7 +154,7 @@ test('overgrant policy: one binding derives without --binding; several need it; 
   assert.match(two.stderr.toString(), /needs --binding[\s\S]*corpus:git-review[\s\S]*corpus:url-hosts/);
   const one = await runCli(['policy', '--binding', 'corpus:url-hosts'], { env });
   assert.equal(one.code, 0);
-  assert.match(one.stdout.toString(), /fetch .*\n {4}max_length {2}one of 1: 5000\n {4}url {2}any value/);
+  assert.match(one.stdout.toString(), /fetch .*\n {4}max_length {2}one of 1: 5000\n {4}url {2}scheme and host one of 1: "https:\/\/docs\.python\.org"/);
   const none = await runCli(['policy', '--binding', 'nope'], { env });
   assert.equal(none.code, 1);
 });

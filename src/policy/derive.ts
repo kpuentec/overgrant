@@ -12,17 +12,35 @@ import { POLICY_FORMAT } from '../score/policy.js';
  *   - a tool is allowed only if it had at least one successful call while
  *     it was on offer (B4: a failed call grants nothing);
  *   - the argument object is closed over the keys observed in those calls;
- *   - every value slot is a literal set of the values observed in them;
- *   - free text is unconstrained, with reason `free-text`;
- *   - a value the recorder did not keep cannot form a literal set: the slot
- *     is unconstrained with reason `value-not-kept`, and counted.
- * No prefixes, ranges, format classes or URL constraints.
+ *   - every value slot is a literal set of the values the recorder kept for
+ *     it. For a URL the recorder keeps scheme and host, so those two fields
+ *     get literal sets; path and query are not constrained;
+ *   - a slot no policy could constrain is unconstrained with an INTRINSIC
+ *     reason (`free-text`);
+ *   - a slot whose value the recorder did not keep is unconstrained with
+ *     the CAPTURE-LIMITED reason `value-not-kept` and its cause: another
+ *     capture level would constrain it (DESIGN.md A2, revision 2026-12-21).
+ * No prefixes, ranges or format classes.
  */
 
 export const GENERATOR_PHASES = ['literal'] as const;
 export type GeneratorPhase = (typeof GENERATOR_PHASES)[number];
 
-export type UnconstrainedReason = 'free-text' | 'value-not-kept';
+/** DESIGN.md A2: nothing about the data lets any policy constrain the slot. */
+export type IntrinsicReason = 'free-text' | 'insufficient-observations' | 'high-cardinality-no-structure' | 'opaque-identifier';
+/** DESIGN.md A2 (revised): this tool, at this capture level, did not keep what a constraint needs. */
+export type CaptureLimitedReason = 'value-not-kept';
+/**
+ * Why the value was not kept, from the recorder's `withheld` field:
+ * redacted as a potential secret (working as intended), a shape the
+ * capture level withholds by design, or a shape the classifier did not
+ * recognise (a tool limitation: the backlog).
+ */
+export type WithheldCause = 'redacted-as-potential-secret' | 'withheld-by-design' | 'shape-not-recognised';
+
+export type Unconstrained =
+  | { class: 'intrinsic'; reason: IntrinsicReason }
+  | { class: 'capture-limited'; reason: CaptureLimitedReason; causes: WithheldCause[]; shapes: string[] };
 
 type Schema = Record<string, unknown>;
 
@@ -56,8 +74,10 @@ export interface DerivedSlot {
   /** Capture naming, `T.position`. */
   slot: string;
   constraint: 'literal' | 'unconstrained';
-  reason?: UnconstrainedReason;
+  /** For a literal on a URL: the captured fields the sets are over. */
+  over?: 'value' | 'scheme-and-host';
   values?: unknown[];
+  unconstrained?: Unconstrained;
   evidence: SlotEvidence;
 }
 
@@ -77,7 +97,10 @@ export interface Derivation {
   ungranted: { tool: string; calls: number }[];
   sessions: number;
   sessionDays: number;
-  unconstrained: Record<UnconstrainedReason, number>;
+  /** Intrinsic reasons, counted. */
+  intrinsic: Partial<Record<IntrinsicReason, number>>;
+  /** Capture-limited slots, each listed: the actionable ones. */
+  captureLimited: { slot: string; causes: WithheldCause[]; shapes: string[] }[];
 }
 
 interface Observed {
@@ -117,9 +140,17 @@ function observe(sessions: SessionInput[]): { calls: Observed[]; surface: string
 const days = (xs: Observed[]) => new Set(xs.map((x) => `${x.session} ${x.day}`)).size;
 const sessionsOf = (xs: Observed[]) => new Set(xs.map((x) => x.session)).size;
 const key = (v: unknown) => JSON.stringify(v);
+const sortValues = (vs: unknown[]) => vs.sort((a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 interface Leaf {
   records: { r: SlotRecord; call: Observed }[];
+}
+
+/** Why a record's value was not kept. Logs recorded before the `withheld` field are read by the same rule. */
+export function withheldCause(r: SlotRecord): WithheldCause {
+  const w = r.withheld ?? (r.redacted ? 'secret' : r.shape === 'opaque' ? 'unrecognised' : 'by-design');
+  return w === 'secret' ? 'redacted-as-potential-secret' : w === 'unrecognised' ? 'shape-not-recognised' : 'withheld-by-design';
 }
 
 /** Split a capture slot name into path steps: `edits[].oldText` -> ['edits', '[]', 'oldText']. */
@@ -136,24 +167,43 @@ function steps(slot: string): string[] {
 type Node = { leaf?: Leaf; children: Map<string, Node> };
 const node = (): Node => ({ children: new Map() });
 
-function literalOrUnconstrained(leaf: Leaf): { schema: Schema; slot: Omit<DerivedSlot, 'slot' | 'evidence'> } {
+function constrain(leaf: Leaf): { schema: Schema; slot: Omit<DerivedSlot, 'slot' | 'evidence'> } {
   const rs = leaf.records.map((x) => x.r);
   const types = [...new Set(rs.map((r) => r.type))].sort();
   const typeOf = types.length === 1 ? types[0]! : types;
   if (rs.some((r) => r.shape === 'free-text')) {
-    return { schema: { type: typeOf, 'x-overgrant-unconstrained': { reason: 'free-text' } }, slot: { constraint: 'unconstrained', reason: 'free-text' } };
+    const u: Unconstrained = { class: 'intrinsic', reason: 'free-text' };
+    return { schema: { type: typeOf, 'x-overgrant-unconstrained': u }, slot: { constraint: 'unconstrained', unconstrained: u } };
   }
-  // A literal set needs the value itself. A URL keeps only scheme and host,
-  // a hashed value keeps nothing, and a path with a redacted segment keeps a
-  // marker that no real value equals.
-  const kept = rs.every((r) => 'value' in r && r.redacted === undefined);
-  if (!kept) {
-    return { schema: { type: typeOf, 'x-overgrant-unconstrained': { reason: 'value-not-kept' } }, slot: { constraint: 'unconstrained', reason: 'value-not-kept' } };
+  // A URL: the recorder kept scheme and host, two strings; the literal-set
+  // rule applies to those fields. Expressed with x-overgrant-url, whose
+  // semantics are exactly "scheme in set, host in set", and its companion
+  // pattern. Path and query are not constrained.
+  if (rs.every((r) => r.shape === 'url' && r.url && r.redacted === undefined)) {
+    const schemes = sortValues([...new Set(rs.map((r) => r.url!.scheme))]) as string[];
+    const hosts = sortValues([...new Set(rs.map((r) => r.url!.host.toLowerCase()))]) as string[];
+    const pattern = `^(?:${schemes.map(escapeRe).join('|')})://(?:${hosts.map(escapeRe).join('|')})(?:[/?#]|$)`;
+    return {
+      schema: { type: 'string', 'x-overgrant-url': { schemes, hosts }, pattern },
+      slot: { constraint: 'literal', over: 'scheme-and-host', values: [...schemes.flatMap((s) => hosts.map((h) => `${s}://${h}`))] },
+    };
+  }
+  // Everything else needs the value itself. A hashed value keeps nothing, a
+  // path with a redacted segment keeps a marker no real value equals.
+  const notKept = rs.filter((r) => !('value' in r) || r.redacted !== undefined);
+  if (notKept.length) {
+    const u: Unconstrained = {
+      class: 'capture-limited',
+      reason: 'value-not-kept',
+      causes: [...new Set(notKept.map(withheldCause))].sort(),
+      shapes: [...new Set(notKept.map((r) => r.shape))].sort(),
+    };
+    return { schema: { type: typeOf, 'x-overgrant-unconstrained': u }, slot: { constraint: 'unconstrained', unconstrained: u } };
   }
   const values: unknown[] = [];
   for (const r of rs) if (!values.some((v) => key(v) === key(r.value))) values.push(r.value);
-  values.sort((a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
-  return { schema: { enum: values }, slot: { constraint: 'literal', values } };
+  sortValues(values);
+  return { schema: { enum: values }, slot: { constraint: 'literal', over: 'value', values } };
 }
 
 function evidence(leaf: Leaf): SlotEvidence {
@@ -177,7 +227,7 @@ function schemaOf(n: Node, path: string[], tool: string, out: DerivedSlot[]): Sc
     const shapes = new Set(n.leaf.records.map((x) => x.r.shape));
     if (shapes.size === 1 && shapes.has('empty-object')) return { type: 'object', additionalProperties: false };
     if (shapes.size === 1 && shapes.has('empty-array')) return { type: 'array', items: { enum: [] } };
-    const { schema, slot } = literalOrUnconstrained(n.leaf);
+    const { schema, slot } = constrain(n.leaf);
     out.push({ slot: name(path), ...slot, evidence: evidence(n.leaf) });
     return schema;
   }
@@ -190,7 +240,8 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
   const toolNames = [...new Set([...surface, ...calls.filter((c) => c.offered).map((c) => c.tool)])].sort();
   const tools: DerivedTool[] = [];
   const policyTools: Record<string, Schema> = {};
-  const unconstrained: Record<UnconstrainedReason, number> = { 'free-text': 0, 'value-not-kept': 0 };
+  const intrinsic: Derivation['intrinsic'] = {};
+  const captureLimited: Derivation['captureLimited'] = [];
 
   for (const tool of toolNames) {
     const mine = granting.filter((c) => c.tool === tool);
@@ -230,7 +281,11 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     const required = [...new Set(mine.flatMap((c) => c.args.keys))].filter((k) => mine.every((c) => c.args.keys.includes(k))).sort();
     if (required.length) args.required = required;
     if (args.type !== 'object') args.type = 'object';
-    for (const s of slots) if (s.reason) unconstrained[s.reason]++;
+    for (const s of slots) {
+      const u = s.unconstrained;
+      if (u?.class === 'intrinsic') intrinsic[u.reason] = (intrinsic[u.reason] ?? 0) + 1;
+      if (u?.class === 'capture-limited') captureLimited.push({ slot: s.slot, causes: u.causes, shapes: u.shapes });
+    }
     tools.push({ tool, decision: 'allow', evidence: ev, slots });
     // A call whose arguments were not an object cannot be described by a closed object; it is not granted.
     policyTools[tool] = { decision: 'allow', evidence: { ...ev, ...(scalarRoot ? { nonObjectArgumentsDenied: true } : {}) }, arguments: args };
@@ -246,5 +301,5 @@ export function derive(sessions: SessionInput[], opts: { binding?: Record<string
     derivedFrom: { sessions: sessions.length, sessionDays: days(calls), surfaceFingerprint },
     tools: policyTools,
   };
-  return { phase: 'literal', policy, tools, ungranted, sessions: sessions.length, sessionDays: days(calls), unconstrained };
+  return { phase: 'literal', policy, tools, ungranted, sessions: sessions.length, sessionDays: days(calls), intrinsic, captureLimited };
 }

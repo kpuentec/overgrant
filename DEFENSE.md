@@ -259,6 +259,12 @@ Two places, both recorded in DESIGN.md as dated revision notes.
   segment and per URL host label, and replaces only the failing segment or
   label. Key-name and token-shape matches still redact the whole value. The
   cost is that the surrounding segments reach the log.
+- **A2, unconstrained reasons (2026-12-21).** DESIGN gave one list of
+  reasons, all about the data. The generator met slots it could not list
+  because the recorder had not kept the value. That is a claim about the
+  tool, and it is actionable. Reasons are now intrinsic or
+  capture-limited, and capture-limited slots are reported first with
+  their cause.
 - **A3, the probe catalogue (2026-12-21).** DESIGN listed one
   parent-directory probe. Probe adequacy found a prefix widened one
   directory above the parent (`/w/app` to `/w`) that no probe caught, so the
@@ -351,6 +357,41 @@ secrets that no token shape knows. It flags every random identifier. It
 misses every secret that is not random: passwords, passphrases, short
 tokens. Key-name rules and token shapes are the primary layers. Entropy
 must never be the reason the project calls a log safe to share.
+
+### The short-string class (src/record/capture.ts), measured (M4 phase 1)
+
+A string is kept in clear only if it is short and matches the
+enumerable class `[A-Za-z0-9][A-Za-z0-9_.:@+-]*`. Anything else is hashed.
+The fourth capture false positive was `HEAD~1`: `~` is outside the class,
+so git revision expressions were hashed and the generator could not list
+them. `@` and `:` were already in the class, and a string with `/` is
+classified as a path before this test. Candidate characters were measured
+against corpus values, identifiers, the 36 secret samples, the 23
+look-alikes and eleven password-shaped strings, for the strings each one
+would newly keep in clear:
+
+| Added | Newly kept |
+|---|---|
+| `~` | `HEAD~1`, `main~3`; password shape `qwerty~123` |
+| `^` | `HEAD^`, `HEAD^2`; password shape `p^ssw0rd` |
+| `*` | password shape `Secret*99` (and globs such as `*.ts`) |
+| `#` | `issue#4`; password shape `Summer2026#` |
+| `=` | `key=value`, `name==1.0`; password shape `letmein=1` |
+| `!` `$` `%` `&` | password shapes only |
+
+Every character admits some password shape, because passwords are built
+from exactly this punctuation. That is the cost of keeping a value in
+clear. None of the 36 secret samples is newly kept by any of them, because
+the token-shape and entropy layers redact them first. So `~` and `^` are
+not added to the class. They are admitted only in their git position: an
+enumerable ref followed by `~n` or `^n` operators (`HEAD~1`, `HEAD^2`,
+`HEAD~2^2`). That still keeps `qwerty~123`, which has the same shape as
+`main~123`, and rejects `p^ssw0rd`. Globs stay hashed, so the corpus's one
+remaining capture-limited slot is a search pattern, `*.ts`. That slot is
+free text by declaration and has no deny probe. Note that the class
+already kept `P@ssw0rd`, as `@` is in it: a short, low-entropy password
+under an innocent key is kept in clear, as the README's redaction paragraph
+warns.
 
 In a path, the test is applied per segment and only failing segments are
 replaced, because a path is the input to path constraints and one random

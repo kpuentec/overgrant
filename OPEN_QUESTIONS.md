@@ -196,7 +196,12 @@ M2.
     score` says so above 5).
 
 20. **What should the generator do with a value the recorder did not
-    keep?** Flagged, M4 phase 1. A literal set needs the value; the
+    keep?** DECIDED 2026-12-21: `value-not-kept` is approved as a
+    capture-limited reason, a class apart from the intrinsic four (DESIGN.md
+    A2 revision). A URL gets literal sets over the scheme and host the
+    recorder kept. The recorder now admits git revision syntax and states
+    why each value it withholds was withheld. The corrected floor's value
+    over-grant is 0.00. The original entry follows. Flagged, M4 phase 1. A literal set needs the value; the
     recorder keeps none for hashed strings, only scheme and host for a URL,
     and a marker for a redacted path segment. The floor marks such a slot
     unconstrained with reason `value-not-kept`. DESIGN.md A2 lists four

@@ -333,3 +333,27 @@ test('entropy: no threshold separates random non-secrets from secrets (the claim
   assert.ok(above(Math.max(...accepted) + 0.01) < 0.2, 'sparing the temp folders keeps under a fifth of random 20-char tokens');
   assert.ok(above(ENTROPY_THRESHOLD) > 0.95, 'the chosen threshold keeps over 95%');
 });
+
+// ---------------------------------------------------------------- short-string class, measured (M4 phase 1)
+test('capture: git revision syntax is kept; other punctuation is not; no secret sample is kept', () => {
+  const c = new Capturer(Buffer.alloc(32, 3));
+  const one = (v: string) => c.capture({ q: v }).slots[0]!;
+  for (const v of ['HEAD~1', 'HEAD^', 'HEAD^2', 'main~3', 'HEAD~2^2']) assert.equal(one(v).value, v, v);
+  for (const v of ['p^ssw0rd', '*.ts', 'Summer2026#', 'letmein=1', 'hunter2!']) {
+    assert.equal(one(v).value, undefined, v);
+    assert.equal(one(v).withheld, 'unrecognised', `${v}: the backlog, not a secret`);
+  }
+  for (const s of TRUE_POSITIVES) assert.equal(one(s.value).value, undefined, `${s.name} kept in clear`);
+});
+
+test('capture: every withheld value says why', () => {
+  const c = new Capturer(Buffer.alloc(32, 3));
+  const one = (k: string, v: string) => c.capture({ [k]: v }).slots[0]!;
+  assert.equal(one('password', 'plain').withheld, 'secret');
+  assert.equal(one('q', 'a8F3kQ9zL2mX7vB1nC4pR6tY0wE5').withheld, 'secret');
+  assert.equal(one('q', 'where is the retry logic').withheld, 'by-design');
+  assert.equal(one('q', 'someone@example.com').withheld, 'by-design');
+  assert.equal(one('q', '12345678901234567').withheld, 'by-design');
+  assert.equal(one('q', 'x*y').withheld, 'unrecognised');
+  assert.equal(one('q', 'main').withheld, undefined, 'kept values are not withheld');
+});

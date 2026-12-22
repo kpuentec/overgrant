@@ -52,6 +52,15 @@ export interface SlotRecord {
   len?: number;
   redacted?: RedactionReason;
   /**
+   * Why the value is not kept, when it is not (M4 phase 1 decision):
+   * `secret`: redaction matched (key name, token shape or entropy), working
+   * as intended. `by-design`: a shape the capture level never keeps in clear
+   * (free text, long strings, UUIDs, digests, e-mail addresses, long digit
+   * strings). `unrecognised`: the classifier did not recognise the shape, a
+   * limitation of the tool, and the backlog to work from.
+   */
+  withheld?: 'secret' | 'by-design' | 'unrecognised';
+  /**
    * For a path or URL host the entropy test redacted piece by piece: how
    * many segments (or labels) were replaced in the kept value.
    */
@@ -71,6 +80,13 @@ export const MAX_SLOTS = 256;
 export const SHORT_STRING_MAX = 32;
 
 const ENUMERABLE = /^[A-Za-z0-9][A-Za-z0-9_.:@+-]*$/;
+/**
+ * A git revision expression: an enumerable ref followed by `~n` / `^n`
+ * operators (HEAD~1, main^2, HEAD~2^2). `~` and `^` are admitted only in
+ * that position, not added to ENUMERABLE: measured, adding either character
+ * anywhere admits password shapes such as p^ssw0rd (DEFENSE.md appendix).
+ */
+const REVISION = /^[A-Za-z0-9][A-Za-z0-9_.:@+-]*(?:[~^][0-9]*)+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX = /^[0-9a-f]{16,}$/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
@@ -97,7 +113,7 @@ export function classifyString(s: string): Shape {
   if (EMAIL.test(s)) return 'email';
   if (ABS_PATH.test(s) || REL_PATH.test(s)) return /[\r\n]/.test(s) ? 'free-text' : 'path';
   if (!/\s/.test(s) && s.includes('/') && s.length <= 4096) return 'path';
-  if (s.length <= SHORT_STRING_MAX && ENUMERABLE.test(s)) return 'enum-like';
+  if (s.length <= SHORT_STRING_MAX && (ENUMERABLE.test(s) || REVISION.test(s))) return 'enum-like';
   if (/\s/.test(s)) return 'free-text';
   if (s.length > SHORT_STRING_MAX) return 'long-string';
   return 'opaque';
@@ -156,7 +172,7 @@ export class Capturer {
     // a path constraint needs survives (DEFENSE.md, entropy appendix).
     if (reason === 'entropy' && shape === 'path') {
       const kept = redactPathSegments(s);
-      return { slot, type: 'string', shape, value: kept.value, h, len: s.length, redacted: reason, redactedSegments: kept.redacted };
+      return { slot, type: 'string', shape, value: kept.value, h, len: s.length, redacted: reason, redactedSegments: kept.redacted, withheld: 'secret' };
     }
     // For a URL only scheme and host are ever kept, so an entropy match
     // elsewhere in it (a signed query string) costs nothing extra; within
@@ -168,14 +184,15 @@ export class Capturer {
       if (host.redacted > 0) {
         rec.redacted = 'entropy';
         rec.redactedSegments = host.redacted;
+        rec.withheld = 'secret';
       }
       return rec;
     }
-    if (reason) return { slot, type: 'string', shape, h, len: s.length, redacted: reason };
+    if (reason) return { slot, type: 'string', shape, h, len: s.length, redacted: reason, withheld: 'secret' };
     // Long digit strings (card numbers, phone numbers, account ids) are
     // enumerable in form only; keep them as hash and length.
     const longDigits = shape === 'numeric-string' && s.length > 12;
     if (KEPT.has(shape) && !longDigits) return { slot, type: 'string', shape, value: s };
-    return { slot, type: 'string', shape, h, len: s.length };
+    return { slot, type: 'string', shape, h, len: s.length, withheld: shape === 'opaque' ? 'unrecognised' : 'by-design' };
   }
 }

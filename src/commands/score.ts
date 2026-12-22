@@ -56,6 +56,8 @@ export interface ScoreRun {
     /** Slots with at least one deny probe, by kind, summed over corpus cases: the denominators behind the over-grant figures. */
     denySlots: Record<SlotKind, number>;
     /** Failed training calls the author labelled must-allow instead of rule 9's must-deny (OPEN_QUESTIONS 18), each with the author's reason. */
+    /** Slots the floor left unconstrained because the recorder did not keep the value: where capture, not data, is the limit. */
+    captureLimited: { case: string; slot: string; causes: string[]; shapes: string[] }[];
     neededFailures: { case: string; session: string; id: string | number; tool: string; arguments: Record<string, unknown>; outcome: string; why: string }[];
   };
   scores: CaseScore[];
@@ -82,6 +84,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   let excluded = 0;
   const denySlots: Record<SlotKind, number> = { value: 0, key: 0, 'whole-tool': 0 };
   const needed: ScoreRun['composition']['neededFailures'] = [];
+  const captureLimited: ScoreRun['composition']['captureLimited'] = [];
   const adequacy: ScoreRun['adequacy']['cases'] = [];
   for (const name of names) {
     const c = loadCase(join(a.corpus, 'cases', name));
@@ -111,7 +114,9 @@ export function runScoring(a: ScoreArgs): ScoreRun {
       adequacy: ad.adequacy,
     });
     // The generator sees the training session logs and nothing else; the scorer sees only its Decider.
-    const derived = GENERATOR_PHASES.map((phase) => [`derived:${phase}`, loadPolicy(derive(c.meta.sessions.train.map((n) => ({ name: n, events: c.sessions.get(n)!.events }))).policy)] as const);
+    const derivations = GENERATOR_PHASES.map((phase) => [phase, derive(c.meta.sessions.train.map((n) => ({ name: n, events: c.sessions.get(n)!.events })))] as const);
+    if (!sc.fixture) for (const x of derivations[0]![1].captureLimited) captureLimited.push({ case: name, ...x });
+    const derived = derivations.map(([phase, d]) => [`derived:${phase}`, loadPolicy(d.policy)] as const);
     const policies = [...[...c.expected].map(([n, d]) => [`expected:${n}`, d] as const), ...[...c.validation], ...derived];
     policies.forEach(([pname, d], i) => {
       if (a.policy !== undefined && pname !== a.policy && !(a.policy === 'expected' && pname.startsWith('expected:'))) return;
@@ -126,7 +131,7 @@ export function runScoring(a: ScoreArgs): ScoreRun {
   const provenance: Record<string, number> = {};
   for (const c of corpusCases) provenance[c.provenance] = (provenance[c.provenance] ?? 0) + 1;
   const nonUnique = corpusCases.filter((c) => !c.unique).length;
-  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots, neededFailures: needed };
+  const composition = { cases: corpusCases.length, nonUnique, nonUniqueFraction: corpusCases.length ? nonUnique / corpusCases.length : null, provenance, denySlots, captureLimited, neededFailures: needed };
   const pool = adequacy.filter((x) => !x.fixture);
   const sum = (k: 'caught' | 'applicable' | 'inapplicable' | 'inapplicableNoOp' | 'inapplicableServerSchema') => pool.reduce((m, x) => m + x[k], 0);
   const adequacyAggregate = {
@@ -220,6 +225,8 @@ export function renderScore(r: ScoreRun): string {
   const k = r.composition;
   out.push('', `corpus cases: ${k.cases}; ${Object.entries(k.provenance).sort().map(([p, n]) => `${p} ${n}`).join(', ')}`);
   out.push(`cases with more than one acceptable answer: ${k.nonUnique} of ${k.cases} (${num(k.nonUniqueFraction)})`);
+  out.push(`capture-limited slots in the derived floor (the recorder kept no value to list): ${k.captureLimited.length}`);
+  for (const c of k.captureLimited) out.push(`  ${c.case} ${c.slot}: ${c.causes.join(', ')} (${c.shapes.join(', ')})`);
   out.push(`slots with deny probes: value ${k.denySlots.value}, key ${k.denySlots.key}, whole-tool ${k.denySlots['whole-tool']}`);
   out.push(`never-offered tools excluded (calls only failed): ${r.excludedNeverOfferedFailed}`);
   out.push(`failed calls labelled must-allow by the author, not observed denials: ${k.neededFailures.length}`);
