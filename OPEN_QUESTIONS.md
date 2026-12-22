@@ -15,6 +15,18 @@ M2.
    distribution has a clear break, an idle-gap split is defensible and
    session-days undercount. If it has none, session-days stand.
 
+   *First observation, 2026-12-22, from the first real client (Claude Code
+   2.1.232):* the error runs the other way too. Each Claude Code launch
+   starts the server twice, first an initialize-only probe and then the
+   working connection, and `claude mcp list` does the same. One
+   conversation therefore produced two sessions and two session-days, and
+   one health check two more. DESIGN.md B1 says session-days "err toward
+   counting too little". For the `observed` line of the report they can
+   count too much. The policy gates are not affected, because they count
+   session-days of the slot's own observations, which come only from
+   calls. `overgrant status` counts probe sessions separately. The design
+   is unchanged until weeks of traces show how large the effect is.
+
 3. **How much does filesystem knowledge improve path rules?** Score the path
    cases of the corpus twice, once with trace-only derivation and once with the
    derivation-time filesystem check. The difference in over-grant and breakage
