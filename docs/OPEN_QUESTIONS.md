@@ -4,6 +4,50 @@ Questions that cannot be settled without data or outside checking. 1 to 11
 are DESIGN.md's, unchanged in substance. 12 onward were added during M0 to
 M2.
 
+## What the dogfood frame can answer (2026-12-22)
+
+The dogfood frame as built is four Claude Code wedges and one VS Code
+wedge, all on the filesystem server. It answers one half of question 2:
+how many connections a conversation produces. That half is already
+observed (one connection per conversation on Claude Code 2.1.353, under
+question 2). The frame answers nothing else.
+
+- Question 1 needs calls.
+- The other half of question 2, an idle-gap split, needs calls.
+- Question 5 needs version variation, and the wedges pinned one version.
+
+The common cause is that the instrumentation is live and the conditions
+that produce data are not. The recorder records every connection it is
+given. The maintainer's only client has native tools for everything the
+wedged server does, so no call goes through it (LIMITATIONS.md, "What
+dogfooding can observe"), and a pinned version cannot vary. Installing a
+client only to produce traces would manufacture the data instead of
+observing it, so that route is ruled out. Question 5 has a better
+instrument, the repeated benchmark crawl, planned under it.
+
+**Pending: a server that would produce calls.** Chrome DevTools MCP
+(`chrome-devtools-mcp`, Google's), wedged into the portfolio site's
+repository, is accepted in principle. Whether to adopt it is the
+maintainer's call, made on whether the portfolio work needs it. It does
+what Claude Code cannot do natively: load a page in a browser, read its
+console and network requests, and take screenshots. Two things are
+written down before it is installed:
+
+- *Privacy.* Its arguments are URLs and page scripts, and arguments land
+  in the session log. It is used on localhost and development pages only,
+  never on authenticated production sites: a URL with a token in its
+  query string becomes a logged argument, and redaction catches only the
+  shapes it recognises. It runs with an isolated, temporary browser
+  profile, so no signed-in session is available to it. Google's usage
+  statistics and CrUX lookups, both on by default, are turned off, so
+  the server does not send page URLs from performance traces to Google.
+- *Secondary benefit.* URL and script arguments would exercise the
+  URL-constraint and free-text slot types, which the corpus covers
+  thinly. That is a real gain even at low call volume. It is not, on its
+  own, a reason to adopt the server.
+
+## The questions
+
 1. **Is (profile, server) the right granularity?** Record one week of real use
    across at least two clients. Derive policies per profile and per (profile,
    working directory). If per-profile policies for the same server are nearly
@@ -22,21 +66,8 @@ M2.
    internship work is wedged, because tool-call arguments, paths included,
    land in the session log.
 
-   **UNANSWERED, 2026-12-22: the experiment produces no calls.** The
-   question needs calls. A policy is derived from calls, so two policies
-   can diverge only where calls were recorded. The maintainer's only
-   client is Claude Code, which has native Read, Write, Edit and Bash tools
-   covering everything the filesystem server offers, and it uses those.
-   The four wedges have recorded connections and no calls
-   (LIMITATIONS.md, "What dogfooding can observe"). The `vscode` binding
-   is in the same position: VS Code's agent also has built-in file tools,
-   and the binding has recorded nothing. Data is therefore not
-   accumulating toward this question. It stays unanswered until a server
-   is in use whose calls go through a wedge because the maintainer needs
-   what it does. Installing a client only to produce traces would
-   manufacture the data instead of observing it, so that route is ruled
-   out. The wedges stay in place, because questions 2 and 5 can use what
-   they do record.
+   **UNANSWERED, 2026-12-22.** It needs calls, and the dogfood frame
+   produces none. See "What the dogfood frame can answer", above.
 
    **Enforcement constraint: this binding must never be enforced while it
    pools.** It is over-granted by design. A policy derived from it covers
@@ -74,11 +105,9 @@ M2.
    so any claim derived from it, here how far session-days overcount,
    holds only for the version it was observed on and is stated with it.
 
-   *What the wedges can answer, 2026-12-22.* One half of this question,
-   how many connections a conversation produces, needs only connections,
-   and the existing wedges supply them. The other half, an idle-gap split
-   between calls, needs calls. From these wedges it is in the same position
-   as question 1, unanswered.
+   The dogfood frame answers the connection-count half of this question,
+   and that half is observed above. The idle-gap half needs calls (see
+   "What the dogfood frame can answer", above).
 
 3. **How much does filesystem knowledge improve path rules?** Score the path
    cases of the corpus twice, once with trace-only derivation and once with the
@@ -96,15 +125,28 @@ M2.
    default. (M1 records per-tool fingerprints, so this can be measured from
    existing session logs.)
 
-   *Connection-only data is enough, 2026-12-22, with one limit.* Every
-   connection records `tools/list` with per-tool fingerprints, whether or
-   not a call follows, so the existing wedges feed this question without
-   calls. But every wedge pins `server-filesystem@2.5.0`, and a published
-   npm version cannot change. A month of these traces can therefore
-   measure only drift within one fixed version. That should be zero, and
-   anything else would mean the tool surface depends on the environment.
-   Churn between versions, which is what decides deny-until-reviewed,
-   needs unpinned launches or repeated benchmark crawls.
+   *Corrected, 2026-12-22.* The existing wedges were first said to feed
+   this question from connection-only data. They do record fingerprints
+   on every connection, but every wedge pinned `server-filesystem@2.5.0`,
+   and a published npm version cannot change, so they could measure only
+   drift within one fixed version. The partial fix: the fullstackopen
+   wedge is unpinned, and launches `@modelcontextprotocol/server-filesystem`
+   with no version. Server identity drops the version, so the binding is
+   unchanged, and an upstream release becomes an observable fingerprint
+   change inside it. Upstream's latest version on this date is 2.5.0. Not
+   yet confirmed: whether npx resolves an unversioned spec against the
+   registry at each launch or keeps reusing its cached copy. The first
+   upstream release will show which.
+
+   *Planned method: repeat the benchmark crawl, on or after 2027-01-22.*
+   One server is a weak instrument. Repeating the M5 crawl a month after
+   the first gives two measurements. Across the frame's 24,966
+   credential-free servers, a second registry snapshot gives the rate of
+   version updates. For the servers the harness launches, a second
+   `tools/list` gives fingerprint changes, split into description-only and
+   schema changes. That split is what this question asks. It covers only
+   the launched servers, not the whole frame, and it is still a far
+   stronger answer than one server.
 
 6. **How often are candidate constraints incomparable?** Run the candidate
    generator over the dogfood traces and count slots with two or more
