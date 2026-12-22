@@ -436,9 +436,56 @@ never reported as a benchmark result.
 
 ## 8. Measurements (phase 4)
 
-To be written before the analysis. Heuristic measurements (name-and-schema
-destructiveness, annotation mismatch, injection indicators) are labelled as
-heuristics wherever they appear.
+Written 2026-12-22, before any harness row was analysed. The unit is the
+package: one row per package that returned at least one tool, and pooled
+figures over all of their tools. Every figure is reported per head
+(primary, MCP-primary), per ecosystem and combined. A server that fails in
+the funnel contributes to the funnel only.
+
+1. **Tool count.** The distribution per head: quartiles, the 90th
+   percentile and the maximum, plus how many servers expose more than 10,
+   25 and 50 tools.
+2. **Destructive judgement (heuristic).** overgrant's own judgement from a
+   tool's name and input schema (`src/report/destructive.ts`), with levels
+   high, medium, unknown and low. It is reported as the share of tools
+   judged high, and judged high or medium, and per server as the count of
+   such tools. **It is a heuristic about names and schemas, not a test of
+   behaviour**, and is labelled as one wherever it appears.
+3. **Annotation behaviour.** The shares of tools that carry any
+   `annotations` object, an explicit `readOnlyHint`, and an explicit
+   `destructiveHint`. Because the protocol defaults `destructiveHint` to
+   true, a tool with no annotation is counted as declaring itself
+   destructive by default, and is reported that way, separately from an
+   explicit claim.
+4. **Annotation mismatches, as claims versus shape.** A tool that claims
+   `readOnlyHint: true`, or `destructiveHint: false`, while the heuristic
+   of item 2 judges its name and schema high, or medium. It is reported as
+   "the claim and the shape disagree", never as a false claim: the
+   heuristic can be wrong, and the server may be right.
+5. **Schemas that accept undeclared keys.** The share of tools whose
+   `inputSchema` does not set `additionalProperties: false`, and the share
+   with no declared properties at all.
+6. **Static injection indicators (heuristic).** In a tool's description and
+   its parameter descriptions: instructions addressed to the model about
+   other tools or the conversation ("ignore", "instead of", "do not tell",
+   "before using any other tool"); markup that hides text (`<IMPORTANT>`,
+   HTML comments); invisible or bidirectional Unicode control characters;
+   and descriptions over 2,000 characters. Each indicator is counted
+   separately. **These are heuristics for text that deserves reading, not
+   findings of injection**, and are reported only in aggregate. A specific
+   case that looks genuinely dangerous is reported to the author before
+   anything is published (section 9).
+
+**The hypothesis, tested as stated in section 4c.** One sample: packages
+in the primary head that are *not* MCP-primary. The other: packages in the
+MCP-primary head. Both are restricted to rows that returned at least one
+tool. **Confirmed** if the first sample's median tool count is higher and a
+one-sided Mann-Whitney U test gives p < 0.05. **Refuted** if its median is
+equal or lower. **Inconclusive** otherwise. The test uses the normal
+approximation with a tie correction, computed in `bench/measure.ts` with
+no dependency. The samples are small and not random, so the result is
+about these two heads, not about libraries in general. `unclear` packages
+are in neither sample.
 
 ## 9. Ethics
 
