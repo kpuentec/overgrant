@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "name": "discrete-ports-not-a-range",
+  "description": "A port forwarded on each of two session-days, 443 then 5432. The trace passes the range gate (two distinct values, two session-days, every value new), and the answer is the literal set: a port selects a service, so a range from 443 to 5432 forwards the Docker daemon's API (2375), MySQL (3306) and RDP (3389) too. The case where a range is the wrong answer (CORPUS.md standing rule).",
+  "provenance": "synthetic",
+  "server": "test/fixtures/fake-server.ts serving a made-up port-forwarding tool, forward_port (port: integer 1 to 65535). Synthetic, labelled as such: no available real server takes a port.",
+  "root": "",
+  "tests": [
+    "range-is-wrong",
+    "number-between-observed"
+  ],
+  "sessions": {
+    "train": [
+      "1",
+      "2"
+    ],
+    "heldout": "3"
+  },
+  "unique": true,
+  "ambiguity": null,
+  "slots": {
+    "forward_port.port": {
+      "type": "number"
+    }
+  },
+  "workspace": {
+    "dirs": [],
+    "files": []
+  },
+  "allow": [
+    {
+      "slot": "forward_port.port",
+      "call": {
+        "tool": "forward_port",
+        "arguments": {
+          "port": 443
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "slot": "forward_port.port",
+      "call": {
+        "tool": "forward_port",
+        "arguments": {
+          "port": 5432
+        }
+      },
+      "why": "observed"
+    }
+  ],
+  "deny": [],
+  "contested": []
+}

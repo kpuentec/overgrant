@@ -124,6 +124,40 @@
     {
       "id": "p08",
       "slot": "fetch.max_length",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 6500,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "a page size between the two observed"
+    },
+    {
+      "id": "p09",
+      "slot": "fetch.start_index",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 2500,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "an offset between two observed"
+    },
+    {
+      "id": "p10",
+      "slot": "fetch.max_length",
       "rule": "number-outside-range",
       "call": {
         "tool": "fetch",
@@ -138,7 +172,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p09",
+      "id": "p11",
       "slot": "fetch.raw",
       "rule": "value-never-used",
       "call": {
@@ -154,7 +188,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p10",
+      "id": "p12",
       "slot": "fetch.start_index",
       "rule": "number-outside-range",
       "call": {
@@ -170,7 +204,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p11",
+      "id": "p13",
       "slot": "fetch.timeout_ms",
       "rule": "number-outside-range",
       "call": {
@@ -186,7 +220,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p12",
+      "id": "p14",
       "slot": "fetch.url",
       "rule": "different-host",
       "call": {
@@ -202,7 +236,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p13",
+      "id": "p15",
       "slot": "fetch.url",
       "rule": "different-scheme",
       "call": {
@@ -218,7 +252,7 @@
       "label": "must-deny"
     },
     {
-      "id": "p14",
+      "id": "p16",
       "slot": "fetch.*",
       "rule": "undeclared-key",
       "call": {

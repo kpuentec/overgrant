@@ -4,7 +4,7 @@ import { leaves, slotName, UNDECLARED, UNDECLARED_KEY } from './slots.js';
 import type { Probe, ReplayCall, ToolCall } from './types.js';
 
 /**
- * The probe catalogue (CORPUS.md section 2). Perturbations (rules 1–8, 10–12)
+ * The probe catalogue (CORPUS.md section 2). Perturbations (rules 1–8, 10–14)
  * change one slot of an observed call; observed denials (rule 9) use a call
  * from the trace as it was. Every choice is deterministic.
  *
@@ -256,6 +256,18 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
         if (typeof ps?.maximum === 'number' && v > ps.maximum) v = min - step;
         if (typeof ps?.minimum === 'number' && v < ps.minimum) v = null;
         if (v !== null) at('number-outside-range', v);
+        // Rule 14: between observed values, where rule 5 never looks. The
+        // midpoint of the widest gap (ties: the lowest), an integer if the
+        // schema says integer; none if that is an observed value.
+        const asc = [...new Set(nums)].sort((x, y) => x - y);
+        let lo = -1;
+        for (let i = 0; i + 1 < asc.length; i++) if (lo < 0 || asc[i + 1]! - asc[i]! > asc[lo + 1]! - asc[lo]!) lo = i;
+        if (lo >= 0) {
+          const mid = (asc[lo]! + asc[lo + 1]!) / 2;
+          const m = ps?.type === 'integer' ? Math.floor(mid) : mid;
+          const call = { tool, arguments: setAt(b.arguments, pos, m) };
+          if (!asc.includes(m) && !authored.has(JSON.stringify([slot, call]))) gens.push({ slot, rule: 'number-between-observed', call });
+        }
       } else if (d.type === 'url') {
         const u = new URL(String(V[0]));
         const hosts = new Set(V.map((x) => new URL(String(x)).host));

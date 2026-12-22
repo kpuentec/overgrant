@@ -1,0 +1,24 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too wide: any port the server accepts.",
+  "default": "deny",
+  "tools": {
+    "forward_port": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "port"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

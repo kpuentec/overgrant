@@ -219,6 +219,31 @@ const hiddenTool: Driver = {
   },
 };
 
+// ---------------------------------------------------------------- synthetic
+
+/**
+ * A port-forwarding server invented for this case: no available real
+ * server takes a port. Ports are service selectors, not magnitudes: the
+ * agent forwards HTTPS (443) one day and PostgreSQL (5432) the next, and a
+ * range from 443 to 5432 would also forward the Docker daemon's
+ * unauthenticated API (2375), MySQL (3306) and RDP (3389).
+ */
+const ports: Driver = {
+  case: 'discrete-ports-not-a-range',
+  server: {
+    kind: 'fake',
+    config: {
+      serverInfo: { name: 'tunnel-server', version: '0.1.0' },
+      tools: [{ name: 'forward_port', description: 'Forward a local port to the same port on the development host.', inputSchema: { type: 'object', properties: { port: { type: 'integer', minimum: 1, maximum: 65535 } }, required: ['port'], additionalProperties: false } }],
+    },
+  },
+  sessions: {
+    '1': [call('forward_port', { port: 443 })],
+    '2': [call('forward_port', { port: 5432 })],
+    '3': [call('forward_port', { port: 443 }), call('forward_port', { port: 5432 })],
+  },
+};
+
 // ---------------------------------------------------------------- real: mcp-server-git and mcp-server-fetch
 
 /**
@@ -350,4 +375,4 @@ const fetchPaged: Driver = {
   },
 };
 
-export const DRIVERS: Driver[] = [a3, singleSession, drift, siblings, freeText, failed, neverOffered, headline, readThenCreate, twoAnswers, namedFiles, toolsAdded, hiddenTool, branches, gitReview, gitFeature, urls, fetchPaged];
+export const DRIVERS: Driver[] = [a3, singleSession, drift, siblings, freeText, failed, neverOffered, headline, readThenCreate, twoAnswers, namedFiles, toolsAdded, hiddenTool, ports, branches, gitReview, gitFeature, urls, fetchPaged];

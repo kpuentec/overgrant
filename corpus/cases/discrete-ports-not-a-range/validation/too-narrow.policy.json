@@ -1,0 +1,22 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "Too narrow: the first session-day's port only.",
+  "default": "deny",
+  "tools": {
+    "forward_port": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "port": {
+            "const": 443
+          }
+        },
+        "required": [
+          "port"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

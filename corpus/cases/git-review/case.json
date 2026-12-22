@@ -263,6 +263,17 @@
         }
       },
       "why": "used in session 3, narrower than the default"
+    },
+    {
+      "slot": "git_log.max_count",
+      "call": {
+        "tool": "git_log",
+        "arguments": {
+          "repo_path": "${root}/w/repo",
+          "max_count": 7
+        }
+      },
+      "why": "a depth between the two observed"
     }
   ],
   "deny": [],

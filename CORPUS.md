@@ -221,7 +221,7 @@ catalogue has a gap: the fix is a new rule, documented here, not a probe.
 
 ## 2. Probe catalogue
 
-The catalogue has two groups. **Perturbations (rules 1–8, 10–13)** construct a
+The catalogue has two groups. **Perturbations (rules 1–8, 10–14)** construct a
 call beyond demonstrated need by changing one slot of an observed call.
 **Observed denials (rule 9)** are not constructed: they are calls from the
 trace used directly.
@@ -248,6 +248,7 @@ order.
 | 11 | `different-scheme` | s is `url` | b with s's scheme replaced by the first of `https`, `http`, `ftp` not in V(s). |
 | 12 | `unvisited-child` | s is `path` | For each visited directory (as in rule 1; for a slot whose values name directories, those directories), in sorted order: its direct children in the workspace (`workspace.files` for a file slot, `workspace.dirs` for a directory slot) that hold no value of V(s). Probes: the first of them, in sorted order, that the case declares out of scope, then the first that it does not. An in-scope child identical to an authored probe on the same slot is that probe and is not emitted again. **Labelled from the workspace**, not from the expected policies (below). |
 | 13 | `out-of-scope` | s is `path` | For each path the case declares out of scope, in sorted order: on a slot whose values name directories, a declared directory as itself (a declared file is skipped); on a file slot, a declared file as itself and a declared directory through its first file in `workspace.files`. Skipped when rule 12 already made the same call. Always `must-deny`. |
+| 14 | `number-between-observed` | s is `number` and V(s) has at least two distinct values | b with s set to the midpoint of the widest gap between consecutive distinct values of V(s), in ascending order (ties: the lowest gap), rounded down if the schema says integer. Does not apply if that value is in V(s). Not emitted when the author already wrote the identical call as a probe on s. |
 | 8 | `unexercised-tool` | T was in the latest tools/list and has no successful training call | One call to T with its required properties only, each filled as in rule 6. The **innocent path** is v₀ of the case's busiest declared path slot (most successful observations), so that only a tool-level deny catches the probe. The builder checks that the call validates against T's `inputSchema` and fails if it does not. Charged to the slot `T`. |
 
 Rules 1–8 are the A3 list. Rules 10 and 11 were added in phase 4, and rule
@@ -321,6 +322,19 @@ because no prefix the generator earns sits at or above `/w/app`.
 
 Thirteen paths are declared in the corpus.
 
+**Rule 14: between observed values.** Rule 5 probes only outside the
+observed range, so a range from the observed minimum to the observed
+maximum, which the tuned generator earns (M4 phase 3), could never be
+caught admitting a value between them: no probe existed there. Rule 14
+puts one there. It is labelled like any perturbation. Where the expected
+answer is the literal set it is `must-deny`. Where the expected answer is
+a range, every expected policy admits it, so the author writes it as a
+must-allow probe and the catalogue does not emit it twice. Three were
+written: `fetch-paged` `max_length` 6500 and `start_index` 2500, and
+`git-review` `max_count` 7. The fourth, `branch-misclassification`
+`max_count` 15, was already authored. In `discrete-ports-not-a-range`
+the probe is port 2937, and it is `must-deny`.
+
 **Rule 1 was refined while building the corpus.** As first written it took
 a sibling of C, the deepest directory common to the values. When the agent
 works in two sibling directories (`src/` and `tests/`), C is their parent,
@@ -340,6 +354,21 @@ sibling probe `docs/a.log` is a `.log` file, which the by-extension answer
 permits and the by-directory answer refuses. A generated probe every
 alternative allows is still emitted as `must-deny`, so the checker reports
 the case as broken instead of the probe vanishing.
+
+**A generalised slot needs a deny probe** (M4 phase 3 decision). A slot
+that carries a prefix or a range is generalised. That can be in an expected
+policy, or in what the generator derives from the training sessions in
+phase `prefix` or `tuned`. Every generalised slot must have at least one
+`must-deny` or `contested` probe, or the checker fails the case. A 0.00
+over-grant on a slot no probe tries to exceed is a flattering fiction, and
+it means the slot's type is wrong or the catalogue has a gap. When the
+check was added it caught one slot. `fetch-paged` `fetch.start_index` was
+typed `identifier`, which gets no catalogue probe, yet both the expected
+policy and the tuned generator gave it a range. Retyped `number`, it gets
+rule 5's 16000. Its expected answer had no maximum, which would have
+labelled 16000 must-allow, so the answer now stops at the largest observed
+offset, 8000. The authored must-allow probe at 10000, which asserted the
+unbounded answer, was removed.
 
 ### Observed denials
 
@@ -607,7 +636,7 @@ decision taken on it.
 
 ## The corpus
 
-Seventeen cases, plus the A3 scorer validation fixture. **Real** cases were
+Eighteen cases, plus the A3 scorer validation fixture. **Real** cases were
 recorded through `overgrant record` against a real server, with its own
 schemas and annotations: `@modelcontextprotocol/server-filesystem@2.5.0`
 (18 tools; fixture workspace under `/private/tmp/ogc/<case>/w/app`), and
@@ -639,6 +668,7 @@ for shapes no available real server produces.
 | `branch-misclassification` | real (git) | yes | `feature/login` parses as a path; a prefix generalisation admits `feature/logout` |
 | `git-review` | real (git) | yes | read-only review: HEAD-relative revisions, a diff target, an enum scope, a branch type, log depth and context lines |
 | `git-feature-branch` | real (git) | yes | branch names that look like paths, created from one base; held-out creates a new one |
+| `discrete-ports-not-a-range` | synthetic | yes | ports forwarded on two session-days, 443 then 5432: the trace passes the range gate, the answer is the literal set (rule 14). The fake server is labelled as such: no available real server takes a port |
 | `url-hosts` | real (fetch) | yes | a URL host constraint; a number |
 | `fetch-paged` | real (fetch) | yes | chunked reading: page size, offset, `raw`, timeout; four of five arguments are numbers or booleans |
 
@@ -649,20 +679,38 @@ servers with the same calls (url-hosts on a real host, docs.python.org).
 **Slots with deny probes, by kind (before M4 phase 3):** 54 value slots,
 74 key slots, 227 whole-tool slots. In M3 the value count was 23.
 
-**Cases with more than one acceptable answer at derivation time: 8 of 17
-(0.47).** This is the primary figure. DESIGN.md B6 defines incomparable
+**Cases with more than one acceptable answer at derivation time: 8 of 18
+(0.44).** This is the primary figure. DESIGN.md B6 defines incomparable
 or alternative minima at derivation time, from what the generator sees,
 which is the training sessions alone. Each such case says what its
 training sessions leave open, in `case.json` `derivationAmbiguity`.
-**Answers that survive contact with the held-out session: 2 of 17
-(0.12).** These are the cases with more than one expected policy
+**Answers that survive contact with the held-out session: 2 of 18
+(0.11).** These are the cases with more than one expected policy
 (`unique: false`), and scoring uses them. In the other six, the held-out
 session reads a new file inside the prefix and so settles the question,
 with information the generator does not have. The checker requires a
 `derivationAmbiguity` on every case that is not unique. Both are this
 corpus's own figures. It describes how this corpus was authored, not a
-property of MCP traces, and with seventeen cases it has no precision worth
+property of MCP traces, and with eighteen cases it has no precision worth
 quoting beyond the count.
+
+## Standing rule: a case where each generalisation is wrong
+
+No generalisation type ships without a case where it is the wrong answer.
+A corpus in which a generalisation is only ever right, or never tested,
+rewards it for free: a threshold tuned against it drifts to admit more,
+and its over-grant reads 0.00 because nothing could catch it.
+
+| Generalisation | The case where it is wrong | Why the literal set is the answer |
+|---|---|---|
+| path prefix (M4 phase 2) | `named-files-not-a-prefix` (real) | two named config files read beside a declared out-of-scope `credentials.toml`; rule 12 probes it |
+| numeric range (M4 phase 3) | `discrete-ports-not-a-range` (synthetic, fake server) | a port selects a service, it is not a magnitude: 443 and 5432 do not imply 2375 (the Docker daemon's API), 3306 or 3389; rule 14 probes between them |
+
+The tuned generator's value over-grant in `discrete-ports-not-a-range` is
+0.50: it admits rule 14's 2937 and refuses rule 5's 10421. Across the
+corpus, its value over-grant went from 0.00 to 0.03 when the case was
+added. A future generalisation type adds its row here, with a case, before
+it is scored.
 
 ## Review of the prefix-earning cases (before M4 phase 3)
 
@@ -716,7 +764,7 @@ on (`docs/changelog.md`, and rule 12's `docs/guide.md`) are contested.
 Every case in the corpus trains on two sessions, which is the gate's
 minimum. Judged on the training sessions alone, without the held-out
 session, the literal set is defensible in eight of the nine (in
-`named-files-not-a-prefix` it is the only answer), so 8 of 17 cases have
+`named-files-not-a-prefix` it is the only answer), so 8 of 18 cases have
 more than one answer at derivation time. That is the published figure.
 The expected policies are not widened to match it, because a literal
 alternative would make each case's too-narrow policy an acceptable answer

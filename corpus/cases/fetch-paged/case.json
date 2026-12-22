@@ -138,6 +138,34 @@
         }
       },
       "why": "between the two timeouts used"
+    },
+    {
+      "slot": "fetch.max_length",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 6500,
+          "start_index": 0,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "a page size between the two observed"
+    },
+    {
+      "slot": "fetch.start_index",
+      "call": {
+        "tool": "fetch",
+        "arguments": {
+          "url": "https://peps.python.org/pep-0008/",
+          "max_length": 5000,
+          "start_index": 2500,
+          "raw": false,
+          "timeout_ms": 10000
+        }
+      },
+      "why": "an offset between two observed"
     }
   ],
   "deny": [],

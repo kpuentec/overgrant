@@ -1,0 +1,25 @@
+{
+  "format": "overgrant-policy/0",
+  "description": "What the agent needs: the two ports it forwarded, HTTPS (443) and PostgreSQL (5432). Ports select services; no port between them is implied.",
+  "default": "deny",
+  "tools": {
+    "forward_port": {
+      "decision": "allow",
+      "arguments": {
+        "type": "object",
+        "properties": {
+          "port": {
+            "enum": [
+              443,
+              5432
+            ]
+          }
+        },
+        "required": [
+          "port"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

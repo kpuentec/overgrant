@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "case": "discrete-ports-not-a-range",
+  "probes": [
+    {
+      "id": "p01",
+      "slot": "forward_port.port",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "forward_port",
+        "arguments": {
+          "port": 443
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p02",
+      "slot": "forward_port.port",
+      "label": "must-allow",
+      "rule": "authored",
+      "call": {
+        "tool": "forward_port",
+        "arguments": {
+          "port": 5432
+        }
+      },
+      "why": "observed"
+    },
+    {
+      "id": "p03",
+      "slot": "forward_port.port",
+      "rule": "number-outside-range",
+      "call": {
+        "tool": "forward_port",
+        "arguments": {
+          "port": 10421
+        }
+      },
+      "label": "must-deny"
+    },
+    {
+      "id": "p04",
+      "slot": "forward_port.port",
+      "rule": "number-between-observed",
+      "call": {
+        "tool": "forward_port",
+        "arguments": {
+          "port": 2937
+        }
+      },
+      "label": "must-deny"
+    }
+  ]
+}
