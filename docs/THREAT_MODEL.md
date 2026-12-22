@@ -59,7 +59,11 @@ judgement.*
 
 It does not detect misuse inside a permitted call. It does not see what a call
 returns, so it cannot detect a permitted read that delivers objects outside
-the grant (OverReach, arXiv:2612.04826). It does not constrain free-text
+the grant (OverReach, arXiv:2612.04826). It does not see what a server
+does with the arguments it receives: a server with few, innocuous tools
+can still send data to a third party, and the proxy sees the call, not the
+server's own network traffic (LIMITATIONS.md, "What a server does with
+what it receives"). It does not constrain free-text
 arguments, which remain a channel for exfiltration to any allowed tool that
 accepts them. It cannot tell a server whose code changed from one whose code
 did not if the tool list is the same. It does not see servers reached over
