@@ -611,13 +611,73 @@ Servers that did list their tools are also scanned with rule 1. A server
 that answered after a failed outside lookup is counted apart. It reached
 for the network and coped without it.
 
-Every class count is a lower bound for three reasons. The harness stores
-only the last 500 characters of stderr (`bench/handshake.ts`), so an
-earlier error can be cut off: 37 of the 152 PyPI rows reached that
-limit. A server that exits silently leaves nothing to classify. And a
+Every class count is a lower bound for three reasons. Stored stderr is
+a tail, so an earlier error can be cut off (16 KiB from the re-run on,
+500 characters in the PyPI first pass; see below). A server that exits silently leaves nothing to classify. And a
 network attempt that a server does not log leaves no trace at all. None of
 these classes is evidence of telemetry (LIMITATIONS.md, "What a server
 does with what it receives").
+
+### Stored stderr: the cap was raised, and stderr is redacted
+
+> **Added 2026-12-22, after the PyPI heads ran, before RESULTS.md.**
+> *Finding.* The first PyPI pass stored the last 500 characters of each
+> server's stderr (2,000 were buffered). 37 of the 152 rows (24%) reached
+> that limit. The failure classes are read from stderr, so for a quarter
+> of the rows the evidence was cut before it was read. This came out when
+> the scripted rules were compared with the hand pass: in both remaining
+> disagreements, the line that would have settled the class was probably
+> cut off. *Why it changed:* a classification is only as good as its
+> evidence, and the cap, not the servers, was shaping part of it.
+>
+> *Now:* stderr is buffered and stored to its last 16,384 characters
+> (16 KiB), enough for a full Python traceback. Install-phase failure
+> output is kept to the same cap. Both are redacted before they are
+> stored (below).
+>
+> *The PyPI re-run.* Only the rows that failed at "container built" (12)
+> or "responded to initialize" (36) are re-run, at the new cap. The rows
+> that answered `tools/list` are not re-run. Their tool-count figures stay
+> from the first pass, so they cannot shift with package or network
+> variation between runs, and there is never a question of which run to
+> report. The 10 rows without a launch command are not re-run, because no
+> container was involved. Re-run rows go to
+> `harness-pypi-rerun-<date>.jsonl` beside the first pass, which is kept
+> unchanged. PyPI's run-phase classes are computed from the re-run rows.
+> A row that failed before and succeeds on re-run is counted and reported
+> as a re-run disagreement. It is not added to any tool-count figure. A row
+> whose class changes between passes is counted too, as evidence of how
+> far the cap shaped the first result.
+>
+> *npm* runs at 16 KiB from the start, so both ecosystems are classified
+> on the same evidence. If either cannot be brought to that cap, every
+> figure that compares them says so.
+
+**Redaction of stored stderr.** A server that fails may print its
+configuration, and with it a credential, so 16 KiB of stderr can hold far
+more than 500 characters could. Before stderr or install output is
+stored, it passes through the recorder's own rules from
+`src/record/redact.ts`, in this order:
+
+1. *Token shapes* (`scrubTokens`): every documented credential format the
+   recorder knows is replaced.
+2. *Sensitive assignments*: in `NAME=value`, `NAME: value` and
+   `"name": "value"`, the value is replaced when the name is sensitive
+   under the recorder's key-name rules (`isSensitiveKey`, whole-segment
+   matching, so `max_tokens` is kept and `API_TOKEN` is not).
+3. *High-entropy runs* (`highEntropyRun`), replaced line by line. This
+   also removes commit hashes and UUIDs, which no class depends on.
+
+Each row records how many replacements were made (`stderrRedactions`).
+Redaction is pattern matching. It will miss secrets, and a row is never
+described as free of them.
+
+The first pass stored its 500-character tails unredacted, and they are
+committed. A scan of them with the same three rules on 2026-12-22 matched
+4 fields. On reading, they were a placeholder value, a line of source
+code in a traceback, a function name in a log field, and a 40-character
+value shaped like a commit hash. A scan that matches nothing a reader
+judges secret does not show that none is there.
 
 ## 9. Ethics
 
