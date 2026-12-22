@@ -259,8 +259,12 @@ evidence. Everything else stays as in the floor.
 | Policy | Recall | **Over-grant, value** | Over-grant, all | **Precision, value** | Breakage, in-sample | **Breakage, held-out** |
 |---|---|---|---|---|---|---|
 | derived: literal (the floor) | 0.66 | **0.00** | 0.00 | **1.00** | 0.00 | **0.64** |
-| derived: prefix | 0.80 | **0.01** | 0.00 | **0.98** | 0.00 | **0.27** |
-| delta | +0.14 | **+0.01** | 0.00 | **-0.02** | 0.00 | **-0.38** |
+| derived: prefix | 0.80 | **0.01**\* | 0.00 | **0.98**\* | 0.00 | **0.27** |
+| delta | +0.14 | **+0.01**\* | 0.00 | **-0.02**\* | 0.00 | **-0.38** |
+
+\* All of it comes from one case, `named-files-not-a-prefix`, written to make
+a wrong prefix visible. It shows that the metric can see a wrong prefix. It
+is **not** an estimate of how often the gate is wrong.
 
 Prefixes earn their place on held-out breakage. They were earned in 9 of
 the 17 cases. Held-out breakage falls in 7 of them and reaches zero in 6.
