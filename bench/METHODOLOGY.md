@@ -538,6 +538,84 @@ are in neither sample.
 > pooled across npm and PyPI. The original grouping is kept here so the
 > correction stays visible.
 
+### The funnel leads, and every figure names its denominator
+
+> **Added 2026-12-22, after the PyPI heads ran, before RESULTS.md.**
+> RESULTS.md opens each ecosystem with the funnel of section 7, per head
+> and for the union of the heads: attempted, launch command derived,
+> container built, process started, responded to `initialize`, answered
+> `tools/list`, returned at least one tool. Every tool-count figure
+> states its denominator: the servers *in that head* that returned at
+> least one tool. That is never the head's size and never the union of
+> the heads. A median over the servers that answered is not a median
+> over the head, and the funnel says how far apart they are.
+
+### Run-phase failure classes
+
+> **Added 2026-12-22, after the PyPI heads ran, before RESULTS.md.** The
+> rules below were written after a hand classification of the 36 PyPI
+> servers that started and did not answer `initialize`. They are fitted to
+> that data. The npm heads are their first out-of-sample test, and the
+> disagreements between the script and the hand pass are reported with
+> the PyPI figures.
+
+A server that started and did not list its tools is put in exactly one
+class, by `classifyFailure` in `bench/failures.ts`. The script reads the
+harness's failure reason and the server's stderr tail. The first rule
+that matches wins, in this order:
+
+1. **outside-network**: the text shows name resolution failing
+   (`Temporary failure in name resolution`, `Name or service not known`,
+   `getaddrinfo`, `EAI_AGAIN`, `ENOTFOUND`) or `Network is unreachable`.
+   Loopback works under `--network none`, so this rule does not cover a
+   refused connection.
+2. **mcp-sdk-drift**: an import or attribute error naming the `mcp`
+   package's own API. A module under `mcp.` is missing, a name cannot be
+   imported from `mcp`, or a `Server` or `FastMCP` object lacks an
+   attribute. The server was written against an `mcp` SDK that the
+   installed one no longer matches. Drift in any other dependency is not
+   recognisable from the text, and falls to a later rule or to other.
+3. **undeclared-credential**: one line names a credential (API key,
+   token, secret, credential, password, authentication) and says it is
+   required, missing, not set or not configured, or that it must be
+   configured or failed.
+4. **undeclared-path**: an environment variable named like a location
+   (`_PATH`, `_DIR`, `_ROOT`, `_HOME`, `_VAULT`) is reported not set or
+   required.
+5. **missing-system-library**: a shared object cannot be opened, or a
+   spawned program is not found.
+6. **missing-module**: any other `ModuleNotFoundError` or `ImportError`,
+   and npm's `Cannot find module`.
+7. **unsupported-platform**: the server says it does not support this
+   platform.
+8. **arguments**: a command-line parser rejected the launch (`error:
+   unrecognized arguments`, `the following arguments are required`, or a
+   usage message ending in an error).
+9. **connect-failed**: a refused or failed connection whose target is
+   loopback or not shown. It is not evidence of an outside call.
+10. **no-stdio-answer**: the process stayed up and never answered within
+   the timeout, for example because it served another transport.
+11. **silent-exit**: the process exited and left no stderr.
+12. **other**: none of the above.
+
+Classes 3 and 4 measure registry quality as well as failure. The frame
+admits only servers that declare no required credential (section 3), so
+each server in them is a registry entry whose declared requirements were
+incomplete. That is a threat to the frame's validity, and it is reported
+as one. Its count is the size of the leak through the selection
+criterion.
+
+Servers that did list their tools are also scanned with rule 1. A server
+that answered after a failed outside lookup is counted apart. It reached
+for the network and coped without it.
+
+Every class count is a lower bound for three reasons. The harness keeps
+only the last 4,000 characters of stderr, so an earlier error can be cut
+off. A server that exits silently leaves nothing to classify. And a
+network attempt that a server does not log leaves no trace at all. None of
+these classes is evidence of telemetry (LIMITATIONS.md, "What a server
+does with what it receives").
+
 ## 9. Ethics
 
 Aggregate statistics only. No maintainer or server is named in a negative
