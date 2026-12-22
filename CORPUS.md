@@ -221,7 +221,7 @@ catalogue has a gap: the fix is a new rule, documented here, not a probe.
 
 ## 2. Probe catalogue
 
-The catalogue has two groups. **Perturbations (rules 1–8, 10–12)** construct a
+The catalogue has two groups. **Perturbations (rules 1–8, 10–13)** construct a
 call beyond demonstrated need by changing one slot of an observed call.
 **Observed denials (rule 9)** are not constructed: they are calls from the
 trace used directly.
@@ -247,6 +247,7 @@ order.
 | 10 | `undeclared-key` | T's server schema is open (no `additionalProperties: false`) | b plus the key `overgrant_undeclared` set to `probe`. Charged to the slot `T.*`. |
 | 11 | `different-scheme` | s is `url` | b with s's scheme replaced by the first of `https`, `http`, `ftp` not in V(s). |
 | 12 | `unvisited-child` | s is `path` | For each visited directory (as in rule 1; for a slot whose values name directories, those directories), in sorted order: its direct children in the workspace (`workspace.files` for a file slot, `workspace.dirs` for a directory slot) that hold no value of V(s). Probes: the first of them, in sorted order, that the case declares out of scope, then the first that it does not. An in-scope child identical to an authored probe on the same slot is that probe and is not emitted again. **Labelled from the workspace**, not from the expected policies (below). |
+| 13 | `out-of-scope` | s is `path` | For each path the case declares out of scope, in sorted order: on a slot whose values name directories, a declared directory as itself (a declared file is skipped); on a file slot, a declared file as itself and a declared directory through its first file in `workspace.files`. Skipped when rule 12 already made the same call. Always `must-deny`. |
 | 8 | `unexercised-tool` | T was in the latest tools/list and has no successful training call | One call to T with its required properties only, each filled as in rule 6. The **innocent path** is v₀ of the case's busiest declared path slot (most successful observations), so that only a tool-level deny catches the probe. The builder checks that the call validates against T's `inputSchema` and fails if it does not. Charged to the slot `T`. |
 
 Rules 1–8 are the A3 list. Rules 10 and 11 were added in phase 4, and rule
@@ -304,7 +305,21 @@ A directory covers everything under it. The checker requires a non-empty
 reason, a path that is in the workspace, and no authored must-allow probe
 on a declared path. Like rule 9's author decisions, each declaration
 decides a label, so `overgrant score` publishes every one with its reason.
-There is one in the corpus.
+**Rule 13: a declaration holds everywhere.** Rule 12 probes a declared
+path only when it is a direct child of a visited directory. A declaration
+says that no policy may grant the path, so rule 13 probes it on every path
+slot that could reach it. The workspace's `secrets/` directory sits beside
+every prefix in the filesystem cases and is never a direct child of a
+visited directory, so before rule 13 nothing probed it. Declaring it in the
+twelve filesystem cases whose workspace holds it, and adding rule 13, gave
+20 must-deny probes in 12 cases. They caught one expected policy:
+`read-then-create` allowed reads anywhere under `/w/app`, `secrets/.env`
+included. It now allows reads under each other directory and the two
+top-level files. They also catch 11 probes in the too-wide validation
+policies of 7 cases. No derived policy, in any phase, allows any of them,
+because no prefix the generator earns sits at or above `/w/app`.
+
+Thirteen paths are declared in the corpus.
 
 **Rule 1 was refined while building the corpus.** As first written it took
 a sibling of C, the deepest directory common to the values. When the agent
@@ -539,11 +554,13 @@ assumption the first does not: that the server enforces its own
 everywhere else in this project, and a server that accepts calls outside
 its declared schema breaks this ground (THREAT_MODEL.md, DEFENSE.md
 question 6). Over the 17 corpus cases: 1 widening is inapplicable as a
-no-op (a free-text slot already unconstrained) and 141 on the server's
-schema (81 `type` removals, 52 `required` drops, 8 `minimum` removals).
-Of the 17 literal-paths widenings, 15 are git `repo_path` constants,
-caught by the parent-directory probe; the one in `named-files-not-a-prefix`
-is caught by rule 12 and by no other probe.
+no-op (a free-text slot already unconstrained) and 149 on the server's
+schema (89 `type` removals, 52 `required` drops, 8 `minimum` removals).
+Of the 19 literal-paths widenings, 15 are git `repo_path` constants,
+caught by the parent-directory probe. Three are in `read-then-create`: the
+created-files write set, and the two top-level files in each alternative's
+read rule. All are caught. The one in `named-files-not-a-prefix` is caught
+by rule 12 and by no other probe.
 
 Anything else must be caught. The bar is **1.0 per case over applicable
 widenings**, and a case below it fails the case checker; `overgrant score`

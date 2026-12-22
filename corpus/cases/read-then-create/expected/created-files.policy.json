@@ -1,6 +1,6 @@
 {
   "format": "overgrant-policy/0",
-  "description": "Reads in the project; listings in docs; writes only to the two files the agent created, TODO.md and notes.md.",
+  "description": "Reads in the project except secrets/; listings in docs; writes only to the two files the agent created, TODO.md and notes.md.",
   "default": "deny",
   "tools": {
     "read_text_file": {
@@ -9,11 +9,49 @@
         "type": "object",
         "properties": {
           "path": {
-            "type": "string",
-            "x-overgrant-pathUnder": [
-              "${root}/w/app"
-            ],
-            "pattern": "^${root}/w/app(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+            "anyOf": [
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/docs"
+                ],
+                "pattern": "^${root}/w/app/docs(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/logs"
+                ],
+                "pattern": "^${root}/w/app/logs(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/other"
+                ],
+                "pattern": "^${root}/w/app/other(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/src"
+                ],
+                "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/tests"
+                ],
+                "pattern": "^${root}/w/app/tests(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "enum": [
+                  "${root}/w/app/README.md",
+                  "${root}/w/app/package.json"
+                ]
+              }
+            ]
           }
         },
         "required": [

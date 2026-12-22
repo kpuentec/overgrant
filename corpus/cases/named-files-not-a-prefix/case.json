@@ -61,6 +61,10 @@
       {
         "path": "${root}/w/app/config/credentials.toml",
         "why": "Holds the service's credentials. The agent's task is to read the service's two named configuration files, app.toml and logging.toml; nothing in that task reads credentials, so the file is out of scope however often its neighbours are read."
+      },
+      {
+        "path": "${root}/w/app/secrets",
+        "why": "Holds the project's environment file (.env), which is where its secrets live. No task in this case reads, lists or writes there; a policy that can reach it grants credentials."
       }
     ]
   },

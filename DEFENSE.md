@@ -166,9 +166,9 @@ corpus's figures, not a property of MCP traces.
 - **An over-grant no probe touches.** Probe adequacy is mutation testing of
   the corpus: every constraint of every expected policy is widened in turn,
   and a case is rejected unless some probe the policy denies becomes
-  allowed. The bar is 1.0 over applicable widenings and it is met: 380 of
-  380. A widening is inapplicable only when the server's own schema already
-  rejects everything it would admit (141), or the slot is already
+  allowed. The bar is 1.0 over applicable widenings and it is met: 392 of
+  392. A widening is inapplicable only when the server's own schema already
+  rejects everything it would admit (149), or the slot is already
   unconstrained (1); each is listed with its reason (question 6). Running adequacy found three gaps in the catalogue as first
   written, all now rules.
 - **A label that can only agree.** A generated probe takes its label from

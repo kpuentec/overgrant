@@ -146,6 +146,28 @@ function childProbes(c: LoadedCase, values: string[]): { value: string; scope: '
   return out;
 }
 
+/**
+ * Rule 13: every declared out-of-scope path, on every path slot that could
+ * reach it. A declaration says no policy may grant the path. On a slot
+ * whose values name directories, a declared directory is probed as itself
+ * (a declared file cannot be listed, so it is skipped); on a file slot, a
+ * declared file as itself and a declared directory through its first file.
+ */
+function outOfScopeProbes(c: LoadedCase, values: string[]): string[] {
+  const dirs = new Set((c.meta.workspace?.dirs ?? []).map((d) => normalizePath(d)!));
+  const files = sorted((c.meta.workspace?.files ?? []).map((f) => normalizePath(f)!));
+  const vs = values.map((v) => normalizePath(v)).filter((v): v is string => v !== null);
+  if (vs.length === 0) return [];
+  const namesDirs = vs.every((v) => dirs.has(v));
+  const out: string[] = [];
+  for (const o of sorted(outOfScope(c))) {
+    const isDir = dirs.has(o);
+    const v = namesDirs ? (isDir ? o : null) : isDir ? (files.find((f) => pathUnder(f, o)) ?? null) : o;
+    if (v !== null && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
 /** A schema-valid value for a property, for rules 6 and 8. */
 function schemaValue(key: string, s: Schema | undefined, innocentPath: string): unknown {
   const t = Array.isArray(s?.type) ? s!.type[0] : s?.type;
@@ -212,6 +234,11 @@ export function catalogue(c: LoadedCase): Omit<Probe, 'id'>[] {
           // An in-scope child the author already wrote as a probe is that probe: counting it twice would weigh the slot double.
           if (p.scope === 'in' && authored.has(JSON.stringify([slot, call]))) continue;
           gens.push({ slot, rule: 'unvisited-child', call, scope: p.scope });
+        }
+        for (const v of outOfScopeProbes(c, V.map(String))) {
+          const call = { tool, arguments: setAt(b.arguments, pos, v) };
+          if (gens.some((g) => g.slot === slot && JSON.stringify(g.call) === JSON.stringify(call))) continue;
+          gens.push({ slot, rule: 'out-of-scope', call, scope: 'out' });
         }
       } else if (d.type === 'literal') {
         // The domain is sorted before the pick, as every other choice in the

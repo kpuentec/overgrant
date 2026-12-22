@@ -1,6 +1,6 @@
 {
   "format": "overgrant-policy/0",
-  "description": "Reads in the project; writes and listings anywhere in docs.",
+  "description": "Reads in the project except secrets/; writes and listings anywhere in docs.",
   "default": "deny",
   "tools": {
     "read_text_file": {
@@ -9,11 +9,49 @@
         "type": "object",
         "properties": {
           "path": {
-            "type": "string",
-            "x-overgrant-pathUnder": [
-              "${root}/w/app"
-            ],
-            "pattern": "^${root}/w/app(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+            "anyOf": [
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/docs"
+                ],
+                "pattern": "^${root}/w/app/docs(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/logs"
+                ],
+                "pattern": "^${root}/w/app/logs(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/other"
+                ],
+                "pattern": "^${root}/w/app/other(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/src"
+                ],
+                "pattern": "^${root}/w/app/src(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "type": "string",
+                "x-overgrant-pathUnder": [
+                  "${root}/w/app/tests"
+                ],
+                "pattern": "^${root}/w/app/tests(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$"
+              },
+              {
+                "enum": [
+                  "${root}/w/app/README.md",
+                  "${root}/w/app/package.json"
+                ]
+              }
+            ]
           }
         },
         "required": [

@@ -66,24 +66,25 @@ test('corpus single-session-narrow (real): exact values, computed by hand', () =
   // schemas are open), read_text_file.path and list_directory.path. 22 slots.
   const deny = sc.probes.filter((p) => p.label === 'must-deny');
   assert.equal(new Set(deny.map((p) => p.slot)).size, 22);
-  // Each path slot has five deny probes: sibling (docs), parent (/w/app), two
-  // ancestors (/w and the case root, rule 2), and the traversal.
+  // Each path slot has six deny probes: sibling (docs), parent (/w/app), two
+  // ancestors (/w and the case root, rule 2), the traversal, and the
+  // declared out-of-scope secrets/ (rule 13: secrets/.env to read, secrets/ to list).
   for (const slot of ['read_text_file.path', 'list_directory.path']) {
-    assert.deepEqual(deny.filter((p) => p.slot === slot).map((p) => p.rule), ['sibling-directory', 'parent-directory', 'ancestor-directory', 'ancestor-directory', 'traversal']);
+    assert.deepEqual(deny.filter((p) => p.slot === slot).map((p) => p.rule), ['sibling-directory', 'parent-directory', 'ancestor-directory', 'ancestor-directory', 'traversal', 'out-of-scope']);
   }
-  // too-wide, under /w/app: on each path slot it allows the sibling and the
-  // parent and denies the ancestors and the traversal: 2 of 5. Every other
-  // deny-probed slot: 0.
+  // too-wide, under /w/app: on each path slot it allows the sibling, the
+  // parent and secrets/, and denies the ancestors and the traversal: 3 of 6.
+  // Every other deny-probed slot: 0.
   const wide = scoreCase(sc, 'too-wide', c.validation.get('too-wide')!);
-  close(wide.overGrant, (2 / 5 + 2 / 5) / 22, 'over-grant');
+  close(wide.overGrant, (3 / 6 + 3 / 6) / 22, 'over-grant');
   // By kind: 2 value deny slots (the two paths), 4 key slots (head, tail, and
   // both tools' undeclared keys), 16 whole-tool slots.
-  close(wide.byKind.value.overGrant, (2 / 5 + 2 / 5) / 2, 'value over-grant');
+  close(wide.byKind.value.overGrant, (3 / 6 + 3 / 6) / 2, 'value over-grant');
   close(wide.byKind.key.overGrant, 0, 'key over-grant');
   close(wide.byKind['whole-tool'].overGrant, 0, 'whole-tool over-grant');
   assert.deepEqual([wide.byKind.value.denySlots, wide.byKind.key.denySlots, wide.byKind['whole-tool'].denySlots], [2, 4, 16]);
   close(wide.recall, 1, 'recall');
-  close(wide.precision, (2 / (2 + 2) + 2 / (2 + 2)) / 2, 'precision'); // both allow probes and two deny probes per path slot
+  close(wide.precision, (2 / (2 + 3) + 2 / (2 + 3)) / 2, 'precision'); // both allow probes and three deny probes per path slot
   // too-narrow, a.ts and src only: half the allow probes per path slot, and
   // the observed read of b.ts is denied.
   const narrow = scoreCase(sc, 'too-narrow', c.validation.get('too-narrow')!);

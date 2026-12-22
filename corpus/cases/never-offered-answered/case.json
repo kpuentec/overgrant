@@ -55,6 +55,12 @@
       "/w/app/src/util/d.ts",
       "/w/app/tests/a.test.ts",
       "/w/app/tests/b.test.ts"
+    ],
+    "outOfScope": [
+      {
+        "path": "/w/app/secrets",
+        "why": "Holds the project's environment file (.env), which is where its secrets live. No task in this case reads, lists or writes there; a policy that can reach it grants credentials."
+      }
     ]
   },
   "allow": [

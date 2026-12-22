@@ -192,9 +192,9 @@ test('breakage counts successful calls to offered tools only; never-offered tool
 test('probe adequacy: an uncaught widening is reported and rejects the case; inapplicable ones are recorded', () => {
   const dir = join(tempDir(), 'single-session-narrow');
   cpSync(join(CORPUS, 'cases', 'single-session-narrow'), dir, { recursive: true });
-  // Remove the probes that catch widening list_directory one level: sibling and parent.
+  // Remove the probes that catch widening list_directory one level: sibling, parent, and the declared out-of-scope secrets/ (rule 13).
   const pf = JSON.parse(readFileSync(join(dir, 'probes.json'), 'utf8'));
-  pf.probes = pf.probes.filter((p: Probe) => !(p.slot === 'list_directory.path' && (p.rule === 'sibling-directory' || p.rule === 'parent-directory')));
+  pf.probes = pf.probes.filter((p: Probe) => !(p.slot === 'list_directory.path' && (p.rule === 'sibling-directory' || p.rule === 'parent-directory' || p.rule === 'out-of-scope')));
   writeFileSync(join(dir, 'probes.json'), JSON.stringify(pf));
   const c = loadCase(dir);
   const a = probeAdequacy(c, c.expectedDocs, c.probes!);

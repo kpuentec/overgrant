@@ -104,9 +104,8 @@ test(`corpus ${NAMED}: the trace passes the prefix gate, the answer is the liter
   const c = load(NAMED);
   assert.deepEqual(checkCase(c), []);
   assert.equal(c.meta.unique, true);
-  const oos = c.meta.workspace!.outOfScope!;
-  assert.equal(oos.length, 1);
-  assert.match(oos[0]!.path, /\/w\/app\/config\/credentials\.toml$/);
+  const oos = c.meta.workspace!.outOfScope!.filter((o) => /\/config\/credentials\.toml$/.test(o.path));
+  assert.equal(oos.length, 1, 'credentials.toml is declared (secrets/ is declared too, as in every filesystem case)');
   assert.ok(oos[0]!.why.length > 0);
   const sc = scoringCase(c);
   const events = c.meta.sessions.train.map((n) => ({ name: n, events: c.sessions.get(n)!.events }));
