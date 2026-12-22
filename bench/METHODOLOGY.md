@@ -42,15 +42,19 @@ Rules that follow, and that any writeup of these results must keep:
 
 As DESIGN.md B8: three populations, reported separately.
 
-- **Head census**: the most-installed locally launchable, credential-free
-  servers **in the ecosystems that publish comparable recent-window
-  download data** (npm and PyPI; section 4), enumerated completely. It is
-  never described as "the most-installed MCP servers" without that
-  qualifier. The headline,
-  if the signal covers enough of the registry (section 4, open question 7).
-  If it does not, a published curated list is used instead, its curator
-  and criteria are published, and it is described as curated, never as
-  representative.
+- **Head census**, in two heads (section 4c), over locally launchable,
+  credential-free servers in the ecosystems that publish comparable
+  recent-window download data (npm and PyPI; section 4):
+  - the **primary head**: *MCP servers attached to the most-installed
+    packages*, the top 100 by downloads. It is never called "the
+    most-installed MCP servers".
+  - the **MCP-primary head**: the first 100 packages, in the same download
+    order, whose primary purpose is to be an MCP server (section 4c).
+
+  Had the signal not covered enough of the registry (section 4, open
+  question 7), a published curated list would have been used instead. Its
+  curator and criteria would have been published, and it would have been
+  described as curated, never as representative.
 - **Stratified sample**: strata of transport shape, namespace kind and
   install tier, each publisher capped at three servers, a published seed.
 - **Full registry**: totals, capped and uncapped, as context only.
@@ -167,6 +171,68 @@ incompatibility.
   rest on Docker Hub, whose pull count is all-time.
 - Cargo (crates.io) and NuGet: both publish all-time totals. They are also
   too few to move any figure.
+
+## 4c. Two heads, because downloads measure packages
+
+**Download counts cannot separate library installs from MCP-server
+installs.** A package that is a general library and also ships an MCP
+server is counted every time the library is installed, whether or not
+anyone runs the server. No ranking fixes this, because it is a property of
+the signal, not of how the signal is sorted. On PyPI, general libraries
+that ship an MCP server fill much of the top of the download ranking. So
+the primary head is named for what it measures, *MCP servers attached to
+the most-installed packages*, and a second head is drawn by a rule
+written down before it was applied.
+
+**The MCP-primary rule.** Written 2026-12-22, before any package was
+classified, and applied identically to PyPI and npm. A package is
+MCP-primary if both of these hold:
+
+1. **Its own description presents an MCP server as what the package is**,
+   not as one capability among several. "An MCP server for X" qualifies.
+   "A library for X, which also includes an MCP server" does not.
+2. **The MCP server is its documented primary entry point.** The first
+   usage instructions in its own README run the server or configure it in
+   an MCP client. If the first usage is importing a library or running a
+   different command, and the MCP server comes later, it does not qualify.
+
+Edge cases, fixed in advance:
+- A proxy, gateway or bridge that is itself served as an MCP server is
+  MCP-primary if both conditions hold.
+- An MCP client library, an SDK, or a framework for building servers is
+  not, even if it ships an example server.
+- If the evidence does not settle either condition, the verdict is
+  `unclear`. An `unclear` package is not in the MCP-primary head and is
+  counted separately.
+
+**Evidence and record.** The evidence is the package registry's own
+metadata, retrieved and dated: PyPI's JSON API (`info.summary` and the
+README in `info.description`), and npm's registry document (`description`
+and `readme`). The summary is read first, then the README's opening and
+first usage section if the summary does not settle it. Each row records
+the package, its download rank, the verdict, the line of evidence the
+verdict was judged from, and the date. The whole classification is
+published (`bench/data/primary-<ecosystem>-<date>.jsonl`), so a reader can
+disagree with specific rows.
+
+**Who classified.** The classification was done by reading each package's
+evidence, not by keyword matching: "mcp" in a name is wrong in both
+directions. The reader was Claude, an AI assistant working for the
+author, with every verdict recorded so that it can be checked.
+
+**Dilution depth.** Classification walks down the download ranking until
+100 MCP-primary packages are found. Two figures are reported per
+ecosystem and combined: how many of the top 100 by downloads are
+MCP-primary, and the rank at which the 100th MCP-primary package falls.
+
+**Both heads are run through the harness** (sections 6 and 7). Their tool
+counts, destructive-tool rates and annotation behaviour are reported side
+by side. One hypothesis is stated before the data: packages that add an
+MCP server to an existing library expose larger tool surfaces than
+purpose-built servers, because they wrap an API that already exists. It
+is tested by comparing the tool-count distributions of the
+non-MCP-primary packages in the primary head against the MCP-primary
+head. It is reported as confirmed or refuted, with the numbers.
 
 ## 4b. A truncated crawl distorts; it does not only undercount
 
