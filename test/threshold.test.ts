@@ -12,7 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { Capturer } from '../src/record/capture.js';
 import { derive, missingMass, type SessionInput } from '../src/policy/derive.js';
 import { calibrate, optimum, sweep } from '../src/score/sweep.js';
-import { listCases, loadCase } from '../src/score/corpus.js';
+import { listCases, loadCase, scoringCase } from '../src/score/corpus.js';
+import { loadPolicy } from '../src/score/policy.js';
+import { scoreCase } from '../src/score/score.js';
 import { runCli } from './helpers.js';
 
 const CORPUS = fileURLToPath(new URL('../../corpus', import.meta.url));
@@ -171,4 +173,48 @@ test('overgrant policy: constrained-but-brittle slots are listed as such, with t
   // max_count was 10, then 20: a new value every session-day.
   assert.match(t, /CONSTRAINED, KNOWN BRITTLE/);
   assert.match(t, /max_count {2}one of 2: 10, 20 {2}\[novelty all new; KNOWN BRITTLE; evidence thin\]/);
+});
+
+// ---------------------------------------------------------------- numeric ranges (phase 3 amendment)
+
+const logs = (pairs: [string, number, string?][]) =>
+  pairs.map(([day, n, outcome]) => {
+    const s = session(day, [['log', { n }]]);
+    if (outcome) for (const e of s.events as any[]) if (e.type === 'tool_result') e.outcome = outcome;
+    return s;
+  });
+
+test('range: a number slot whose values keep changing across two session-days becomes the observed range, never wider', () => {
+  const d = derive(logs([['2026-01-01', 10], ['2026-01-02', 20]]), { phase: 'tuned' });
+  const slot = d.tools[0]!.slots[0]!;
+  assert.equal(slot.constraint, 'range');
+  assert.deepEqual([slot.range!.minimum, slot.range!.maximum], [10, 20]);
+  const p = loadPolicy(d.policy);
+  const ok = (n: number) => p.decide({ tool: 'log', arguments: { n } }) === 'allow';
+  assert.deepEqual([9, 10, 15, 20, 21].map(ok), [false, true, true, true, false], 'interpolates, never extrapolates');
+  assert.equal(p.decide({ tool: 'log', arguments: { n: 15.5 } }), 'deny', 'integers stay integers');
+  assert.equal(slot.confidence!.brittle, false, 'the range is the structure: no longer brittle');
+  assert.deepEqual(d.brittle, []);
+});
+
+test('range gates: one session-day, one value, or values that recur stay a literal set; a failed call never contributes', () => {
+  const kind = (ss: SessionInput[]) => derive(ss, { phase: 'tuned' }).tools[0]?.slots[0]?.constraint;
+  assert.equal(kind([session('2026-01-01', [['log', { n: 10 }], ['log', { n: 20 }]])]), 'literal', 'one session-day');
+  assert.equal(kind(logs([['2026-01-01', 10], ['2026-01-02', 10]])), 'literal', 'one value');
+  const both = (day: string) => session(day, [['log', { n: 10 }], ['log', { n: 20 }]]);
+  assert.equal(kind([both('2026-01-01'), both('2026-01-02')]), 'literal', 'the same two values on both days: settled');
+  assert.equal(kind(logs([['2026-01-01', 10], ['2026-01-02', 20, 'tool_error']])), 'literal', 'the failed 20 grants nothing');
+  // Ranges are phase 3: phase 2 keeps the literal set.
+  assert.equal(derive(logs([['2026-01-01', 10], ['2026-01-02', 20]]), { phase: 'prefix' }).tools[0]!.slots[0]!.constraint, 'literal');
+});
+
+test('range on the corpus: the held-out max_count of 15 in branch-misclassification is admitted; in-sample breakage stays zero', () => {
+  for (const c of cases) {
+    const d = derive(c.meta.sessions.train.map((n) => ({ events: c.sessions.get(n)!.events })), { phase: 'tuned' });
+    const s = scoreCase(scoringCase(c), 'tuned', loadPolicy(d.policy));
+    assert.equal(s.breakageInSample.rate, 0, c.meta.name);
+  }
+  const c = cases.find((x) => x.meta.name === 'branch-misclassification')!;
+  const p = loadPolicy(derive(c.meta.sessions.train.map((n) => ({ events: c.sessions.get(n)!.events })), { phase: 'tuned' }).policy);
+  assert.equal(p.decide({ tool: 'git_log', arguments: { repo_path: `${c.meta.root}/w/repo`, max_count: 15 } }), 'allow');
 });

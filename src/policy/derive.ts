@@ -171,7 +171,9 @@ export interface ToolEvidence {
 export interface DerivedSlot {
   /** Capture naming, `T.position`. */
   slot: string;
-  constraint: 'literal' | 'unconstrained';
+  constraint: 'literal' | 'range' | 'unconstrained';
+  /** Phase 3: a number slot generalised to the range it was observed over. */
+  range?: { minimum: number; maximum: number; integer: boolean; distinct: number; sessionDays: number; novelty: number };
   /** For a literal on a URL: the captured fields the sets are over. */
   over?: 'value' | 'scheme-and-host';
   values?: unknown[];
