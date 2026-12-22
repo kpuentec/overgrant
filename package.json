@@ -24,6 +24,7 @@
     "corpus:record": "npm run build && node dist/test/corpus/record.js",
     "corpus:probes": "npm run build && node dist/test/corpus/build-probes.js",
     "viewer": "npm run build && node dist/viewer/build.js",
+    "demo": "npm run build && node dist/demo/build.js",
     "bench:crawl": "npm run build && node dist/bench/crawl.js",
     "bench:downloads": "npm run build && node dist/bench/downloads.js",
     "bench:frame": "npm run build && node dist/bench/frame.js"
