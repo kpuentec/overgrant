@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Record the MCP tool calls an agent makes and report what it was granted but never used.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kpuentec/overgrant.git"
+  },
+  "homepage": "https://github.com/kpuentec/overgrant#readme",
+  "bugs": {
+    "url": "https://github.com/kpuentec/overgrant/issues"
+  },
   "type": "module",
   "bin": {
     "overgrant": "dist/src/cli.js"
@@ -17,6 +25,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "prepublishOnly": "npm run clean && npm test",
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test --test-concurrency=1 dist/test/*.test.js",
     "clean": "rm -rf dist",
