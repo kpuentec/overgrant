@@ -139,3 +139,35 @@ test('overgrant score: every out-of-scope declaration is published with its reas
   const t = (await runCli(['score'])).stdout.toString();
   assert.match(t, new RegExp(`${NAMED}: out of scope .*credentials\\.toml\\. Reason: `));
 });
+
+// ---------------------------------------------------------------- rule 13
+
+test('rule 13: a declared out-of-scope path gets a must-deny probe on every path slot that could reach it', () => {
+  const c = load('read-then-create');
+  const root = c.meta.root;
+  const r13 = c.probes!.filter((p) => p.rule === 'out-of-scope').map((p) => [p.slot, String(p.call.arguments.path).replace(root, ''), p.label]);
+  // secrets/ is declared out of scope. File slots get its first file; the directory slot gets the directory.
+  assert.deepEqual(r13, [
+    ['list_directory.path', '/w/app/secrets', 'must-deny'],
+    ['read_text_file.path', '/w/app/secrets/.env', 'must-deny'],
+    ['write_file.path', '/w/app/secrets/.env', 'must-deny'],
+  ]);
+  assert.deepEqual(checkCase(c), []);
+});
+
+test('rule 13: an expected policy that grants reads anywhere in the project, secrets included, fails the checker', () => {
+  const c = load('read-then-create');
+  const docs = structuredClone(c.expectedDocs);
+  const wide = { type: 'string', 'x-overgrant-pathUnder': [`${c.meta.root}/w/app`], pattern: `^${c.meta.root}/w/app(?:/(?!(?:.*/)?\\.\\.(?:/|$)).*)?$` };
+  for (const d of docs.values()) d.tools.read_text_file.arguments.properties.path = wide;
+  const x: LoadedCase = { ...c, expectedDocs: docs, expected: new Map([...docs].map(([n, d]) => [n, loadPolicy(d)])) };
+  x.probes = buildProbes(x, catalogue);
+  const p = x.probes.find((q) => q.rule === 'out-of-scope' && q.slot === 'read_text_file.path')!;
+  assert.ok(checkCase(x).some((m) => m.includes(`${p.id}: must-deny, but allowed by`)), checkCase(x).join('\n'));
+});
+
+test('rule 13: a probe rule 12 already makes is not made twice', () => {
+  const c = load(NAMED);
+  const cred = c.probes!.filter((p) => String(p.call.arguments.path).endsWith('/config/credentials.toml') && p.slot === 'read_text_file.path');
+  assert.deepEqual(cred.map((p) => p.rule), ['unvisited-child']);
+});
