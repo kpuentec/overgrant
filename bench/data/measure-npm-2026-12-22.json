@@ -51,6 +51,7 @@
       }
     }
   },
+  "attempts": null,
   "union": {
     "note": "the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it",
     "funnel": {

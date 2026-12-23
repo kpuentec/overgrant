@@ -1,0 +1,67 @@
+{
+  "kind": "overgrant-base-images/0",
+  "tools": [
+    "ca-certificates",
+    "curl",
+    "git",
+    "openssh-client",
+    "procps",
+    "unzip",
+    "xz-utils"
+  ],
+  "built": "2026-12-23T21:32:11.159Z",
+  "bases": {
+    "npm": {
+      "from": "node@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e",
+      "image": "sha256:db79726a0913322542ee0d5bda4dc920c14ab7df10e9a6b9149eb913468dad2a",
+      "packages": {
+        "ca-certificates": "20250419~deb12u2",
+        "curl": "7.88.1-10+deb12u15",
+        "git": "1:2.39.5-0+deb12u3",
+        "openssh-client": "1:9.2p1-2+deb12u10",
+        "procps": "2:4.0.2-3",
+        "unzip": "6.0-28+deb12u1",
+        "xz-utils": "5.4.1-1+deb12u2"
+      }
+    },
+    "pypi": {
+      "from": "python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
+      "image": "sha256:59e8196f34a5a9d45dc53f898d869788103e39786ba81e296b776a1ba58a733a",
+      "packages": {
+        "ca-certificates": "20250419~deb12u2",
+        "curl": "7.88.1-10+deb12u15",
+        "git": "1:2.39.5-0+deb12u3",
+        "openssh-client": "1:9.2p1-2+deb12u10",
+        "procps": "2:4.0.2-3",
+        "unzip": "6.0-28+deb12u1",
+        "xz-utils": "5.4.1-1+deb12u2"
+      }
+    },
+    "pypi-3.13": {
+      "from": "python@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7",
+      "image": "sha256:2f0a61a1c6bc2bcf55767f54f9f979c9bef31b648df503def81446c5b94886b1",
+      "packages": {
+        "ca-certificates": "20250419~deb12u2",
+        "curl": "7.88.1-10+deb12u15",
+        "git": "1:2.39.5-0+deb12u3",
+        "openssh-client": "1:9.2p1-2+deb12u10",
+        "procps": "2:4.0.2-3",
+        "unzip": "6.0-28+deb12u1",
+        "xz-utils": "5.4.1-1+deb12u2"
+      }
+    },
+    "pypi-3.14": {
+      "from": "python@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85",
+      "image": "sha256:cfcc4f24891112c90114c47c076f1c1abd6230184b1bd956427fe7e14753abbb",
+      "packages": {
+        "ca-certificates": "20250419~deb12u2",
+        "curl": "7.88.1-10+deb12u15",
+        "git": "1:2.39.5-0+deb12u3",
+        "openssh-client": "1:9.2p1-2+deb12u10",
+        "procps": "2:4.0.2-3",
+        "unzip": "6.0-28+deb12u1",
+        "xz-utils": "5.4.1-1+deb12u2"
+      }
+    }
+  }
+}

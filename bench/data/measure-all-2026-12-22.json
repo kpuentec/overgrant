@@ -86,6 +86,165 @@
       }
     }
   },
+  "attempts": {
+    "note": "every failure that never answered initialize, re-run keeping both attempts' stderr; sensitivity only: the pre-registered test is outOfSample.frozen, on the stored (read-only) stderr",
+    "byEcosystem": {
+      "pypi": {
+        "rerun": 36,
+        "nowListed": 0,
+        "frozen": {
+          "readOnlyReproducesStoredClass": 36,
+          "writableAgainstReadOnly": {
+            "rows": 36,
+            "writableKept": 36,
+            "sameTail": 33,
+            "changed": 0,
+            "changes": {}
+          }
+        },
+        "extended": {
+          "readOnlyReproducesStoredClass": 36,
+          "writableAgainstReadOnly": {
+            "rows": 36,
+            "writableKept": 36,
+            "sameTail": 33,
+            "changed": 0,
+            "changes": {}
+          }
+        }
+      },
+      "npm": {
+        "rerun": 37,
+        "nowListed": 0,
+        "frozen": {
+          "readOnlyReproducesStoredClass": 37,
+          "writableAgainstReadOnly": {
+            "rows": 37,
+            "writableKept": 37,
+            "sameTail": 30,
+            "changed": 2,
+            "changes": {
+              "other -> outside-network": 2
+            }
+          }
+        },
+        "extended": {
+          "readOnlyReproducesStoredClass": 37,
+          "writableAgainstReadOnly": {
+            "rows": 37,
+            "writableKept": 37,
+            "sameTail": 30,
+            "changed": 2,
+            "changes": {
+              "other -> outside-network": 2
+            }
+          }
+        }
+      }
+    },
+    "sensitivityReadingWritableStderr": {
+      "frozen": {
+        "npmByClass": {
+          "outside-network": 6,
+          "mcp-sdk-drift": 0,
+          "undeclared-credential": 6,
+          "undeclared-path": 0,
+          "missing-system-library": 0,
+          "missing-module": 0,
+          "unsupported-platform": 1,
+          "arguments": 0,
+          "connect-failed": 0,
+          "no-stdio-answer": 1,
+          "silent-exit": 3,
+          "other": 21
+        },
+        "pypiByClass": {
+          "outside-network": 2,
+          "mcp-sdk-drift": 5,
+          "undeclared-credential": 6,
+          "undeclared-path": 2,
+          "missing-system-library": 1,
+          "missing-module": 5,
+          "unsupported-platform": 1,
+          "arguments": 4,
+          "connect-failed": 1,
+          "no-stdio-answer": 1,
+          "silent-exit": 5,
+          "other": 3
+        },
+        "other": {
+          "pypiShare": 0.08333333333333333,
+          "npmShare": 0.5526315789473685,
+          "npmInterval": {
+            "low": 0.3970602917908942,
+            "high": 0.6985383468844911
+          },
+          "p": 0.000012554550113564568,
+          "verdict": "pypi-specific"
+        },
+        "silentExit": {
+          "pypiShare": 0.1388888888888889,
+          "npmShare": 0.07894736842105263,
+          "npmInterval": {
+            "low": 0.02721410139426493,
+            "high": 0.2079967892026529
+          },
+          "p": 0.8860914413078417,
+          "verdict": "generalises"
+        }
+      },
+      "extended": {
+        "npmByClass": {
+          "outside-network": 6,
+          "mcp-sdk-drift": 0,
+          "undeclared-credential": 9,
+          "undeclared-path": 0,
+          "missing-system-library": 3,
+          "missing-module": 0,
+          "unsupported-platform": 2,
+          "arguments": 3,
+          "connect-failed": 0,
+          "no-stdio-answer": 1,
+          "silent-exit": 3,
+          "other": 11
+        },
+        "pypiByClass": {
+          "outside-network": 2,
+          "mcp-sdk-drift": 5,
+          "undeclared-credential": 6,
+          "undeclared-path": 2,
+          "missing-system-library": 1,
+          "missing-module": 5,
+          "unsupported-platform": 1,
+          "arguments": 4,
+          "connect-failed": 1,
+          "no-stdio-answer": 1,
+          "silent-exit": 5,
+          "other": 3
+        },
+        "other": {
+          "pypiShare": 0.08333333333333333,
+          "npmShare": 0.2894736842105263,
+          "npmInterval": {
+            "low": 0.17003106263656131,
+            "high": 0.44757438266189764
+          },
+          "p": 0.023030657472881022,
+          "verdict": "pypi-specific"
+        },
+        "silentExit": {
+          "pypiShare": 0.1388888888888889,
+          "npmShare": 0.07894736842105263,
+          "npmInterval": {
+            "low": 0.02721410139426493,
+            "high": 0.2079967892026529
+          },
+          "p": 0.8860914413078417,
+          "verdict": "generalises"
+        }
+      }
+    }
+  },
   "union": {
     "note": "the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it",
     "funnel": {
