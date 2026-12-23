@@ -92,7 +92,7 @@ test('settling the two attempts: the writable one is used if it answers, and kep
   const both = settleAttempts(fail('EROFS: read-only file system'), fail('Error: EXAMPLE_TOKEN is required'));
   assert.equal(both.rootfs, null);
   assert.equal(both.used.stderrTail, 'EROFS: read-only file system', 'the stored row is unchanged, so old and new rows compare');
-  assert.deepEqual(both.writable, { failure: 'exited (1) before answering', stderrTail: 'Error: EXAMPLE_TOKEN is required', stderrRedactions: 0, stderrAtCap: false });
+  assert.deepEqual(both.writable, { failure: 'exited (1) before answering', stderrTail: 'Error: EXAMPLE_TOKEN is required', stderrRedactions: 0, stderrAtCap: false, stderrRedactionNotes: undefined });
   const retried = settleAttempts(fail('EROFS'), ok);
   assert.equal(retried.rootfs, 'writable');
   assert.equal(retried.used, ok);

@@ -182,7 +182,7 @@ export type Row = {
   serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; stderrRedactions?: number; stderrAtCap?: boolean; stderrRedactionNotes?: string[]; seconds: { install: number; run: number };
 };
 
-export type WritableAttempt = { failure: string | null; stderrTail?: string; stderrRedactions?: number; stderrAtCap?: boolean };
+export type WritableAttempt = { failure: string | null; stderrTail?: string; stderrRedactions?: number; stderrAtCap?: boolean; stderrRedactionNotes?: string[] };
 
 /** Install phase: network on, the package manager only, committed to a local image. */
 type Installed = { image: string; entry: string; leading: string[]; python: string | null };
@@ -241,9 +241,16 @@ async function runOnce(image: string, entry: string, args: string[], readOnly: b
   }
 }
 
-/** Stub: implemented in the next commit. */
+/**
+ * Which attempt a row reports. The writable retry is used when it answers
+ * initialize. When it fails too, the row reports the read-only attempt as
+ * before, and the writable attempt's failure and stderr are kept beside it.
+ */
 export function settleAttempts(ro: Result, w?: Result): { used: Result; rootfs: 'read-only' | 'writable' | null; writable?: WritableAttempt } {
-  return { used: ro, rootfs: null };
+  if (ro.funnel.initialized) return { used: ro, rootfs: 'read-only' };
+  if (w?.funnel.initialized) return { used: w, rootfs: 'writable' };
+  if (!w) return { used: ro, rootfs: null };
+  return { used: ro, rootfs: null, writable: { failure: w.error ?? null, stderrTail: w.stderrTail, stderrRedactions: w.stderrRedactions, stderrAtCap: w.stderrAtCap, stderrRedactionNotes: w.stderrRedactionNotes } };
 }
 
 export async function harness(t: Target, keepImage = false): Promise<Row> {
@@ -257,15 +264,12 @@ export async function harness(t: Target, keepImage = false): Promise<Row> {
   const args = [...inst.leading, ...t.args];
   t0 = Date.now();
   try {
-    let r = await runOnce(inst.image, inst.entry, args, true, t.env);
-    row.rootfs = 'read-only';
-    if (!r.funnel.initialized) {
-      const w = await runOnce(inst.image, inst.entry, args, false, t.env);
-      if (w.funnel.initialized) {
-        r = w;
-        row.rootfs = 'writable';
-      }
-    }
+    const ro = await runOnce(inst.image, inst.entry, args, true, t.env);
+    const w = ro.funnel.initialized ? undefined : await runOnce(inst.image, inst.entry, args, false, t.env);
+    const settled = settleAttempts(ro, w);
+    const r = settled.used;
+    row.rootfs = settled.rootfs;
+    if (settled.writable) row.writableAttempt = settled.writable;
     // Docker exits 125-127 when the entry point cannot be run at all.
     const notStarted = /exited \((125|126|127)\)/.test(r.error ?? '');
     Object.assign(row, {
