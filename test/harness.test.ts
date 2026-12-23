@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { installScript, runFlags, DRY_RUN } from '../bench/harness.js';
+import { installScript, runFlags, DRY_RUN, baseTag, platformArgs, imageTag } from '../bench/harness.js';
 import { handshake } from '../bench/handshake.js';
 import { FAKE_SERVER } from './helpers.js';
 
@@ -67,4 +67,17 @@ test('what was missing is read from the error where it says so, and never guesse
   assert.equal(missingTool("shutil.which('docker') returned None: docker executable not found"), 'docker');
   assert.equal(missingTool('ModuleNotFoundError: No module named mcp'), null, 'a missing Python module is not a system tool');
   assert.equal(missingTool("No such file or directory: '/tmp/config.json'"), null, 'a missing file is not a missing tool');
+});
+
+// The architecture check (METHODOLOGY.md section 6, "Host architecture"): the same
+// pinned bases and packages, under an emulated platform, with every name kept apart
+// so an emulated image can never stand in for a native one.
+test('a platform is passed to docker only when asked for; native runs are unchanged', () => {
+  assert.deepEqual(platformArgs(undefined), []);
+  assert.deepEqual(platformArgs('linux/amd64'), ['--platform', 'linux/amd64']);
+  assert.equal(baseTag('npm'), 'overgrant-bench-base/npm:1');
+  assert.equal(baseTag('pypi-3.13'), 'overgrant-bench-base/pypi-313:1');
+  assert.equal(baseTag('npm', 'linux/amd64'), 'overgrant-bench-base/npm-amd64:1');
+  assert.equal(imageTag('og-x', '1.0.0'), 'overgrant-bench/og-x:1.0.0');
+  assert.equal(imageTag('og-x', '1.0.0', 'linux/amd64'), 'overgrant-bench/og-x-amd64:1.0.0');
 });

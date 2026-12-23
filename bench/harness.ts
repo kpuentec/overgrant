@@ -37,7 +37,15 @@ export function baseDockerfile(from: string): string {
   return `FROM ${from}\nRUN apt-get update && apt-get install -y --no-install-recommends ${BASE_TOOLS.join(' ')} && rm -rf /var/lib/apt/lists/*\n`;
 }
 
-const baseTag = (k: keyof typeof IMAGES) => `overgrant-bench-base/${k.replace('.', '')}:1`;
+const baseTag = (k: keyof typeof IMAGES, _platform?: string) => `overgrant-bench-base/${k.replace('.', '')}:1`;
+/** Stubs for the architecture check: implemented in the next commit. */
+export { baseTag };
+export function platformArgs(_platform: string | undefined): string[] {
+  return [];
+}
+export function imageTag(slug: string, version: string, _platform?: string): string {
+  return `overgrant-bench/${slug}:${version}`;
+}
 
 /** Build each declared base once (network on, apt only, no package code) and record exact versions. */
 export function buildBases(file?: string): Record<string, { from: string; image: string; packages: Record<string, string> }> {
