@@ -87,7 +87,8 @@ export function classifyFailure(r: RunRow): FailureClass {
 const X_CRED = /\b(?:not authenticated|unauthenticated|not logged in)\b|\bauth(?:enticate)? login\b/i;
 const X_VAR_NOT_SET = /\benvironment variable (?:is )?(?:not set|required|missing)\b/i;
 const X_SYSLIB = /couldn't find a valid ICU package|install libicu|\bneeds? (?:bun|deno|java|docker|podman)\b|\bno (?:podman|docker) implementation available\b|\b(?:podman|docker) (?:is )?not (?:available|installed|found)\b/i;
-const X_PLATFORM = /exec format error|Failed to load [^\n]*native addon|\bprebuilds?\/(?:linux|darwin|win32)-|could not locate its platform binary|no prebuilt binar/i;
+// Not exec format error: re-run under linux/amd64, it came from a bin with no #! line.
+const X_PLATFORM = /Failed to load [^\n]*native addon|\bprebuilds?\/(?:linux|darwin|win32)-|could not locate its platform binary|no prebuilt binar/i;
 const X_ARGS = /\bunknown command\b|\berror: (?:unknown option|missing required argument|required option)\b|^Unknown arguments?:|Not enough non-option arguments|\b(?:needs|requires) --[a-z][\w-]*/im;
 
 /** A variable reported not set, with a credential-named variable on that line or the two after it. */

@@ -722,8 +722,8 @@ does with what it receives").
 >   same line or the two after it;
 > - **`missing-system-library`**: ICU absent, and a runtime the server
 >   needs but the image lacks (bun, podman);
-> - **`unsupported-platform`**: exec format errors and missing native
->   prebuilds;
+> - **`unsupported-platform`**: missing native prebuilds, and a binary
+>   that cannot be found for the platform;
 > - **`arguments`**: commander and yargs usage errors.
 >
 > The frozen class order, the first-match rule and the principle that
@@ -735,7 +735,10 @@ does with what it receives").
 > both ecosystems, so the two stay comparable. On the PyPI rows they
 > change no assignment: 35 of 36 agree with the PyPI hand pass under
 > either rule set. On npm they agree with the hand pass on 38 of 39
-> failures, against 27 for the frozen rules. The one left over is a
+> failures, against 28 for the frozen rules. (Counts use the hand pass
+> as corrected after the linux/amd64 re-run, section 6: one label there
+> was wrong, and an `exec format error` pattern drafted for the extension
+> was dropped for the same reason.) The one left over is a
 > server that printed help and exited, which both rule sets leave in
 > `other` on principle.
 >
