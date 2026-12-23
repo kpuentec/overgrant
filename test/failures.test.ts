@@ -96,7 +96,10 @@ test('runPhase: classifies only the rows that started and did not list, and coun
   assert.equal(r.byClass['silent-exit'], 1);
   assert.equal(Object.values(r.byClass).reduce((a, b) => a + b, 0), 2, 'every class is present, and they sum to the failures');
   assert.equal(r.listedAfterOutsideNetworkAttempt, 1);
-  assert.match(r.lowerBound, /last 500 characters/);
+  // The caveat names both caps: 16 KiB from the PyPI re-run on, 500 characters in the PyPI first pass.
+  assert.match(r.lowerBound, /16 KiB/);
+  assert.match(r.lowerBound, /500 characters in the PyPI first pass/);
+  assert.doesNotMatch(r.lowerBound, /stores only the last 500 characters/);
 });
 
 test('compareRuns: a re-run row that now lists is a disagreement; stage and class changes are counted apart', async () => {
