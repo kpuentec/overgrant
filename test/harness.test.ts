@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { installScript, runFlags, DRY_RUN, baseTag, platformArgs, imageTag } from '../bench/harness.js';
+import { installScript, runFlags, DRY_RUN, baseTag, platformArgs, imageTag, settleAttempts } from '../bench/harness.js';
 import { handshake } from '../bench/handshake.js';
 import { FAKE_SERVER } from './helpers.js';
 
@@ -80,4 +80,24 @@ test('a platform is passed to docker only when asked for; native runs are unchan
   assert.equal(baseTag('npm', 'linux/amd64'), 'overgrant-bench-base/npm-amd64:1');
   assert.equal(imageTag('og-x', '1.0.0'), 'overgrant-bench/og-x:1.0.0');
   assert.equal(imageTag('og-x', '1.0.0', 'linux/amd64'), 'overgrant-bench/og-x-amd64:1.0.0');
+});
+
+// Both attempts' stderr (METHODOLOGY.md section 7, 2026-12-23): when the
+// read-only and the writable attempt both fail, the row used to keep only
+// the read-only attempt's stderr, so a failure the read-only root caused
+// hid the error the server gives when it can write.
+test('settling the two attempts: the writable one is used if it answers, and kept beside the read-only one if not', () => {
+  const fail = (stderrTail: string) => ({ funnel: { started: true, initialized: false, listed: false, tools: 0 }, tools: [], error: 'exited (1) before answering', stderrTail, stderrRedactions: 0, stderrAtCap: false });
+  const ok = { funnel: { started: true, initialized: true, listed: true, tools: 3 }, tools: [], stderrTail: '' };
+  const both = settleAttempts(fail('EROFS: read-only file system'), fail('Error: EXAMPLE_TOKEN is required'));
+  assert.equal(both.rootfs, null);
+  assert.equal(both.used.stderrTail, 'EROFS: read-only file system', 'the stored row is unchanged, so old and new rows compare');
+  assert.deepEqual(both.writable, { failure: 'exited (1) before answering', stderrTail: 'Error: EXAMPLE_TOKEN is required', stderrRedactions: 0, stderrAtCap: false });
+  const retried = settleAttempts(fail('EROFS'), ok);
+  assert.equal(retried.rootfs, 'writable');
+  assert.equal(retried.used, ok);
+  assert.equal(retried.writable, undefined);
+  const first = settleAttempts(ok);
+  assert.equal(first.rootfs, 'read-only');
+  assert.equal(first.writable, undefined);
 });

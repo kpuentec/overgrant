@@ -13,7 +13,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DATA, readSnapshot } from './classify.js';
-import { handshake, type Tool } from './handshake.js';
+import { handshake, type Result, type Tool } from './handshake.js';
 import { interpretRuntime } from './launch.js';
 import { STDERR_CAP, storedStderr } from './stderr.js';
 
@@ -177,8 +177,12 @@ export type Row = {
   rootfs: 'read-only' | 'writable' | null; python?: string | null; failedAt: string | null; failure: string | null;
   /** A system tool outside the declared base that the error names (section 6). */
   missing?: string | null;
+  /** The writable retry, when it failed too: its failure and stderr, stored beside the read-only attempt's. */
+  writableAttempt?: WritableAttempt;
   serverInfo?: unknown; protocolVersion?: string; toolList: Tool[]; stderrTail?: string; stderrRedactions?: number; stderrAtCap?: boolean; stderrRedactionNotes?: string[]; seconds: { install: number; run: number };
 };
+
+export type WritableAttempt = { failure: string | null; stderrTail?: string; stderrRedactions?: number; stderrAtCap?: boolean };
 
 /** Install phase: network on, the package manager only, committed to a local image. */
 type Installed = { image: string; entry: string; leading: string[]; python: string | null };
@@ -235,6 +239,11 @@ async function runOnce(image: string, entry: string, args: string[], readOnly: b
     rmf(name);
     child.kill('SIGKILL');
   }
+}
+
+/** Stub: implemented in the next commit. */
+export function settleAttempts(ro: Result, w?: Result): { used: Result; rootfs: 'read-only' | 'writable' | null; writable?: WritableAttempt } {
+  return { used: ro, rootfs: null };
 }
 
 export async function harness(t: Target, keepImage = false): Promise<Row> {
