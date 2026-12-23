@@ -159,11 +159,37 @@ asciicast v2, for `asciinema play`.
 
 ## Measured
 
-All figures from `overgrant score` on the corpus in `corpus/`, cases
-weighted equally. docs/MEASUREMENTS.md has the account phase by phase, with each
-table as it was measured.
+### The headline: servers declare 15.5 to 23 tools; the recorded sessions use about 2
 
-### The headline is value-slot over-grant
+**Declared.** In the benchmark's four heads, the median server that listed
+its tools declares **15.5 to 23 tools**: PyPI 15.5 and 23, npm 16 and 17,
+for the primary and MCP-primary heads (bench/RESULTS.md section 3.1). That
+is the declared surface, read from `tools/list` alone, never usage. The
+heads are *MCP servers attached to the most-installed packages*, not the
+most-installed MCP servers, because a download count cannot separate a
+library install from a server install. They are the top 100 by downloads
+on npm and on PyPI among credential-free, locally launchable registry
+servers. Those servers are 27.7% of the registry, and nothing here
+describes remote servers.
+
+**Exercised.** In this project's corpus, the 11 recordings through the
+real filesystem server (18 tools) exercise **1 to 3 tools each, median
+2**. The 3 git recordings exercise 3 to 7 of 15. These are scripted tasks
+run through the real servers with invented files, not free agent use. No
+recording of real agent use with tool calls exists yet
+(docs/OPEN_QUESTIONS.md, "What the dogfood frame can answer").
+
+**Neither half stands alone.** The benchmark shows what servers offer and
+cannot show what anything uses. The corpus shows use, but scripted, on
+three servers. Together they show that the surfaces servers declare are
+many times the size the recorded tasks needed.
+
+The figures below are from `overgrant score` on the corpus in `corpus/`,
+cases weighted equally, except where they are marked as the benchmark's.
+docs/MEASUREMENTS.md has the account phase by phase, with each table as it
+was measured.
+
+### The corpus metric is value-slot over-grant
 
 A value slot is an argument the agent actually passed: a path, a branch
 name, a URL, a page size. That is where policies differ, and value-slot
@@ -222,6 +248,39 @@ prefix. Where the optimum falls depends on the mix of directory kinds,
 which the generator chose, so the shipped threshold is not changed on
 this evidence. study/threshold/README.md has the method and every point.
 
+### Probe adequacy
+
+**1.0: 519 of 519 applicable widenings of the expected policies are
+caught by at least one must-deny probe.** The case checker enforces this
+per case. Each constraint of an expected answer is widened in turn: a
+denied tool allowed, a prefix moved one directory up, a value set or bound
+removed, a set of paths generalised to the directory they share, the
+argument object opened, a required key dropped. Each widening must let
+through at least one probe the answer denies, or the case fails the
+checker (docs/CORPUS.md section 5). That invariant is what makes a zero
+over-grant mean something. A too-wide policy cannot score clean by widening
+where no probe looks. A slot that carries a prefix or a range must also
+have a deny probe. 178 widenings are skipped because the server's own
+schema rejects what they would admit, which trusts the schema (see
+Limitations).
+
+### The benchmark's pre-registered prediction failed
+
+The benchmark classifies why servers fail to start. Its rules were written
+from PyPI's failures. Before any npm server ran, they were frozen, and a
+prediction was fixed in bench/METHODOLOGY.md: if the rules generalise,
+npm's unclassified share (`other`) is comparable to PyPI's 8.3%, at most
+twice it, with a one-sided Fisher exact test not finding it larger.
+
+**It failed.** npm's `other` was **23 of 38 failures, 60.5%** (95% Wilson
+interval 44.7 to 74.4%), with **p = 1.8 × 10⁻⁶**. The rules describe PyPI
+and do not generalise. Rules extended afterwards from npm's own failures
+still leave 34.2% unclassified (p = 0.007), and that figure is post hoc, a
+description and not a test. Silent exits did generalise (7.9% against
+13.9%, p = 0.89). So npm's failing servers left evidence as often as
+PyPI's, and the rules did not read it. Every failure-class count in
+bench/RESULTS.md carries this beside it.
+
 ### The corpus
 
 - **18 cases, 15 of them real recordings, against 3 servers**:
@@ -232,19 +291,6 @@ this evidence. study/threshold/README.md has the method and every point.
   values in every case are invented. A nineteenth case, docs/DESIGN.md A3's
   worked example, validates the scorer and is excluded from every
   aggregate.
-- **Probe adequacy 1.0**: 519 of 519 applicable widenings of the expected
-  policies are caught by at least one must-deny probe. The case checker
-  enforces this per case. Each constraint of an expected answer is
-  widened in turn (a denied tool allowed, a prefix moved one directory
-  up, a value set or bound removed, a set of paths generalised to the
-  directory they share, the argument object opened, a required key
-  dropped), and each widening must let through at least one probe the
-  answer denies, or the case fails the checker (docs/CORPUS.md section 5). That invariant is what makes a zero over-grant mean
-  something, because a too-wide policy cannot score clean by widening
-  where no probe looks. A slot that carries a prefix or a range must also
-  have a deny probe. 178 widenings are skipped because the server's own
-  schema rejects what they would admit, which trusts the schema (see
-  Limitations).
 - **Non-uniqueness: 8 of 18 cases (0.44) have more than one acceptable
   answer at derivation time**, from the training sessions alone, and every
   one is literal versus prefix. Each declares all its answers and is
@@ -268,10 +314,31 @@ sweep.
 
 ### The benchmark (M5)
 
-> **Placeholder.** M5 measures what real MCP servers grant, from
-> `tools/list` alone, in containers. Its figures will appear in
-> bench/RESULTS.md and here once measured. None are given yet. The
-> method is in bench/METHODOLOGY.md.
+M5 measured what real MCP servers declare, from `initialize` and
+`tools/list` alone. Each server ran in a container with no network, and
+no tool was ever called. Every figure is in bench/RESULTS.md with its
+denominator, and the method is in bench/METHODOLOGY.md, fixed before the
+data. Besides the headline and the failed prediction above:
+
+- **Funnel:** 296 servers attempted across both heads and ecosystems,
+  and 191 listed at least one tool. Tool figures are over those 191, per
+  head.
+- **About half the most-downloaded packages are not primarily MCP
+  servers:** 48 of the PyPI top 100 and 56 of npm's are. The 100th
+  MCP-primary package sits at download rank 213 on PyPI and 187 on npm.
+- **The hypothesis that libraries with an MCP server attached expose
+  larger surfaces than purpose-built servers was refuted** pooled
+  (medians 14.5 against 17, p = 0.83) and on PyPI. It was inconclusive on
+  npm.
+- **Annotations are claims.** 27.0 to 30.9% of tools per combined head
+  carry neither `readOnlyHint: true` nor a `destructiveHint`, so they
+  declare themselves destructive by the protocol's default. A read-only
+  or non-destructive claim disagrees with the tool's name and schema, as
+  overgrant's heuristic judges them, for 12.8 to 17.6% of tools.
+- **57.5 to 67.6% of input schemas accept keys they do not declare.**
+- **Injection indicators matched 8 tools, and every one was read.** None
+  appears malicious. One instructs the model to withhold information
+  from the user, and two steer which tool the model calls.
 
 ## How to run it
 
@@ -456,8 +523,8 @@ See docs/THREAT_MODEL.md for the full list.
 0.1.0 is published on npm, tagged `v0.1.0` here. M0 to M4 are
 implemented: byte-transparent passthrough, recording, the
 report, the corpus and scorer, and the policy generator. M6, the trace
-viewer, and M7, enforcement, are implemented. M5, the benchmark, is in
-progress. The design and the reasoning behind every choice are in
+viewer, and M7, enforcement, are implemented. M5, the benchmark, is
+measured (bench/RESULTS.md); its narrative writeup is not written yet. The design and the reasoning behind every choice are in
 docs/DESIGN.md; questions that need data are in docs/OPEN_QUESTIONS.md.
 
 ## License
