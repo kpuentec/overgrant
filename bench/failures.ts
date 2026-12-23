@@ -263,12 +263,19 @@ export function outOfSample(pypi: { failed: number; k: number }, npm: { failed: 
   return { pypiShare, npmShare, npmInterval: wilson(npm.k, npm.failed), p, verdict };
 }
 
-/** Stub: implemented in the next commit. */
+/** The row as its writable attempt saw it, when that attempt was kept; otherwise the row itself. */
 export function withWritable(r: RunRow): RunRow {
-  return r;
+  return r.writableAttempt ? { ...r, failure: r.writableAttempt.failure, stderrTail: r.writableAttempt.stderrTail } : r;
 }
 
-/** Stub: implemented in the next commit. */
-export function compareAttempts(rows: RunRow[], _classify: (r: RunRow) => FailureClass = classifyFailure) {
-  return { rows: rows.length, writableKept: 0, sameTail: 0, changed: 0, changes: {} as Record<string, number> };
+/** How many failures change class when the writable attempt's stderr is read instead of the read-only one's. */
+export function compareAttempts(rows: RunRow[], classify: (r: RunRow) => FailureClass = classifyFailure) {
+  const kept = rows.filter((r) => r.writableAttempt !== undefined);
+  const changes: Record<string, number> = {};
+  for (const r of kept) {
+    const a = classify(r);
+    const b = classify(withWritable(r));
+    if (a !== b) changes[`${a} -> ${b}`] = (changes[`${a} -> ${b}`] ?? 0) + 1;
+  }
+  return { rows: rows.length, writableKept: kept.length, sameTail: kept.filter((r) => r.writableAttempt!.stderrTail === r.stderrTail).length, changed: Object.values(changes).reduce((m, n) => m + n, 0), changes };
 }
