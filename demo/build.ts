@@ -69,7 +69,7 @@ function setUp(): { home: string; bin: string } {
 }
 
 const SCENES: Omit<Scene, 'output'>[] = [
-  { comment: 'wedge prints the edit that puts the recorder in front of a server. It changes nothing.', command: 'overgrant wedge --config mcp.json --server filesystem --profile claude-code --local', holdMs: 3500 },
+  { comment: 'wedge prints the edit that puts the recorder in front of a server. It changes nothing.', command: 'overgrant wedge --config mcp.json --server filesystem --profile claude-code', holdMs: 3500 },
   { comment: 'record is byte-transparent: the same requests, without it and through it', command: `${SERVER} < requests.jsonl > direct.out 2>/dev/null` },
   { command: `overgrant record --server-id fs -- ${SERVER} < requests.jsonl > recorded.out 2>/dev/null` },
   { command: 'cmp direct.out recorded.out && echo byte-identical', holdMs: 1500 },
