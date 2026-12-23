@@ -48,6 +48,9 @@ test('phase 1 figures: coverage, the distribution and the head, by the rule fixe
   assert.equal(f.registry.servers, 6);
   assert.equal(f.locallyLaunchable.servers, 5);
   assert.equal(f.locallyLaunchable.credentialFree, 4, 'a, b, gone, and the pypi one');
+  // METHODOLOGY.md section 2: the frame ranks packages, so it never calls itself "the most-installed MCP servers".
+  assert.doesNotMatch(f.frame.definition, /most-installed MCP servers/);
+  assert.match(f.frame.definition, /^MCP servers attached to the most-installed packages/);
   assert.equal(f.ecosystems.npm.credentialFree, 3);
   assert.equal(f.ecosystems.npm.serversWithUsableSignal, 2);
   assert.equal(f.ecosystems.npm.serversWithNonZeroSignal, 1);
