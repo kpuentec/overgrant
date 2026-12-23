@@ -79,7 +79,7 @@ test('funnel: each stage counts the rows that got that far', () => {
     listed(4),
     listed(12),
   ];
-  assert.deepEqual(funnel(rows), { attempted: 6, launchCommandDerived: 5, containerBuilt: 4, processStarted: 4, respondedToInitialize: 3, answeredToolsList: 3, returnedAtLeastOneTool: 2 });
+  assert.deepEqual(funnel(rows), { attempted: 6, launchCommandDerived: 5, containerBuilt: 4, processStarted: 4, respondedToInitialize: 3, answeredToolsList: 3, returnedAtLeastOneTool: 2, harnessArtifact: 0 });
 });
 
 test('runPhase: classifies only the rows that started and did not list, and counts listed servers that reached outside', () => {
@@ -204,4 +204,20 @@ test('runPhase takes the classifier, frozen by default', () => {
   const rows = [exited('Error: Not authenticated. Run `tool auth login` first.')];
   assert.equal(runPhase(rows).byClass.other, 1);
   assert.equal(runPhase(rows, classifyFailureExtended).byClass['undeclared-credential'], 1);
+});
+
+// A failure the harness caused is not a server failure (METHODOLOGY.md
+// section 7, "Harness artifacts", 2026-12-23): it stays in the funnel as its
+// own category and is left out of every failure count, frozen or extended.
+test('a harness artifact is its own funnel category and is left out of the failure counts', () => {
+  const caused: RunRow = { ...exited("Error [ERR_UNSUPPORTED_DIR_IMPORT]: Directory import '/tmp' is not supported"), harnessArtifact: 'launch filled /tmp for a required config file' };
+  const rows = [caused, exited('Error: Not authenticated.'), exited('')];
+  const f = funnel(rows);
+  assert.equal(f.processStarted, 3, 'the funnel still shows it started');
+  assert.equal(f.harnessArtifact, 1);
+  for (const r of [runPhase(rows), runPhase(rows, classifyFailureExtended)]) {
+    assert.equal(r.failed, 2);
+    assert.equal(r.harnessArtifacts, 1);
+    assert.equal(Object.values(r.byClass).reduce((a, b) => a + b, 0), 2);
+  }
 });

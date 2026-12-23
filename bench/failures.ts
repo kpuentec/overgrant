@@ -33,6 +33,7 @@ export interface RunRow {
   stderrTail?: string;
   /** Whether the stored tail was cut at its cap, recorded before redaction. */
   stderrAtCap?: boolean;
+  harnessArtifact?: string;
 }
 
 // Node's error codes are matched case-sensitively and as words: /ENOTFOUND/i matches "ModuleNotFoundError".
@@ -78,9 +79,39 @@ export function classifyFailure(r: RunRow): FailureClass {
   return 'other';
 }
 
-/** Stub: implemented in the next commit. */
+// Extended rules (METHODOLOGY.md section 8, "Extended rules", added 2026-12-23,
+// after the npm heads ran). Post hoc: they describe npm and test nothing. Each
+// pattern widens one frozen class; the class order and first-match rule are the
+// frozen ones, and so is the principle that help text alone is not an error.
+const X_CRED = /\b(?:not authenticated|unauthenticated|not logged in)\b|\bauth(?:enticate)? login\b/i;
+const X_VAR_NOT_SET = /\benvironment variable (?:is )?(?:not set|required|missing)\b/i;
+const X_SYSLIB = /couldn't find a valid ICU package|install libicu|\bneeds? (?:bun|deno|java|docker|podman)\b|\bno (?:podman|docker) implementation available\b|\b(?:podman|docker) (?:is )?not (?:available|installed|found)\b/i;
+const X_PLATFORM = /exec format error|Failed to load [^\n]*native addon|\bprebuilds?\/(?:linux|darwin|win32)-|could not locate its platform binary|no prebuilt binar/i;
+const X_ARGS = /\bunknown command\b|\berror: (?:unknown option|missing required argument|required option)\b|^Unknown arguments?:|Not enough non-option arguments|\b(?:needs|requires) --[a-z][\w-]*/im;
+
+/** A variable reported not set, with a credential-named variable on that line or the two after it. */
+function credentialVarNotSet(text: string): boolean {
+  const lines = text.split('\n');
+  return lines.some((l, i) => X_VAR_NOT_SET.test(l) && lines.slice(i, i + 3).some((v) => (v.match(/\b[A-Z][A-Z0-9_]{2,}\b/g) ?? []).some((n) => CREDENTIAL_NAME.test(n))));
+}
+
+/** The frozen rules, each class widened with Node and npm wording; same order, first match wins. */
 export function classifyFailureExtended(r: RunRow): FailureClass {
-  return classifyFailure(r);
+  const err = r.stderrTail ?? '';
+  const text = `${r.failure ?? ''}\n${err}`;
+  if (OUTSIDE.test(text)) return 'outside-network';
+  if (SDK.test(text)) return 'mcp-sdk-drift';
+  if (text.split('\n').some((l) => CRED_WORD.test(l) && CRED_NEED.test(l.replace(CRED_WORD, '')))) return 'undeclared-credential';
+  if (missingCredentialListed(text) || X_CRED.test(text) || credentialVarNotSet(text)) return 'undeclared-credential';
+  if (PATH_VAR.test(text)) return 'undeclared-path';
+  if (SYSLIB.test(err) || X_SYSLIB.test(err)) return 'missing-system-library';
+  if (MODULE.test(err)) return 'missing-module';
+  if (PLATFORM.test(err) || X_PLATFORM.test(err)) return 'unsupported-platform';
+  if (ARGS.test(err) || X_ARGS.test(err)) return 'arguments';
+  if (CONNECT.test(err)) return 'connect-failed';
+  if (/^no answer within/.test(r.failure ?? '')) return 'no-stdio-answer';
+  if (!err.trim()) return 'silent-exit';
+  return 'other';
 }
 
 /** Rule 1 alone, for servers that listed their tools anyway. */
@@ -96,6 +127,7 @@ export interface Funnel {
   respondedToInitialize: number;
   answeredToolsList: number;
   returnedAtLeastOneTool: number;
+  harnessArtifact: number;
 }
 
 export function funnel(rows: RunRow[]): Funnel {
@@ -108,6 +140,7 @@ export function funnel(rows: RunRow[]): Funnel {
     respondedToInitialize: n((r) => r.initialized === true),
     answeredToolsList: n((r) => r.listed === true),
     returnedAtLeastOneTool: n((r) => (r.tools ?? 0) > 0),
+    harnessArtifact: 0,
   };
 }
 
@@ -118,20 +151,22 @@ export interface RunPhase {
   /** Listed their tools after a failed outside lookup (rule 1 on their stderr). */
   listedAfterOutsideNetworkAttempt: number;
   lowerBound: string;
+  harnessArtifacts: number;
 }
 
 export const LOWER_BOUND =
   'Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.';
 
-export function runPhase(rows: RunRow[], _classify: (r: RunRow) => FailureClass = classifyFailure): RunPhase {
+export function runPhase(rows: RunRow[], classify: (r: RunRow) => FailureClass = classifyFailure): RunPhase {
   const failed = rows.filter((r) => r.started === true && r.listed !== true);
   const byClass = Object.fromEntries(FAILURE_CLASSES.map((c) => [c, 0])) as Record<FailureClass, number>;
-  for (const r of failed) byClass[classifyFailure(r)]++;
+  for (const r of failed) byClass[classify(r)]++;
   return {
     failed: failed.length,
     byClass,
     listedAfterOutsideNetworkAttempt: rows.filter((r) => r.listed === true && outsideNetworkAttempt(r.stderrTail)).length,
     lowerBound: LOWER_BOUND,
+    harnessArtifacts: 0,
   };
 }
 

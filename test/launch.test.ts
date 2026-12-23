@@ -13,7 +13,12 @@ test('fixed values are passed; optional declarations without a value are left ou
 
 test('named values, required defaults, and a filepath placeholder resolve; the default is used for a required variable', () => {
   const d = deriveLaunch({ registryType: 'npm', identifier: 'x', version: '1', packageArguments: [{ type: 'named', name: '--mode', value: 'stdio' }, { type: 'positional', isRequired: true, format: 'filepath', valueHint: 'directory' }], environmentVariables: [{ name: 'DATA_DIR', isRequired: true, default: '/tmp/data' }] });
-  assert.deepEqual(d, { ok: true, args: ['--mode', 'stdio', '/tmp'], env: { DATA_DIR: '/tmp/data' } });
+  assert.deepEqual(d, { ok: true, args: ['--mode', 'stdio', '/tmp'], env: { DATA_DIR: '/tmp/data' }, filled: ['directory'] });
+});
+
+test('only the filepath placeholder is recorded as filled: a value or a declared default is the registry\'s', () => {
+  const d = deriveLaunch({ registryType: 'npm', identifier: 'x', version: '1', packageArguments: [{ type: 'named', name: '--root', isRequired: true, default: '/srv' }, { type: 'named', name: '--config', isRequired: true, format: 'filepath' }] });
+  assert.deepEqual(d, { ok: true, args: ['--root', '/srv', '--config', '/tmp'], env: {}, filled: ['--config'] });
 });
 
 test('a required declaration with no value, default or filepath format cannot be launched, and says which', () => {
