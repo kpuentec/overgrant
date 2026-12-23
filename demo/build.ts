@@ -29,6 +29,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { castFile, svg, timeline, type Scene } from './cast.js';
+import { runScene } from './shell.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CASE = join(REPO, 'corpus/cases/headline-2-of-18');
@@ -85,9 +86,8 @@ function main() {
   const scenes: Scene[] = [];
   try {
     for (const sc of SCENES) {
-      const r = spawnSync('sh', ['-c', `${sc.command} 2>&1`], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, OVERGRANT_HOME: home } });
-      if (r.status !== 0) throw new Error(`demo command failed (${r.status}): ${sc.command}\n${r.stdout}`);
-      scenes.push({ ...sc, output: rewrite(r.stdout) });
+      const out = runScene(sc.command, { cwd: ROOT, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, OVERGRANT_HOME: home } });
+      scenes.push({ ...sc, output: rewrite(out) });
     }
   } finally {
     rmSync(home, { recursive: true, force: true });

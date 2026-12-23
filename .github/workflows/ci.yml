@@ -8,6 +8,13 @@ on:
 permissions:
   contents: read
 
+# An explicit shell makes GitHub run steps with bash -eo pipefail. The
+# default for run steps is bash -e, where a failing command piped into
+# another is lost.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     runs-on: ubuntu-latest
