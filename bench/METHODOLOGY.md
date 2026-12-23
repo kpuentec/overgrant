@@ -623,6 +623,17 @@ network attempt that a server does not log leaves no trace at all. None of
 these classes is evidence of telemetry (LIMITATIONS.md, "What a server
 does with what it receives").
 
+> **Corrected 2026-12-23, after the npm heads ran.** The caveat that
+> `bench/failures.ts` prints with every class count (`LOWER_BOUND`) said
+> the harness stores only the last 500 characters of stderr. That was
+> true of the PyPI first pass only. It now names both caps, as this
+> paragraph always did. Only that string changed: no rule, pattern, or
+> class, and nothing `classifyFailure` reads. Verified by classifying
+> every failed row of all three harness files (PyPI first pass, PyPI
+> re-run, npm: 111 rows) before and after the change. The 111
+> assignments are identical, and the rules are byte-identical to the
+> frozen commit e186377.
+
 ### npm is the out-of-sample test of the failure classes
 
 > **Written 2026-12-22, before any npm harness row exists.** The failure

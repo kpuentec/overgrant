@@ -116,7 +116,7 @@ export interface RunPhase {
 }
 
 export const LOWER_BOUND =
-  'Every count is a lower bound: the harness stores only the last 500 characters of stderr, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.';
+  'Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.';
 
 export function runPhase(rows: RunRow[]): RunPhase {
   const failed = rows.filter((r) => r.started === true && r.listed !== true);
