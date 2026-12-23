@@ -78,6 +78,11 @@ export function classifyFailure(r: RunRow): FailureClass {
   return 'other';
 }
 
+/** Stub: implemented in the next commit. */
+export function classifyFailureExtended(r: RunRow): FailureClass {
+  return classifyFailure(r);
+}
+
 /** Rule 1 alone, for servers that listed their tools anyway. */
 export function outsideNetworkAttempt(stderr: string | undefined): boolean {
   return OUTSIDE.test(stderr ?? '');
@@ -118,7 +123,7 @@ export interface RunPhase {
 export const LOWER_BOUND =
   'Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.';
 
-export function runPhase(rows: RunRow[]): RunPhase {
+export function runPhase(rows: RunRow[], _classify: (r: RunRow) => FailureClass = classifyFailure): RunPhase {
   const failed = rows.filter((r) => r.started === true && r.listed !== true);
   const byClass = Object.fromEntries(FAILURE_CLASSES.map((c) => [c, 0])) as Record<FailureClass, number>;
   for (const r of failed) byClass[classifyFailure(r)]++;

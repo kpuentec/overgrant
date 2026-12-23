@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyFailure, funnel, outsideNetworkAttempt, runPhase, type RunRow } from '../bench/failures.js';
+import { classifyFailure, classifyFailureExtended, funnel, outsideNetworkAttempt, runPhase, type RunRow } from '../bench/failures.js';
 
 const exited = (stderrTail: string, code = 1): RunRow => ({ built: true, started: true, initialized: false, listed: false, tools: 0, failedAt: 'responded to initialize', failure: `exited (${code}) before answering`, stderrTail });
 
@@ -157,4 +157,51 @@ test('outOfSample: the verdict rule fixed before npm ran', async () => {
   assert.equal(outOfSample(pypi, { failed: 40, k: 16 }).verdict, 'pypi-specific', '40%: over twice, and significant');
   assert.equal(outOfSample(pypi, { failed: 5, k: 1 }).verdict, 'inconclusive', '20%: over twice, but too few to be significant');
   assert.equal(outOfSample(pypi, { failed: 0, k: 0 }).verdict, 'not testable');
+});
+
+// Extended rules (METHODOLOGY.md section 8, "Extended rules", added 2026-12-23
+// after the npm heads ran). They are post hoc: written after reading npm's
+// failures, so they describe npm and test nothing. The frozen rules stay the
+// pre-registered test, and every figure says which rules produced it.
+// Invented text in the shape of each Node/npm wording.
+test('extended: Node and npm vocabulary the frozen rules lack, in the frozen class order', () => {
+  const cases: [string, string][] = [
+    ['Error: Not authenticated. Run `tool auth login` first.', 'undeclared-credential'],
+    ['{"error":"Unauthenticated: run tool login"}', 'undeclared-credential'],
+    ['ERROR: [<redacted> environment variable is not set\nINFO: Either set EXAMPLE_ACCESS_TOKEN or EXAMPLE_COOKIE_PATH', 'undeclared-credential'],
+    ["Couldn't find a valid ICU package installed on the system. Please install libicu", 'missing-system-library'],
+    ['Error: tool mcp needs bun. The MCP server runs on bun', 'missing-system-library'],
+    ['panic: no podman implementation available: api (not available), cli (not available)', 'missing-system-library'],
+    ['exec /app/node_modules/.bin/tool: exec format error', 'unsupported-platform'],
+    ['Error: Failed to load keytar native addon, checked ["../prebuilds/linux-arm64"] on prebuilds/linux-arm64', 'unsupported-platform'],
+    ['Error: tool could not locate its platform binary.', 'unsupported-platform'],
+    ["  ✖  unknown command 'tool-mcp'", 'arguments'],
+    ['{"error":{"code":"CLI_USAGE_ERROR","message":"unknown command: tool-mcp"}}', 'arguments'],
+    ['error: unknown option \'--stdio\'', 'arguments'],
+    ['error: missing required argument \'path\'', 'arguments'],
+    ['Unknown arguments: stdio, port', 'arguments'],
+    ['serve needs --graph <id or name>, or --folder <path>.', 'arguments'],
+  ];
+  for (const [text, want] of cases) {
+    assert.equal(classifyFailureExtended(exited(text)), want, text);
+  }
+});
+
+test('extended: the frozen rules are untouched, and everything they already classify stays where it was', () => {
+  assert.equal(classifyFailure(exited('Error: Not authenticated. Run `tool auth login` first.')), 'other', 'frozen rules do not know this wording');
+  for (const text of ['getaddrinfo EAI_AGAIN example.org', "No module named 'mcp.server.fastmcp'", 'Error: EXAMPLE_API_KEY is required', 'libfoo.so.1: cannot open shared object file', "Error: Cannot find module 'x'", 'error: unrecognized arguments: --x', '']) {
+    assert.equal(classifyFailureExtended(exited(text)), classifyFailure(exited(text)), text);
+  }
+});
+
+test('extended: help text alone is still not arguments, and an unknown failure is still other', () => {
+  const help = 'Commands:\n  serve  Start the server\nOptions:\n  -h, --help  Show help\nRun \'tool mcp\' to start the MCP server.';
+  assert.equal(classifyFailureExtended(exited(help)), 'other');
+  assert.equal(classifyFailureExtended(exited('SyntaxError: Invalid regular expression: /(?-i:x)/: Invalid group')), 'other');
+});
+
+test('runPhase takes the classifier, frozen by default', () => {
+  const rows = [exited('Error: Not authenticated. Run `tool auth login` first.')];
+  assert.equal(runPhase(rows).byClass.other, 1);
+  assert.equal(runPhase(rows, classifyFailureExtended).byClass['undeclared-credential'], 1);
 });
