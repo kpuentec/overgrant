@@ -508,7 +508,13 @@ characters in the PyPI first pass, 16 KiB from the re-run on; section 8,
 "Stored stderr"). When the read-only attempt fails and the writable retry
 fails too, the stored tail is the read-only attempt's, so a server that
 failed both ways shows its read-only error (an `EROFS`, say) even if the
-writable attempt failed for another reason. A server's stderr is stored only as a diagnostic and is never
+writable attempt failed for another reason. *Both attempts, 2026-12-23:*
+that was 73 of the 74 classified failures. From this date the writable
+attempt's failure and stderr are kept beside the row (`writableAttempt`),
+and all 73 were re-run so. The row itself still reports the read-only
+attempt, so old and new rows compare. The classes and the pre-registered
+test stay on it, and `bench/measure.ts` gives the writable reading as a
+sensitivity check (`attempts`). A server's stderr is stored only as a diagnostic and is never
 used as a measurement.
 
 **Dry run.** Before the head list exists, the harness runs on a
