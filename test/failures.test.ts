@@ -172,7 +172,6 @@ test('extended: Node and npm vocabulary the frozen rules lack, in the frozen cla
     ["Couldn't find a valid ICU package installed on the system. Please install libicu", 'missing-system-library'],
     ['Error: tool mcp needs bun. The MCP server runs on bun', 'missing-system-library'],
     ['panic: no podman implementation available: api (not available), cli (not available)', 'missing-system-library'],
-    ['exec /app/node_modules/.bin/tool: exec format error', 'unsupported-platform'],
     ['Error: Failed to load keytar native addon, checked ["../prebuilds/linux-arm64"] on prebuilds/linux-arm64', 'unsupported-platform'],
     ['Error: tool could not locate its platform binary.', 'unsupported-platform'],
     ["  ✖  unknown command 'tool-mcp'", 'arguments'],
@@ -198,6 +197,9 @@ test('extended: help text alone is still not arguments, and an unknown failure i
   const help = 'Commands:\n  serve  Start the server\nOptions:\n  -h, --help  Show help\nRun \'tool mcp\' to start the MCP server.';
   assert.equal(classifyFailureExtended(exited(help)), 'other');
   assert.equal(classifyFailureExtended(exited('SyntaxError: Invalid regular expression: /(?-i:x)/: Invalid group')), 'other');
+  // Re-run under linux/amd64 (2026-12-23): the one exec format error came
+  // from a JavaScript bin with no #! line, which fails on every platform.
+  assert.equal(classifyFailureExtended(exited('exec /app/node_modules/.bin/tool: exec format error')), 'other');
 });
 
 test('runPhase takes the classifier, frozen by default', () => {
