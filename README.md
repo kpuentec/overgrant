@@ -151,8 +151,9 @@ block types and sizes. Environment variables are never recorded.
 Every command shown was run, as shown, by `npm run demo` (`demo/build.ts`)
 against the corpus case `headline-2-of-18`: a real recording through the
 real filesystem server, with invented files. The output is what the
-commands printed, except that three local paths are replaced with
-`~/.overgrant`, `/path/to/overgrant` and `/path/to/node`. Typing speed and
+commands printed, except that the session store's temporary path is shown
+as `~/.overgrant`. `overgrant` there is this repository at `v0.1.0`, which
+packs byte-identical to the published `overgrant@0.1.0`. Typing speed and
 pauses are synthetic. `demo/overgrant-demo.cast` is the same recording in
 asciicast v2, for `asciinema play`.
 
@@ -274,40 +275,38 @@ sweep.
 
 ## How to run it
 
-Requires Node 20 or later. The package is not published to npm, so run it
-from a checkout:
-
-```sh
-git clone https://github.com/kpuentec/overgrant && cd overgrant
-npm ci && npm run build
-```
+Requires Node 20 or later. overgrant is on npm and has no runtime
+dependencies; `npx` fetches it, so there is nothing to install.
 
 Print the edit that puts the recorder in front of a server. This reads your
 client's configuration and changes nothing:
 
 ```sh
-node dist/src/cli.js wedge --client claude-desktop --local
-# or name the file:  wedge --config ~/path/to/mcp.json --local
+npx -y overgrant@0.1.0 wedge --client claude-desktop
+# or name the file:  npx -y overgrant@0.1.0 wedge --config ~/path/to/mcp.json
 ```
 
 It prints, for each stdio server, the `command` and `args` lines to replace,
-their replacement, and the lines that undo it. `--local` makes the
-replacement run this checkout. Make the edit yourself and restart the
-client. A wrapped entry looks like this:
+their replacement, and the lines that undo it. Make the edit yourself and
+restart the client. A wrapped entry looks like this:
 
 ```json
-"command": "node",
-"args": ["/path/to/overgrant/dist/src/cli.js", "record", "--profile", "claude-desktop",
+"command": "npx",
+"args": ["-y", "overgrant@0.1.0", "record", "--profile", "claude-desktop",
          "--server-id", "filesystem", "--", "npx", "-y",
          "@modelcontextprotocol/server-filesystem", "/Users/me/work"]
 ```
 
+The version is pinned on purpose: an unpinned `npx -y overgrant` in a client
+config would run whatever is published next, in front of your server, with
+no review (docs/DESIGN.md).
+
 Use the client normally. Then:
 
 ```sh
-node dist/src/cli.js status          # sessions and session-days per binding
-node dist/src/cli.js report          # granted against exercised
-node dist/src/cli.js policy          # the derived policy (--json for the document)
+npx -y overgrant@0.1.0 status        # sessions and session-days per binding
+npx -y overgrant@0.1.0 report        # granted against exercised
+npx -y overgrant@0.1.0 policy        # the derived policy (--json for the document)
 ```
 
 When a policy looks right, check it before trusting it. **The first step is
@@ -315,10 +314,10 @@ always a dry run**, which forwards everything unchanged and records what it
 would have refused:
 
 ```sh
-node dist/src/cli.js policy --json > policy.json      # review it
+npx -y overgrant@0.1.0 policy --json > policy.json   # review it
 # in the client config, in place of the record line:
-#   node /path/to/overgrant/dist/src/cli.js enforce --dry-run --policy /path/to/policy.json -- <server command>
-node dist/src/cli.js report                            # the REVIEW QUEUE shows what would have been refused
+#   npx -y overgrant@0.1.0 enforce --dry-run --policy /path/to/policy.json -- <server command>
+npx -y overgrant@0.1.0 report                         # the REVIEW QUEUE shows what would have been refused
 ```
 
 Then drop `--dry-run`.
@@ -338,7 +337,11 @@ overgrant wedge  [--client <name>] [--server <name>] [--config <path>] [--profil
 overgrant score  [--case <name>] [--policy <name>] [--corpus <dir>] [--sweep] [--json]
 ```
 
-`npm test` builds and runs the tests; `npm run viewer` rebuilds the page.
+To work on overgrant itself, run it from a checkout: `npm ci && npm run
+build`, then `node dist/src/cli.js <command>`. `wedge --local` prints a
+replacement that runs the checkout instead of the published package.
+`npm test` builds and runs the tests; `npm run viewer` rebuilds the page;
+`npm run demo` regenerates the demo above.
 
 ## Prior art
 
@@ -450,7 +453,8 @@ See docs/THREAT_MODEL.md for the full list.
 
 ## Status
 
-M0 to M4 are implemented: byte-transparent passthrough, recording, the
+0.1.0 is published on npm, tagged `v0.1.0` here. M0 to M4 are
+implemented: byte-transparent passthrough, recording, the
 report, the corpus and scorer, and the policy generator. M6, the trace
 viewer, and M7, enforcement, are implemented. M5, the benchmark, is in
 progress. The design and the reasoning behind every choice are in
