@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { judge } from '../src/report/destructive.js';
 import { DATA, readSnapshot } from './classify.js';
 import type { Tool } from './handshake.js';
-import { atCap, classifyFailure, classifyFailureExtended, compareRuns, funnel, outOfSample, runPhase, type FailureClass, type RunRow } from './failures.js';
+import { atCap, classifyFailure, classifyFailureExtended, compareAttempts, compareRuns, funnel, outOfSample, runPhase, withWritable, type FailureClass, type RunRow } from './failures.js';
 import { STDERR_CAP } from './stderr.js';
 
 /** The PyPI first pass predates per-row stderrCap; it stored 500 characters (METHODOLOGY.md section 8, "Stored stderr"). */
@@ -153,6 +153,50 @@ function outOfSampleBlock(rows: HRow[], merged: Map<string, HRow>) {
   };
 }
 
+/**
+ * The two attempts (METHODOLOGY.md section 7, "Both attempts"): every failure
+ * that never answered initialize, re-run keeping the writable attempt's
+ * stderr. Whether the re-run's read-only attempt reproduces the stored class,
+ * how many classes the writable stderr changes, and the out-of-sample
+ * comparison recomputed from it: a sensitivity check, not the test.
+ */
+function attemptsBlock(rows: HRow[], merged: Map<string, HRow>, date: string) {
+  const byEco: Record<string, unknown> = {};
+  const swapped = new Map<string, HRow>();
+  for (const e of ['pypi', 'npm']) {
+    const f = `${DATA}harness-${e}-both-attempts-${date}.jsonl`;
+    if (!existsSync(f)) continue;
+    const again: (HRow & RunRow)[] = readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map((l) => ({ ...JSON.parse(l), ecosystem: e }));
+    const stored = new Map(rows.filter((r) => r.ecosystem === e).map((r) => [r.package, (merged.get(r.package) ?? r) as HRow & RunRow]));
+    for (const r of again) {
+      const s = stored.get(r.package);
+      if (s && r.writableAttempt) swapped.set(r.package, { ...s, ...withWritable({ ...s, writableAttempt: r.writableAttempt }) } as HRow);
+    }
+    const failed = again.filter((r) => r.started === true && r.listed !== true);
+    byEco[e] = {
+      rerun: again.length,
+      nowListed: again.filter((r) => r.listed === true).length,
+      ...Object.fromEntries(RULES.map(([k, c]) => [k, {
+        readOnlyReproducesStoredClass: failed.filter((r) => stored.has(r.package) && c(r) === c(stored.get(r.package)!)).length,
+        writableAgainstReadOnly: compareAttempts(failed, c),
+      }])),
+    };
+  }
+  if (!Object.keys(byEco).length) return null;
+  const view = new Map([...merged, ...swapped]);
+  const compare = (classify: (r: RunRow) => FailureClass) => {
+    const phase = (e: string) => runPhase(rows.filter((r) => r.ecosystem === e).map((r) => view.get(r.package) ?? r), classify);
+    const py = phase('pypi');
+    const np = phase('npm');
+    return { npmByClass: np.byClass, pypiByClass: py.byClass, other: outOfSample({ failed: py.failed, k: py.byClass.other }, { failed: np.failed, k: np.byClass.other }), silentExit: outOfSample({ failed: py.failed, k: py.byClass['silent-exit'] }, { failed: np.failed, k: np.byClass['silent-exit'] }) };
+  };
+  return {
+    note: 'every failure that never answered initialize, re-run keeping both attempts\' stderr; sensitivity only: the pre-registered test is outOfSample.frozen, on the stored (read-only) stderr',
+    byEcosystem: byEco,
+    sensitivityReadingWritableStderr: { frozen: compare(classifyFailure), extended: compare(classifyFailureExtended) },
+  };
+}
+
 /** Failures the harness caused (METHODOLOGY.md section 7, "Harness artifacts"): package to reason, per ecosystem. */
 function harnessArtifacts(date: string): Map<string, string> {
   const f = `${DATA}harness-artifacts-${date}.json`;
@@ -206,6 +250,7 @@ function main() {
     ecosystems: ecos,
     passes,
     outOfSample: outOfSampleBlock(rows, merged),
+    attempts: which === 'all' ? attemptsBlock(rows, merged, date) : null,
     union: { note: 'the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it', funnel: funnel(rows), runPhase: byRules(rows.map((r) => merged.get(r.package) ?? r)) },
     heads: { primary: headFigures(primary, merged), 'mcp-primary': headFigures(mcp, merged), 'top 100, not MCP-primary': headFigures(bolted, merged), 'top 100, MCP-primary': headFigures(purpose, merged) },
     missingSystemTools: Object.entries(rows.reduce((m: Record<string, number>, r: any) => (r.missing ? ((m[r.missing] = (m[r.missing] ?? 0) + 1), m) : m), {})).sort((a, b) => b[1] - a[1]),
