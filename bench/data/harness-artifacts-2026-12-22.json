@@ -1,0 +1,14 @@
+{
+  "kind": "overgrant-harness-artifacts/0",
+  "note": "Run-phase failures the harness caused, not the server (METHODOLOGY.md section 7, \"Harness artifacts\"). Shown in the funnel as their own category and left out of every failure count, frozen or extended. Not a finding about the server.",
+  "rule": "A row is listed when the launch filled the /tmp placeholder for a required filepath argument (bench/launch.ts) and the server failed on that value. Checked 2026-12-23 against the registry entries re-fetched whole: four launches in both heads carried a filled /tmp (two PyPI, two npm); three listed their tools; one failed, below.",
+  "rows": [
+    {
+      "ecosystem": "npm",
+      "package": "@hypequery/mcp",
+      "version": "0.19.1",
+      "reason": "launch filled /tmp for a required --config file (format filepath, no value or default in the registry entry); the server imports the path as an ES module",
+      "evidence": "Error loading config file: Error [ERR_UNSUPPORTED_DIR_IMPORT]: Directory import '/tmp' is not supported"
+    }
+  ]
+}

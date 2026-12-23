@@ -156,6 +156,17 @@ launchable servers have a usable non-zero signal, and the top 100 by the
 later window overlaps the top 100 by the earlier window by at least 70.
 Otherwise the curated fallback is used, and the reason is stated.
 
+> **Disclosed 2026-12-23: on npm, a non-zero signal is a weak existence
+> test.** The 25th percentile of npm's monthly downloads over the frame
+> is 302 (PyPI: 157). A package nobody installs still collects a few
+> hundred downloads a month on npm, most likely from mirrors, scanners
+> and dependency bots. So "usable non-zero signal" shows that a package
+> is published and fetched. It does not show that anyone runs it, and the
+> count of 300 in the decision rule is met more easily on npm than the
+> rule intended. The heads are not affected: they are the top 100 by
+> downloads, and the 100th package on either head clears the floor by
+> orders of magnitude.
+
 ## 4a. Outside the frame, with one shared reason
 
 Credential-free locally launchable servers in other ecosystems are counted
@@ -450,14 +461,32 @@ scripts). Anything else is recorded as uninterpreted. An entry that needs
 a package extra it does not declare fails, and that is reported as a
 property of the published entry. Each row records the step reached, the failure reason,
 the root-filesystem mode, the server's self-reported `serverInfo` and
-protocol version, the tool list in full, and the last 500 bytes of
-stderr. A server's stderr is stored only as a diagnostic and is never
+protocol version, the tool list in full, and a tail of stderr (500
+characters in the PyPI first pass, 16 KiB from the re-run on; section 8,
+"Stored stderr"). When the read-only attempt fails and the writable retry
+fails too, the stored tail is the read-only attempt's, so a server that
+failed both ways shows its read-only error (an `EROFS`, say) even if the
+writable attempt failed for another reason. A server's stderr is stored only as a diagnostic and is never
 used as a measurement.
 
 **Dry run.** Before the head list exists, the harness runs on a
 hand-picked set: the three servers in the corpus (filesystem, git, fetch)
 and five others chosen by hand. The dry run tests the harness and is
 never reported as a benchmark result.
+
+**Harness artifacts.** *Added 2026-12-23, after the npm heads ran.* A
+failure the harness caused is not a server failure. It is shown in the
+funnel as its own category (`harnessArtifact`) and left out of every
+failure count, under both rule sets, in both ecosystems. Only one kind has
+been found. The launch rule fills `/tmp` for a required argument whose
+format is `filepath` and which has no value or default, and `/tmp` is a
+directory: a server that wanted a file fails on it. The registry entries
+were re-fetched whole to find every launch that got the placeholder. In
+both heads, four did, two on PyPI and two on npm. Three listed their tools.
+One npm server failed because it imported the path as a module, and it is
+the only harness artifact (`bench/data/harness-artifacts-2026-12-22.json`).
+No PyPI row is affected. From this date, `deriveLaunch` records which
+arguments it filled, so later runs carry the evidence themselves.
 
 ## 8. Measurements (phase 4)
 
@@ -675,6 +704,46 @@ does with what it receives").
 > `bench/measure.ts` computes the comparison (`outOfSample`) whenever
 > both ecosystems have harness rows. RESULTS.md reports it either way,
 > with the verdict as computed.
+
+### Extended rules, written after the test failed
+
+> **Added 2026-12-23, after the npm heads ran and the prediction failed.**
+> Under the frozen rules, npm's `other` share is far over twice PyPI's
+> and significant, so the verdict is **PyPI-specific**. That is the
+> result of the pre-registered test, and it stands. As expected above, most
+> of the gap is Node's wording.
+>
+> `classifyFailureExtended` (`bench/failures.ts`) was then written from
+> npm's failures. It widens frozen classes with wording the frozen rules
+> lack, and adds no class:
+>
+> - **`undeclared-credential`**: "Not authenticated" and similar, and a
+>   variable reported "not set" with a credential-named variable on the
+>   same line or the two after it;
+> - **`missing-system-library`**: ICU absent, and a runtime the server
+>   needs but the image lacks (bun, podman);
+> - **`unsupported-platform`**: exec format errors and missing native
+>   prebuilds;
+> - **`arguments`**: commander and yargs usage errors.
+>
+> The frozen class order, the first-match rule and the principle that
+> help text alone is not an arguments error are unchanged. `classifyFailure`
+> is untouched (byte-identical to e186377, all 111 assignments the same).
+>
+> *These rules are post hoc.* They were written to fit the rows they
+> classify, so on npm they describe and do not test. They are applied to
+> both ecosystems, so the two stay comparable. On the PyPI rows they
+> change no assignment: 35 of 36 agree with the PyPI hand pass under
+> either rule set. On npm they agree with the hand pass on 38 of 39
+> failures, against 27 for the frozen rules. The one left over is a
+> server that printed help and exited, which both rule sets leave in
+> `other` on principle.
+>
+> `bench/measure.ts` reports every run-phase figure and the out-of-sample
+> comparison under both, labelled `frozen` (the pre-registered test) and
+> `extended` (post hoc, a description). RESULTS.md gives both at every
+> class count and names which is which. Harness artifacts are excluded
+> under both.
 
 ### Stored stderr: the cap was raised, and stderr is redacted
 
