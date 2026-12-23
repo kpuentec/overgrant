@@ -26,16 +26,21 @@ import { credentialFree, DATA, launchPackage, locallyLaunchable, readSnapshot } 
 
 type Decl = { type?: string; name?: string; value?: string; default?: string; isRequired?: boolean; isSecret?: boolean; format?: string; valueHint?: string };
 export type FullPackage = { registryType: string; identifier: string; version: string; packageArguments?: Decl[]; environmentVariables?: Decl[]; runtimeArguments?: Decl[] };
-export type Launch = { ok: true; args: string[]; env: Record<string, string> } | { ok: false; reason: string };
+/** filled: the arguments given the /tmp placeholder, by label; every other value is the registry's. */
+export type Launch = { ok: true; args: string[]; env: Record<string, string>; filled?: string[] } | { ok: false; reason: string };
 
 const template = (v: string) => /\{[^}]*\}|<[^>]*>/.test(v);
 
 export function deriveLaunch(p: FullPackage): Launch {
   const args: string[] = [];
+  const filled: string[] = [];
   for (const a of p.packageArguments ?? []) {
     const label = a.name ?? a.valueHint ?? 'positional';
     let v = a.value ?? (a.isRequired ? a.default : undefined);
-    if (v === undefined && a.isRequired && a.format === 'filepath') v = '/tmp';
+    if (v === undefined && a.isRequired && a.format === 'filepath') {
+      v = '/tmp';
+      filled.push(label);
+    }
     if (v === undefined) {
       if (a.isRequired) return { ok: false, reason: `required argument ${label} has no value or default` };
       continue;
@@ -54,7 +59,7 @@ export function deriveLaunch(p: FullPackage): Launch {
     if (template(v)) return { ok: false, reason: `environment variable ${e.name} is an unfilled template: ${v}` };
     env[e.name!] = v;
   }
-  return { ok: true, args, env };
+  return filled.length ? { ok: true, args, env, filled } : { ok: true, args, env };
 }
 
 const pep503 = (n: string) => n.toLowerCase().replace(/[-_.]+/g, '-');

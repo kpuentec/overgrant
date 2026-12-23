@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { judge } from '../src/report/destructive.js';
 import { DATA, readSnapshot } from './classify.js';
 import type { Tool } from './handshake.js';
-import { atCap, compareRuns, funnel, outOfSample, runPhase } from './failures.js';
+import { atCap, classifyFailure, classifyFailureExtended, compareRuns, funnel, outOfSample, runPhase, type FailureClass, type RunRow } from './failures.js';
 import { STDERR_CAP } from './stderr.js';
 
 /** The PyPI first pass predates per-row stderrCap; it stored 500 characters (METHODOLOGY.md section 8, "Stored stderr"). */
@@ -107,7 +107,12 @@ export function hypothesisSamples(rows: { rank: number; verdict: string; tools: 
   return { notMcpPrimary: top.filter((r) => r.verdict === 'not-mcp-primary').map((r) => r.tools), mcpPrimary: top.filter((r) => r.verdict === 'mcp-primary').map((r) => r.tools) };
 }
 
-type HRow = { package: string; heads: string[]; tools: number; toolList: Tool[]; failedAt: string | null; ecosystem: string };
+type HRow = { package: string; heads: string[]; tools: number; toolList: Tool[]; failedAt: string | null; ecosystem: string; harnessArtifact?: string };
+
+/** Both rule sets, labelled: frozen is the pre-registered test, extended (post hoc) describes npm. */
+const RULES: [string, (r: RunRow) => FailureClass][] = [['frozen', classifyFailure], ['extended', classifyFailureExtended]];
+const RULES_NOTE = 'frozen: the rules fixed at e186377, the pre-registered test. extended: written after npm ran (METHODOLOGY.md section 8, "Extended rules"); post hoc, describes npm and tests nothing';
+const byRules = (rows: RunRow[]) => ({ note: RULES_NOTE, ...Object.fromEntries(RULES.map(([k, c]) => [k, runPhase(rows, c)])) });
 
 function headFigures(rows: HRow[], merged: Map<string, HRow> = new Map()) {
   const ok = rows.filter((r) => r.tools > 0);
@@ -119,7 +124,7 @@ function headFigures(rows: HRow[], merged: Map<string, HRow> = new Map()) {
     withTools: ok.length,
     denominator: 'tool-count figures below are over withTools: the servers in this head that returned at least one tool',
     funnel: funnel(rows),
-    runPhase: runPhase(rows.map((r) => merged.get(r.package) ?? r)),
+    runPhase: byRules(rows.map((r) => merged.get(r.package) ?? r)),
     toolCount: { q25: q(counts, 0.25), median: q(counts, 0.5), q75: q(counts, 0.75), p90: q(counts, 0.9), max: counts.length ? Math.max(...counts) : null, over10: counts.filter((c) => c > 10).length, over25: counts.filter((c) => c > 25).length, over50: counts.filter((c) => c > 50).length, total: pooled.tools },
     pooled,
     shares: Object.fromEntries((['judgedHigh', 'judgedHighOrMedium', 'anyAnnotations', 'explicitReadOnly', 'explicitDestructive', 'destructiveByDefault', 'claimShapeMismatch', 'acceptsUndeclaredKeys', 'noDeclaredProperties'] as const).map((k) => [k, share(k)])),
@@ -131,15 +136,28 @@ function headFigures(rows: HRow[], merged: Map<string, HRow> = new Map()) {
 
 /** The comparison METHODOLOGY.md fixed before npm ran: npm's other and silent-exit shares against PyPI's, frozen rules. */
 function outOfSampleBlock(rows: HRow[], merged: Map<string, HRow>) {
-  const phase = (e: string) => runPhase(rows.filter((r) => r.ecosystem === e).map((r) => merged.get(r.package) ?? r));
-  const py = phase('pypi');
-  const np = phase('npm');
-  return {
-    rulesFrozenAt: 'e186377 (METHODOLOGY.md section 8, "npm is the out-of-sample test")',
-    note: np.failed ? 'other tests the rules; silent-exit tests whether servers leave evidence' : 'not testable: no npm harness rows yet',
-    other: outOfSample({ failed: py.failed, k: py.byClass.other }, { failed: np.failed, k: np.byClass.other }),
-    silentExit: outOfSample({ failed: py.failed, k: py.byClass['silent-exit'] }, { failed: np.failed, k: np.byClass['silent-exit'] }),
+  const compare = (classify: (r: RunRow) => FailureClass) => {
+    const phase = (e: string) => runPhase(rows.filter((r) => r.ecosystem === e).map((r) => merged.get(r.package) ?? r), classify);
+    const py = phase('pypi');
+    const np = phase('npm');
+    return {
+      other: outOfSample({ failed: py.failed, k: py.byClass.other }, { failed: np.failed, k: np.byClass.other }),
+      silentExit: outOfSample({ failed: py.failed, k: py.byClass['silent-exit'] }, { failed: np.failed, k: np.byClass['silent-exit'] }),
+    };
   };
+  const npmRows = rows.filter((r) => r.ecosystem === 'npm').length;
+  return {
+    note: npmRows ? 'other tests the rules; silent-exit tests whether servers leave evidence. Harness artifacts are left out of both sides' : 'not testable: no npm harness rows yet',
+    frozen: { role: 'the pre-registered test: rules frozen at e186377 (METHODOLOGY.md section 8, "npm is the out-of-sample test")', ...compare(classifyFailure) },
+    extended: { role: 'post hoc, not a test: rules extended after reading npm\'s failures, applied to both ecosystems so they stay comparable', ...compare(classifyFailureExtended) },
+  };
+}
+
+/** Failures the harness caused (METHODOLOGY.md section 7, "Harness artifacts"): package to reason, per ecosystem. */
+function harnessArtifacts(date: string): Map<string, string> {
+  const f = `${DATA}harness-artifacts-${date}.json`;
+  if (!existsSync(f)) return new Map();
+  return new Map(JSON.parse(readFileSync(f, 'utf8')).rows.map((r: { ecosystem: string; package: string; reason: string }) => [`${r.ecosystem}\t${r.package}`, r.reason]));
 }
 
 function main() {
@@ -149,19 +167,24 @@ function main() {
   const rows: (HRow & { verdict: string })[] = [];
   const merged = new Map<string, HRow>();
   const passes: Record<string, unknown> = {};
+  const artifacts = harnessArtifacts(date);
+  const mark = <T extends HRow>(r: T): T => {
+    const why = artifacts.get(`${r.ecosystem}\t${r.package}`);
+    return why === undefined ? r : { ...r, harnessArtifact: why };
+  };
   for (const e of ecos) {
     const f = `${DATA}harness-${e}-${date}.jsonl`;
     if (!existsSync(f)) continue;
     const verdict = new Map(readFileSync(`${DATA}primary-${e}-${date}.jsonl`, 'utf8').trim().split('\n').slice(1).map((l) => JSON.parse(l)).map((r) => [r.package, r.verdict]));
     for (const l of readFileSync(f, 'utf8').trim().split('\n')) {
       const r = JSON.parse(l);
-      rows.push({ ...r, ecosystem: e, verdict: verdict.get(r.package) ?? 'unclassified' });
+      rows.push(mark({ ...r, ecosystem: e, verdict: verdict.get(r.package) ?? 'unclassified' }));
     }
     const first = rows.filter((r) => r.ecosystem === e);
     const capOf = (r: any) => r.stderrCap ?? FIRST_PASS_STDERR_CAP;
     const firstCap = Math.max(...first.map(capOf));
     const rf = `${DATA}harness-${e}-rerun-${date}.jsonl`;
-    const again: HRow[] = existsSync(rf) ? readFileSync(rf, 'utf8').trim().split('\n').filter(Boolean).map((l) => ({ ...JSON.parse(l), ecosystem: e })) : [];
+    const again: HRow[] = existsSync(rf) ? readFileSync(rf, 'utf8').trim().split('\n').filter(Boolean).map((l) => mark({ ...JSON.parse(l), ecosystem: e })) : [];
     for (const r of again) merged.set(r.package, r);
     passes[e] = {
       firstPass: { stderrCap: firstCap, rows: first.length, atCap: atCap(first.filter((r) => capOf(r) === firstCap), firstCap) },
@@ -183,7 +206,7 @@ function main() {
     ecosystems: ecos,
     passes,
     outOfSample: outOfSampleBlock(rows, merged),
-    union: { note: 'the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it', funnel: funnel(rows), runPhase: runPhase(rows.map((r) => merged.get(r.package) ?? r)) },
+    union: { note: 'the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it', funnel: funnel(rows), runPhase: byRules(rows.map((r) => merged.get(r.package) ?? r)) },
     heads: { primary: headFigures(primary, merged), 'mcp-primary': headFigures(mcp, merged), 'top 100, not MCP-primary': headFigures(bolted, merged), 'top 100, MCP-primary': headFigures(purpose, merged) },
     missingSystemTools: Object.entries(rows.reduce((m: Record<string, number>, r: any) => (r.missing ? ((m[r.missing] = (m[r.missing] ?? 0) + 1), m) : m), {})).sort((a, b) => b[1] - a[1]),
     hypothesis: { statement: 'packages that add an MCP server to an existing library expose larger tool surfaces than purpose-built servers', samples: 'within the download top 100: not MCP-primary against MCP-primary (section 8, amended 2026-12-22)', n: { notMcpPrimary: A.length, mcpPrimary: B.length }, medians: { notMcpPrimary: medA, mcpPrimary: medB }, mannWhitney: mw, verdict },

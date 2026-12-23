@@ -33,6 +33,7 @@ export interface RunRow {
   stderrTail?: string;
   /** Whether the stored tail was cut at its cap, recorded before redaction. */
   stderrAtCap?: boolean;
+  /** Set when the harness, not the server, caused the failure: the reason. Left out of every failure count. */
   harnessArtifact?: string;
 }
 
@@ -140,7 +141,7 @@ export function funnel(rows: RunRow[]): Funnel {
     respondedToInitialize: n((r) => r.initialized === true),
     answeredToolsList: n((r) => r.listed === true),
     returnedAtLeastOneTool: n((r) => (r.tools ?? 0) > 0),
-    harnessArtifact: 0,
+    harnessArtifact: n((r) => r.harnessArtifact !== undefined),
   };
 }
 
@@ -151,6 +152,7 @@ export interface RunPhase {
   /** Listed their tools after a failed outside lookup (rule 1 on their stderr). */
   listedAfterOutsideNetworkAttempt: number;
   lowerBound: string;
+  /** Started and did not list because of the harness: shown, not classified. */
   harnessArtifacts: number;
 }
 
@@ -158,7 +160,8 @@ export const LOWER_BOUND =
   'Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.';
 
 export function runPhase(rows: RunRow[], classify: (r: RunRow) => FailureClass = classifyFailure): RunPhase {
-  const failed = rows.filter((r) => r.started === true && r.listed !== true);
+  const stopped = rows.filter((r) => r.started === true && r.listed !== true);
+  const failed = stopped.filter((r) => r.harnessArtifact === undefined);
   const byClass = Object.fromEntries(FAILURE_CLASSES.map((c) => [c, 0])) as Record<FailureClass, number>;
   for (const r of failed) byClass[classify(r)]++;
   return {
@@ -166,7 +169,7 @@ export function runPhase(rows: RunRow[], classify: (r: RunRow) => FailureClass =
     byClass,
     listedAfterOutsideNetworkAttempt: rows.filter((r) => r.listed === true && outsideNetworkAttempt(r.stderrTail)).length,
     lowerBound: LOWER_BOUND,
-    harnessArtifacts: 0,
+    harnessArtifacts: stopped.length - failed.length,
   };
 }
 
