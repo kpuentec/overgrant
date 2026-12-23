@@ -419,6 +419,48 @@ bin named like the package). PyPI: the package's console script in the
 virtual environment, chosen the same way. A package with no
 identifiable entry point fails at "process started".
 
+### Host architecture: a stated limitation
+
+> **Added 2026-12-23.** Every head row was measured on one host, Docker
+> Desktop on Apple Silicon, so containers ran **linux/arm64**. Most MCP
+> clients run on x86-64 or on macOS. The base digests are multi-arch
+> indexes, so the harness can run the same pinned bases as linux/amd64
+> under emulation (`OVERGRANT_BENCH_PLATFORM=linux/amd64`, `--recheck`).
+> Emulated rows go to separate `*-amd64-*` files and are never mixed into
+> the native ones.
+>
+> *The check.* Three npm failures blamed the architecture in their own
+> stderr or looked as if they did. All three were re-run under
+> linux/amd64, and so was a seeded sample of 15 servers that listed
+> their tools (10 npm, 5 PyPI; seed `overgrant-arch-check-2026-12-23`).
+>
+> - **Successes:** all 15 gave the same tool count, tool names, input
+>   schemas and annotations as on arm64. Within this sample the
+>   architecture does not move the tool-surface figures.
+> - **Failures:** none succeeded under amd64, so none is reclassified as
+>   a measurement artifact. One failed for a different reason. It had no
+>   binary for linux-arm64, and on linux-x64 it tries to download its
+>   binary at run time, which the run phase's network rule stops. Its
+>   *class* depends on the host (`unsupported-platform` on arm64,
+>   `outside-network` on amd64), but its outcome does not. The second had
+>   no native prebuild for either architecture. The third gave the same
+>   `exec format error` on both because its bin is a JavaScript file with
+>   no `#!` line. The hand pass had called that one architecture, and it
+>   is corrected (section 8, "Extended rules").
+>
+> *What this does not show.* A sample of 15 shows no difference. It does
+> not prove that none exists in the other rows. Failures that did not
+> mention the platform were not re-run. Emulation is not a native x86-64
+> host, and macOS (darwin) builds are not tested at all. The amd64 rows
+> are `bench/data/harness-{npm,pypi}-amd64-2026-12-22.jsonl`.
+>
+> *A second fixed property of the host: Node's version.* The npm base is
+> node:22 at the pinned digest (Node 22.24). Four npm failures needed a
+> newer Node: three use a regular-expression syntax Node 22 lacks, and
+> one says it needs Node 24 or later. They are failures on this pin, not
+> on every Node. They stay counted (`other` under both rule sets), and a
+> later pass on a newer base could move them.
+
 ## 7. The harness (phase 3)
 
 Per server: initialize, `notifications/initialized`, `tools/list`
