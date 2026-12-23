@@ -144,7 +144,7 @@ export function phase1(servers: Server[], rows: Partial<Record<Ecosystem, Row[]>
     },
     ecosystems: per,
     frame: {
-      definition: 'the most-installed MCP servers in the ecosystems that publish comparable recent-window download data (npm; PyPI through pypistats.org)',
+      definition: 'MCP servers attached to the most-installed packages, in the ecosystems that publish comparable recent-window download data (npm; PyPI through pypistats.org)',
       credentialFreeServersInFrame: inFrame.length,
       shareOfCredentialFreeLocal: localCf.length ? inFrame.length / localCf.length : null,
       serversWithUsableSignal: usableServers,

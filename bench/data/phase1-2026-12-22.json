@@ -1235,7 +1235,7 @@
     }
   },
   "frame": {
-    "definition": "the most-installed MCP servers in the ecosystems that publish comparable recent-window download data (npm; PyPI through pypistats.org)",
+    "definition": "MCP servers attached to the most-installed packages, in the ecosystems that publish comparable recent-window download data (npm; PyPI through pypistats.org)",
     "credentialFreeServersInFrame": 24966,
     "shareOfCredentialFreeLocal": 0.8845976685681891,
     "serversWithUsableSignal": 24937,
