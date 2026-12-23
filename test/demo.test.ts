@@ -51,3 +51,14 @@ test('svg: escaped text, one animation per revealed chunk, a loop of the timelin
   assert.equal((s.match(/@keyframes k\d+/g) ?? []).length, chunks);
   assert.match(s, new RegExp(`${(tl.duration / 1000).toFixed(2)}s step-end infinite`));
 });
+
+// A scene's exit status must not be lost in a pipe: a failing command
+// before `| sed` once could have rendered a demo with an empty section.
+test('a scene fails when any command in a pipeline fails, not only the last', async () => {
+  const { runScene } = await import('../demo/shell.js');
+  const opts = { cwd: process.cwd(), env: process.env };
+  assert.equal(runScene('printf "a\\nb\\n" | sed -n 2p', opts), 'b\n');
+  assert.throws(() => runScene('false | cat', opts), /demo command failed/);
+  assert.throws(() => runScene('cat ./no-such-file-here | sed -n 1p', opts), /demo command failed/);
+  assert.throws(() => runScene('exit 3', opts), /demo command failed \(3\)/);
+});
