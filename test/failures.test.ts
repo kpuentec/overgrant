@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyFailure, classifyFailureExtended, funnel, outsideNetworkAttempt, runPhase, type RunRow } from '../bench/failures.js';
+import { classifyFailure, classifyFailureExtended, compareAttempts, funnel, outsideNetworkAttempt, runPhase, withWritable, type RunRow } from '../bench/failures.js';
 
 const exited = (stderrTail: string, code = 1): RunRow => ({ built: true, started: true, initialized: false, listed: false, tools: 0, failedAt: 'responded to initialize', failure: `exited (${code}) before answering`, stderrTail });
 
@@ -222,4 +222,16 @@ test('a harness artifact is its own funnel category and is left out of the failu
     assert.equal(r.harnessArtifacts, 1);
     assert.equal(Object.values(r.byClass).reduce((a, b) => a + b, 0), 2);
   }
+});
+
+// Both attempts (METHODOLOGY.md section 7, 2026-12-23): when the read-only
+// and writable attempts both fail, how many classes change if the writable
+// attempt's stderr is read instead.
+test('compareAttempts: counts kept writable attempts, identical tails and class changes; withWritable reads the writable attempt', () => {
+  const both = (ro: string, w: string): RunRow => ({ ...exited(ro), writableAttempt: { failure: 'exited (1) before answering', stderrTail: w } });
+  const rows = [both('', 'getaddrinfo EAI_AGAIN example.org'), both('Error: EXAMPLE_API_KEY is required', 'Error: EXAMPLE_API_KEY is required'), exited('no retry kept')];
+  assert.equal(classifyFailure(withWritable(rows[0]!)), 'outside-network');
+  assert.equal(withWritable(rows[2]!), rows[2], 'a row without a kept writable attempt is unchanged');
+  assert.deepEqual(compareAttempts(rows), { rows: 3, writableKept: 2, sameTail: 1, changed: 1, changes: { 'silent-exit -> outside-network': 1 } });
+  assert.deepEqual(compareAttempts(rows, classifyFailureExtended).changed, 1);
 });

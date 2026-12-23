@@ -35,6 +35,8 @@ export interface RunRow {
   stderrAtCap?: boolean;
   /** Set when the harness, not the server, caused the failure: the reason. Left out of every failure count. */
   harnessArtifact?: string;
+  /** The writable retry, when it failed too (bench/harness.ts settleAttempts). */
+  writableAttempt?: { failure: string | null; stderrTail?: string };
 }
 
 // Node's error codes are matched case-sensitively and as words: /ENOTFOUND/i matches "ModuleNotFoundError".
@@ -259,4 +261,14 @@ export function outOfSample(pypi: { failed: number; k: number }, npm: { failed: 
   const twice = npmShare > 2 * pypiShare;
   const verdict: OutOfSampleVerdict = !twice && p >= 0.05 ? 'generalises' : twice && p < 0.05 ? 'pypi-specific' : 'inconclusive';
   return { pypiShare, npmShare, npmInterval: wilson(npm.k, npm.failed), p, verdict };
+}
+
+/** Stub: implemented in the next commit. */
+export function withWritable(r: RunRow): RunRow {
+  return r;
+}
+
+/** Stub: implemented in the next commit. */
+export function compareAttempts(rows: RunRow[], _classify: (r: RunRow) => FailureClass = classifyFailure) {
+  return { rows: rows.length, writableKept: 0, sameTail: 0, changed: 0, changes: {} as Record<string, number> };
 }
