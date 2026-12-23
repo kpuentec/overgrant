@@ -1,0 +1,22 @@
+# gitleaks fingerprint allowlist, read by scripts/secret-scan.sh.
+#
+# Each entry is one finding judged not to be a secret, with what it is and
+# why it is safe, so the list can be audited. Allowlist by fingerprint;
+# never loosen a rule to make a finding go away.
+#
+# Fingerprints are <path as mounted>:<rule>:<line>. secret-scan.sh mounts
+# each scanned directory at /scan. A fingerprint names a line, not a value:
+# if a file is regenerated, its lines move, these entries stop matching (or
+# match something else), and this list must be rechecked against a fresh
+# scan of that file.
+
+# bench/data/registry-2026-12-22.jsonl.gz, line 9952: a server description
+# listing its verdict labels as uppercase words joined by slashes, the word
+# "Token" just before it. 19 characters, no digits, no lowercase.
+# Reviewed 2026-12-22.
+/scan/registry-2026-12-22.jsonl.gz:generic-api-key:9952
+
+# bench/data/registry-2026-12-22.jsonl.gz, line 60327: the same shape in
+# another description, verdict labels joined by slashes after "tokens".
+# 18 characters, no digits, no lowercase. Reviewed 2026-12-22.
+/scan/registry-2026-12-22.jsonl.gz:generic-api-key:60327

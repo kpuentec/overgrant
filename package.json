@@ -30,6 +30,7 @@
     "test": "npm run build && node --test --test-concurrency=1 dist/test/*.test.js",
     "clean": "rm -rf dist",
     "test:integration": "npm run build && node --test --test-concurrency=1 dist/test/integration/*.test.js",
+    "secrets": "scripts/secret-scan.sh corpus bench/data",
     "corpus:record": "npm run build && node dist/test/corpus/record.js",
     "corpus:probes": "npm run build && node dist/test/corpus/build-probes.js",
     "viewer": "npm run build && node dist/viewer/build.js",

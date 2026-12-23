@@ -7,3 +7,7 @@ dist/
 bench/data/*.partial.jsonl
 # a project MCP config would put the wedge (with local paths) in history
 .mcp.json
+# secret-scan.sh canaries, removed on exit; ignored in case a run is interrupted
+.secret-scan-canary.json
+.secret-scan-canary.jsonl.gz
+.secret-scan.*/
