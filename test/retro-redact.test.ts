@@ -38,3 +38,12 @@ test('the review shows each replacement by description and context, never the va
   assert.doesNotMatch(lines.join('\n'), /s3cr3tvalue/);
   assert.deepEqual(reviewLines({ package: 'q', stderrRedactions: 0 }), []);
 });
+
+test('the review also reads the writable attempt, kept beside the read-only one since 2026-12-23', async () => {
+  const { reviewLines } = await import('../bench/review-redactions.js');
+  const row = { package: 'w', failedAt: 'responded to initialize', stderrRedactions: 0, stderrTail: 'EROFS', writableAttempt: { failure: 'exited (1) before answering', stderrTail: 'token=<redacted> rejected', stderrRedactions: 1, stderrRedactionNotes: ['assignment: name token, 40 chars, letters and digits'] } };
+  const lines = reviewLines(row).join('\n');
+  assert.match(lines, /w \(responded to initialize, writable attempt\): 1 replacement/);
+  assert.match(lines, /note: assignment: name token/);
+  assert.match(lines, /writableAttempt\.stderrTail: …token=<redacted> rejected/);
+});
