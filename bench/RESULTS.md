@@ -299,8 +299,10 @@ declares the credential as optional.
 **1 stop**, in the registry snapshot, not in any harness head. One
 server's registry description carried a value introduced as a demo key
 (M§8, "The registry snapshot is redacted"). It is redacted in the
-committed snapshot and has been reported to the maintainer of this
-project. The server is not named. The redaction review of the harness
+committed snapshot. It was reported to the maintainer of this project,
+and on 2026-12-22 the server's own maintainer was notified at the contact
+address in that server's repository history (M§9, step 4). The server is
+not named. The redaction review of the harness
 data found no real-looking credential: PyPI first pass 4 rows and 5
 replacements, npm 7 rows and 17 replacements, no stop.
 
