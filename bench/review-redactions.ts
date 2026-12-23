@@ -17,15 +17,22 @@ import { fileURLToPath } from 'node:url';
 const MARKERS = /<redacted>|\[redacted:[a-z0-9-]+\]/g;
 
 export function reviewLines(row: Record<string, any>): string[] {
-  if (!row.stderrRedactions) return [];
-  const out = [`${row.package} (${row.failedAt ?? 'listed'}): ${row.stderrRedactions} replacement(s)`];
-  for (const n of row.stderrRedactionNotes ?? ['(no notes: row written before notes existed)']) out.push(`  note: ${n}`);
+  const out = attemptLines(row, `${row.package} (${row.failedAt ?? 'listed'})`, '');
+  // The writable retry, stored beside the row since 2026-12-23 (bench/harness.ts settleAttempts).
+  if (row.writableAttempt) out.push(...attemptLines(row.writableAttempt, `${row.package} (${row.failedAt ?? 'listed'}, writable attempt)`, 'writableAttempt.'));
+  return out;
+}
+
+function attemptLines(a: Record<string, any>, title: string, prefix: string): string[] {
+  if (!a.stderrRedactions) return [];
+  const out = [`${title}: ${a.stderrRedactions} replacement(s)`];
+  for (const n of a.stderrRedactionNotes ?? ['(no notes: row written before notes existed)']) out.push(`  note: ${n}`);
   for (const field of ['stderrTail', 'failure']) {
-    const t = row[field];
+    const t = a[field];
     if (typeof t !== 'string') continue;
     for (const m of t.matchAll(MARKERS)) {
       const i = m.index ?? 0;
-      out.push(`  ${field}: …${t.slice(Math.max(0, i - 60), i + m[0].length + 30).replace(/\s+/g, ' ')}…`);
+      out.push(`  ${prefix}${field}: …${t.slice(Math.max(0, i - 60), i + m[0].length + 30).replace(/\s+/g, ' ')}…`);
     }
   }
   return out;
