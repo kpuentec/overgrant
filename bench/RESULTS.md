@@ -120,6 +120,18 @@ Denominator: servers in the head that returned at least one tool.
 Quantiles interpolate linearly. Fractional quantiles are interpolations,
 not tool counts.
 
+**Beside these figures: declared tools that a client never invoked**
+(docs/LIMITATIONS.md, "What dogfooding can observe"). This is **not part of
+the benchmark population**, and it is not blended with any figure above.
+One client (Claude Code 2.1.353), on one machine, with one server wedged
+in (`@modelcontextprotocol/server-filesystem@2.5.0`, in four
+repositories), recorded from 2026-12-22. Each session connected and listed
+the server's **18 tools**, and **0 calls** went through it. The client has
+native tools for the same jobs and used those. All 18 tools were declared,
+granted and connected, and none was invoked. That is one client on one
+machine, not an ecosystem claim. How far it generalises to other clients,
+servers or users is not measured.
+
 ### 3.2 Dilution depth
 
 How much of each primary head is MCP-primary, and how far down the
