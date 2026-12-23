@@ -37,30 +37,36 @@ export function baseDockerfile(from: string): string {
   return `FROM ${from}\nRUN apt-get update && apt-get install -y --no-install-recommends ${BASE_TOOLS.join(' ')} && rm -rf /var/lib/apt/lists/*\n`;
 }
 
-const baseTag = (k: keyof typeof IMAGES, _platform?: string) => `overgrant-bench-base/${k.replace('.', '')}:1`;
-/** Stubs for the architecture check: implemented in the next commit. */
-export { baseTag };
-export function platformArgs(_platform: string | undefined): string[] {
-  return [];
+/**
+ * The architecture check (METHODOLOGY.md section 6, "Host architecture").
+ * Unset, docker runs the host's native platform, as every head run did.
+ * Set (OVERGRANT_BENCH_PLATFORM=linux/amd64), the same pinned bases and
+ * packages run emulated, under tags of their own.
+ */
+export const PLATFORM: string | undefined = process.env.OVERGRANT_BENCH_PLATFORM || undefined;
+const archSuffix = (platform?: string) => (platform ? `-${platform.split('/').pop()}` : '');
+export const baseTag = (k: keyof typeof IMAGES, platform?: string) => `overgrant-bench-base/${k.replace('.', '')}${archSuffix(platform)}:1`;
+export function platformArgs(platform: string | undefined): string[] {
+  return platform ? ['--platform', platform] : [];
 }
-export function imageTag(slug: string, version: string, _platform?: string): string {
-  return `overgrant-bench/${slug}:${version}`;
+export function imageTag(slug: string, version: string, platform?: string): string {
+  return `overgrant-bench/${slug}${archSuffix(platform)}:${version}`;
 }
 
 /** Build each declared base once (network on, apt only, no package code) and record exact versions. */
 export function buildBases(file?: string): Record<string, { from: string; image: string; packages: Record<string, string> }> {
   const out: Record<string, { from: string; image: string; packages: Record<string, string> }> = {};
   for (const k of Object.keys(IMAGES) as (keyof typeof IMAGES)[]) {
-    const tag = baseTag(k);
+    const tag = baseTag(k, PLATFORM);
     if (spawnSync('docker', ['image', 'inspect', tag], { stdio: 'ignore' }).status !== 0) {
-      const b = spawnSync('docker', ['build', '-q', '-t', tag, '-'], { input: baseDockerfile(IMAGES[k]), encoding: 'utf8' });
+      const b = spawnSync('docker', ['build', '-q', ...platformArgs(PLATFORM), '-t', tag, '-'], { input: baseDockerfile(IMAGES[k]), encoding: 'utf8' });
       if (b.status !== 0) throw new Error(`base ${k} failed to build: ${b.stderr.slice(-300)}`);
     }
     const id = spawnSync('docker', ['image', 'inspect', '--format', '{{.Id}}', tag], { encoding: 'utf8' }).stdout.trim();
-    const v = spawnSync('docker', ['run', '--rm', '--network', 'none', '--entrypoint', 'dpkg-query', tag, '-W', '-f', '${Package} ${Version}\\n', ...BASE_TOOLS], { encoding: 'utf8' }).stdout;
+    const v = spawnSync('docker', ['run', '--rm', ...platformArgs(PLATFORM), '--network', 'none', '--entrypoint', 'dpkg-query', tag, '-W', '-f', '${Package} ${Version}\\n', ...BASE_TOOLS], { encoding: 'utf8' }).stdout;
     out[k] = { from: IMAGES[k], image: id, packages: Object.fromEntries(v.trim().split('\n').map((l) => l.split(' ') as [string, string])) };
   }
-  if (file) writeFileSync(file, JSON.stringify({ kind: 'overgrant-base-images/0', tools: BASE_TOOLS, built: new Date().toISOString(), bases: out }, null, 2) + '\n');
+  if (file) writeFileSync(file, JSON.stringify({ kind: 'overgrant-base-images/0', ...(PLATFORM ? { platform: PLATFORM } : {}), tools: BASE_TOOLS, built: new Date().toISOString(), bases: out }, null, 2) + '\n');
   return out;
 }
 
@@ -193,7 +199,7 @@ async function install(t: Target): Promise<Installed | { error: string }> {
 async function installWith(t: Target, imageKey: keyof typeof IMAGES): Promise<Installed | { error: string }> {
   const name = `og-install-${slug(t)}-${process.pid}`;
   rmf(name);
-  const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', '--entrypoint', 'sh', baseTag(imageKey), '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
+  const r = await docker(['run', '--name', name, '--network', 'bridge', ...COMMON, '--env', 'HOME=/var/tmp/home', '--memory', '1g', '--pids-limit', '256', ...platformArgs(PLATFORM), '--entrypoint', 'sh', baseTag(imageKey, PLATFORM), '-c', installScript(t)], INSTALL_TIMEOUT_MS, name);
   const fail = (error: string) => (rmf(name), { error });
   if (r.code !== 0) return fail(r.timedOut ? `install timed out after ${INSTALL_TIMEOUT_MS / 1000} s` : `install failed (${r.code}): ${storedStderr((r.out + r.err).trim()).text}`);
   let entry = /ENTRY (\S+)\s*$/m.exec(r.out)?.[1];
@@ -208,7 +214,7 @@ async function installWith(t: Target, imageKey: keyof typeof IMAGES): Promise<In
     else entry = entry && entry !== '-' ? bin(entry) : undefined;
   }
   if (!entry) return fail('no entry point found');
-  const image = `overgrant-bench/${slug(t)}:${t.version.replace(/[^a-z0-9._-]/gi, '_')}`;
+  const image = imageTag(slug(t), t.version.replace(/[^a-z0-9._-]/gi, '_'), PLATFORM);
   const c = spawnSync('docker', ['commit', name, image], { encoding: 'utf8' });
   rmf(name);
   return c.status === 0 ? { image, entry, leading, python: imageKey === 'pypi-3.13' ? '3.13' : imageKey === 'pypi-3.14' ? '3.14' : imageKey === 'pypi' ? '3.12' : null } : { error: `commit failed: ${c.stderr.slice(-200)}` };
@@ -218,7 +224,7 @@ async function installWith(t: Target, imageKey: keyof typeof IMAGES): Promise<In
 async function runOnce(image: string, entry: string, args: string[], readOnly: boolean, env: Record<string, string> = {}) {
   const name = `og-run-${process.pid}-${Date.now()}`;
   const envFlags = Object.entries(env).flatMap(([k, v]) => ['--env', `${k}=${v}`]);
-  const child = spawn('docker', ['run', '-i', '--rm', '--name', name, ...runFlags(readOnly), ...envFlags, '--entrypoint', entry, image, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn('docker', ['run', '-i', '--rm', '--name', name, ...runFlags(readOnly), ...platformArgs(PLATFORM), ...envFlags, '--entrypoint', entry, image, ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
   child.on('error', () => {});
   const kill = setTimeout(() => spawnSync('docker', ['kill', name], { stdio: 'ignore' }), RUN_TIMEOUT_MS + 5000);
   try {
@@ -340,13 +346,37 @@ async function rerun(eco: 'pypi' | 'npm') {
   }
 }
 
+/**
+ * Re-runs named packages from the committed launch file, unchanged, into a
+ * separate file: the architecture check runs them with OVERGRANT_BENCH_PLATFORM
+ * set. Rows record the platform; nothing is written to the head files.
+ *   node dist/bench/harness.js --recheck npm <out name> <package>...
+ */
+async function recheck(eco: 'pypi' | 'npm', out: string, packages: string[]) {
+  const date = String(readSnapshot().header.finished).slice(0, 10);
+  const arch = PLATFORM ? PLATFORM.split('/').pop() : 'native';
+  buildBases(`${DATA}base-images-${eco}-${arch}-${date}.json`);
+  const targets = readFileSync(`${DATA}launch-${eco}-${date}.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const file = `${DATA}${out}`;
+  for (const pkg of packages) {
+    const t = targets.find((x) => x.package === pkg);
+    if (!t || !t.launch.ok) throw new Error(`${pkg}: not a launchable target in launch-${eco}-${date}.jsonl`);
+    const install = interpretRuntime(eco, t.runtimeArguments ?? [], t.identifier, t.version);
+    const r = await harness({ label: t.package, ecosystem: eco, package: t.identifier, version: t.version, args: t.launch.args, env: t.launch.env, ...install });
+    appendFileSync(file, JSON.stringify({ ...r, package: t.package, heads: t.heads, rank: t.rank, platform: PLATFORM ?? 'native', stderrCap: STDERR_CAP, ran: new Date().toISOString() }) + '\n');
+    console.error(`${t.package} [${PLATFORM ?? 'native'}]: ${r.failedAt ? `stopped at "${r.failedAt}"` : `${r.tools} tools`}`);
+  }
+}
+
 async function main() {
   const h = process.argv.indexOf('--head');
   if (h > 0) return head(process.argv[h + 1] as 'pypi' | 'npm');
+  const rc = process.argv.indexOf('--recheck');
+  if (rc > 0) return recheck(process.argv[rc + 1] as 'pypi' | 'npm', process.argv[rc + 2]!, process.argv.slice(rc + 3));
   const rr = process.argv.indexOf('--rerun-failures');
   if (rr > 0) return rerun(process.argv[rr + 1] as 'pypi' | 'npm');
   if (!process.argv.includes('--dry-run')) {
-    console.error('usage: node dist/bench/harness.js --dry-run | --head pypi|npm | --rerun-failures pypi|npm');
+    console.error('usage: node dist/bench/harness.js --dry-run | --head pypi|npm | --rerun-failures pypi|npm | --recheck pypi|npm <out> <package>...');
     process.exit(2);
   }
   buildBases();
