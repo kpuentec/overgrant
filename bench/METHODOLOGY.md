@@ -770,6 +770,84 @@ history has not been rewritten, because the scan found nothing judged
 real, and rewriting published history has costs of its own. It is stated
 here so that the boundary is explicit, not left for a reader to find.
 
+### A false clean result
+
+On 2026-12-22, while the gitleaks job was being extended to
+`bench/data/`, a local scan of `bench/data/` with the pinned image and
+`--max-archive-depth 2` was reported as **0 findings**. **That result
+was wrong.** When the commits were pushed, CI scanned the same tree and
+found 3 matches, all in the registry snapshot. Re-running the local
+command exactly reproduced the cause, and it was not the scanner and not
+the mount: gitleaks found all three and exited 1, but its report was
+directed to `/dev/stdout` inside the container, which delivered nothing,
+and the script reading it treated empty output as an empty list. The
+exit code was lost in a pipe. A scan that reports nothing is
+indistinguishable from a scan that saw nothing unless something forces
+the difference.
+
+A second, separate failure was seen the same day: canaries planted in a
+directory under `/private/tmp` were not detected, because Docker Desktop
+on macOS presented that directory to the container without its files.
+That did not cause the false clean above (`bench/data/` was mounted from
+the home directory), but it is the same kind of failure: a scan that
+cannot see its input reports clean.
+
+The positive controls in CI at the time could not catch either one. They
+planted tokens in separate directories, which showed that gitleaks
+detects, not that the scan of the real directory had worked.
+
+**From then on, every scan proves detection on the mount it scans.**
+`scripts/secret-scan.sh` is the only way `corpus/` and `bench/data/`
+are scanned, in CI and locally (`npm run secrets`). For each directory
+it plants a token and the same token gzipped inside that directory, so
+they reach gitleaks through the same mount as the real files. It aborts
+with exit 3 unless the report can be read and holds both. Only then are
+other findings judged: any one fails the scan. Checked on 2026-12-22: a
+planted finding fails it; canaries suppressed by the allowlist abort it;
+a scanner that does not run fails it; a directory under `/private/tmp`
+is scanned correctly or aborted, never reported clean.
+
+**Allowlist.** Two of the three matches are server descriptions listing
+verdict labels as uppercase words joined by slashes (18 and 19
+characters, no digits or lowercase), matched by gitleaks'
+`generic-api-key` rule because a word like "token" precedes them. They
+are allowlisted by fingerprint in `.gitleaksignore`, each with what it
+is and why it is safe; no rule was loosened. A fingerprint names a file
+and line, not a value: when a snapshot is regenerated its lines move, so
+the allowlist must be rechecked against a fresh scan of that file.
+
+### The registry snapshot is redacted
+
+The third match was a 43-character mixed-case value with digits, which
+one server's registry description introduced as a demo key. Whether it
+is live is not known. It is treated as a credential in third-party
+output under section 9: reported to the maintainer of this project, and
+counted as one stop (in the registry snapshot, not in any harness head).
+
+The value was public in the official registry before it was in this
+repository. It is redacted in the committed snapshot by
+`bench/snapshot-redact.ts`, rule `entropy-after-credential-word`: a run
+that passes the recorder's entropy test (`highEntropyRun` in
+`src/record/redact.ts`: 20 or more characters, letters and digits,
+Shannon entropy at least 3.5, or 3.0 for hex) within three words after a
+credential word (key, token, secret, password, with an optional "api"
+prefix). On the 2026-12-22 snapshot it changes 1 row of 101,835, and the
+row records `redacted` with the rule and date. No count derived from the
+snapshot changes: no other field of the row changed, and the description
+stays over the 40-character line that the frame counts.
+
+The rule is narrower than the full redactor on purpose. Run over every
+description, the full redactor would have rewritten about 38 that hold
+no secret: its bearer pattern matches prose ("check bearer auth"), and
+product names, standards identifiers, hashes and URL fragments pass the
+entropy test on their own. Those were read, masked, on 2026-12-22, and
+none was introduced as a credential.
+
+**Git history keeps the original value**, in the commits before the
+redaction. It has not been rewritten. The marginal exposure is
+negligible against a value already served by a public API, and
+rewriting published history has costs of its own.
+
 ## 9. Ethics
 
 Aggregate statistics only. No maintainer or server is named in a negative
