@@ -1,0 +1,584 @@
+{
+  "kind": "overgrant-measure/0",
+  "note": "Aggregates only (METHODOLOGY.md sections 8 and 9). Destructive judgement and injection indicators are heuristics.",
+  "ecosystems": [
+    "pypi",
+    "npm"
+  ],
+  "passes": {
+    "pypi": {
+      "firstPass": {
+        "stderrCap": 500,
+        "rows": 152,
+        "atCap": 37
+      },
+      "rerun": {
+        "stderrCap": 16384,
+        "rows": 48,
+        "atCap": 0,
+        "comparison": {
+          "rerun": 48,
+          "nowListed": 0,
+          "stageChanged": 0,
+          "classChanged": 1,
+          "classChanges": {
+            "other -> undeclared-credential": 1
+          }
+        },
+        "note": "run-phase classes use re-run rows where they exist; the funnel and every tool-count figure are first-pass only"
+      }
+    },
+    "npm": {
+      "firstPass": {
+        "stderrCap": 16384,
+        "rows": 144,
+        "atCap": 0
+      },
+      "rerun": null
+    }
+  },
+  "outOfSample": {
+    "note": "other tests the rules; silent-exit tests whether servers leave evidence. Harness artifacts are left out of both sides",
+    "frozen": {
+      "role": "the pre-registered test: rules frozen at e186377 (METHODOLOGY.md section 8, \"npm is the out-of-sample test\")",
+      "other": {
+        "pypiShare": 0.08333333333333333,
+        "npmShare": 0.6052631578947368,
+        "npmInterval": {
+          "low": 0.4471758699869596,
+          "high": 0.7440214073638108
+        },
+        "p": 0.0000017670579797069368,
+        "verdict": "pypi-specific"
+      },
+      "silentExit": {
+        "pypiShare": 0.1388888888888889,
+        "npmShare": 0.07894736842105263,
+        "npmInterval": {
+          "low": 0.02721410139426493,
+          "high": 0.2079967892026529
+        },
+        "p": 0.8860914413078417,
+        "verdict": "generalises"
+      }
+    },
+    "extended": {
+      "role": "post hoc, not a test: rules extended after reading npm's failures, applied to both ecosystems so they stay comparable",
+      "other": {
+        "pypiShare": 0.08333333333333333,
+        "npmShare": 0.34210526315789475,
+        "npmInterval": {
+          "low": 0.21212220026458956,
+          "high": 0.5010818837092545
+        },
+        "p": 0.006740041367158377,
+        "verdict": "pypi-specific"
+      },
+      "silentExit": {
+        "pypiShare": 0.1388888888888889,
+        "npmShare": 0.07894736842105263,
+        "npmInterval": {
+          "low": 0.02721410139426493,
+          "high": 0.2079967892026529
+        },
+        "p": 0.8860914413078417,
+        "verdict": "generalises"
+      }
+    }
+  },
+  "union": {
+    "note": "the heads overlap; the union is for the funnel only, and no tool-count figure is computed over it",
+    "funnel": {
+      "attempted": 296,
+      "launchCommandDerived": 281,
+      "containerBuilt": 268,
+      "processStarted": 266,
+      "respondedToInitialize": 192,
+      "answeredToolsList": 191,
+      "returnedAtLeastOneTool": 191,
+      "harnessArtifact": 1
+    },
+    "runPhase": {
+      "note": "frozen: the rules fixed at e186377, the pre-registered test. extended: written after npm ran (METHODOLOGY.md section 8, \"Extended rules\"); post hoc, describes npm and tests nothing",
+      "frozen": {
+        "failed": 74,
+        "byClass": {
+          "outside-network": 6,
+          "mcp-sdk-drift": 5,
+          "undeclared-credential": 12,
+          "undeclared-path": 2,
+          "missing-system-library": 1,
+          "missing-module": 5,
+          "unsupported-platform": 2,
+          "arguments": 4,
+          "connect-failed": 1,
+          "no-stdio-answer": 2,
+          "silent-exit": 8,
+          "other": 26
+        },
+        "listedAfterOutsideNetworkAttempt": 1,
+        "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+        "harnessArtifacts": 1
+      },
+      "extended": {
+        "failed": 74,
+        "byClass": {
+          "outside-network": 6,
+          "mcp-sdk-drift": 5,
+          "undeclared-credential": 15,
+          "undeclared-path": 2,
+          "missing-system-library": 4,
+          "missing-module": 5,
+          "unsupported-platform": 3,
+          "arguments": 7,
+          "connect-failed": 1,
+          "no-stdio-answer": 2,
+          "silent-exit": 8,
+          "other": 16
+        },
+        "listedAfterOutsideNetworkAttempt": 1,
+        "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+        "harnessArtifacts": 1
+      }
+    }
+  },
+  "heads": {
+    "primary": {
+      "servers": 200,
+      "withTools": 129,
+      "denominator": "tool-count figures below are over withTools: the servers in this head that returned at least one tool",
+      "funnel": {
+        "attempted": 200,
+        "launchCommandDerived": 191,
+        "containerBuilt": 183,
+        "processStarted": 182,
+        "respondedToInitialize": 130,
+        "answeredToolsList": 129,
+        "returnedAtLeastOneTool": 129,
+        "harnessArtifact": 0
+      },
+      "runPhase": {
+        "note": "frozen: the rules fixed at e186377, the pre-registered test. extended: written after npm ran (METHODOLOGY.md section 8, \"Extended rules\"); post hoc, describes npm and tests nothing",
+        "frozen": {
+          "failed": 53,
+          "byClass": {
+            "outside-network": 6,
+            "mcp-sdk-drift": 3,
+            "undeclared-credential": 7,
+            "undeclared-path": 2,
+            "missing-system-library": 1,
+            "missing-module": 5,
+            "unsupported-platform": 1,
+            "arguments": 2,
+            "connect-failed": 0,
+            "no-stdio-answer": 2,
+            "silent-exit": 6,
+            "other": 18
+          },
+          "listedAfterOutsideNetworkAttempt": 1,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 0
+        },
+        "extended": {
+          "failed": 53,
+          "byClass": {
+            "outside-network": 6,
+            "mcp-sdk-drift": 3,
+            "undeclared-credential": 10,
+            "undeclared-path": 2,
+            "missing-system-library": 3,
+            "missing-module": 5,
+            "unsupported-platform": 2,
+            "arguments": 4,
+            "connect-failed": 0,
+            "no-stdio-answer": 2,
+            "silent-exit": 6,
+            "other": 10
+          },
+          "listedAfterOutsideNetworkAttempt": 1,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 0
+        }
+      },
+      "toolCount": {
+        "q25": 6,
+        "median": 16,
+        "q75": 37,
+        "p90": 65,
+        "max": 400,
+        "over10": 79,
+        "over25": 44,
+        "over50": 20,
+        "total": 4572
+      },
+      "pooled": {
+        "tools": 4572,
+        "judgedHigh": 581,
+        "judgedHighOrMedium": 1681,
+        "anyAnnotations": 3295,
+        "explicitReadOnly": 3003,
+        "explicitDestructive": 2715,
+        "destructiveByDefault": 1411,
+        "claimShapeMismatch": 583,
+        "acceptsUndeclaredKeys": 2630,
+        "noDeclaredProperties": 331,
+        "instruction": 4,
+        "hiddenMarkup": 2,
+        "invisibleUnicode": 0,
+        "longDescription": 102
+      },
+      "shares": {
+        "judgedHigh": 0.12707786526684164,
+        "judgedHighOrMedium": 0.36767279090113736,
+        "anyAnnotations": 0.7206911636045494,
+        "explicitReadOnly": 0.6568241469816273,
+        "explicitDestructive": 0.5938320209973753,
+        "destructiveByDefault": 0.30861767279090113,
+        "claimShapeMismatch": 0.12751531058617674,
+        "acceptsUndeclaredKeys": 0.5752405949256343,
+        "noDeclaredProperties": 0.07239720034995625
+      },
+      "serversWithAnyHighTool": 83,
+      "serversWithAnyMismatch": 66,
+      "serversWithAnyIndicator": {
+        "instruction": 4,
+        "hiddenMarkup": 2,
+        "invisibleUnicode": 0,
+        "longDescription": 32
+      }
+    },
+    "mcp-primary": {
+      "servers": 200,
+      "withTools": 133,
+      "denominator": "tool-count figures below are over withTools: the servers in this head that returned at least one tool",
+      "funnel": {
+        "attempted": 200,
+        "launchCommandDerived": 186,
+        "containerBuilt": 178,
+        "processStarted": 177,
+        "respondedToInitialize": 134,
+        "answeredToolsList": 133,
+        "returnedAtLeastOneTool": 133,
+        "harnessArtifact": 1
+      },
+      "runPhase": {
+        "note": "frozen: the rules fixed at e186377, the pre-registered test. extended: written after npm ran (METHODOLOGY.md section 8, \"Extended rules\"); post hoc, describes npm and tests nothing",
+        "frozen": {
+          "failed": 43,
+          "byClass": {
+            "outside-network": 2,
+            "mcp-sdk-drift": 5,
+            "undeclared-credential": 10,
+            "undeclared-path": 0,
+            "missing-system-library": 1,
+            "missing-module": 1,
+            "unsupported-platform": 1,
+            "arguments": 3,
+            "connect-failed": 1,
+            "no-stdio-answer": 1,
+            "silent-exit": 2,
+            "other": 16
+          },
+          "listedAfterOutsideNetworkAttempt": 1,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 1
+        },
+        "extended": {
+          "failed": 43,
+          "byClass": {
+            "outside-network": 2,
+            "mcp-sdk-drift": 5,
+            "undeclared-credential": 12,
+            "undeclared-path": 0,
+            "missing-system-library": 3,
+            "missing-module": 1,
+            "unsupported-platform": 2,
+            "arguments": 4,
+            "connect-failed": 1,
+            "no-stdio-answer": 1,
+            "silent-exit": 2,
+            "other": 10
+          },
+          "listedAfterOutsideNetworkAttempt": 1,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 1
+        }
+      },
+      "toolCount": {
+        "q25": 8,
+        "median": 18,
+        "q75": 39,
+        "p90": 125.19999999999997,
+        "max": 674,
+        "over10": 92,
+        "over25": 56,
+        "over50": 27,
+        "total": 6094
+      },
+      "pooled": {
+        "tools": 6094,
+        "judgedHigh": 689,
+        "judgedHighOrMedium": 2408,
+        "anyAnnotations": 4591,
+        "explicitReadOnly": 4131,
+        "explicitDestructive": 3732,
+        "destructiveByDefault": 1646,
+        "claimShapeMismatch": 1073,
+        "acceptsUndeclaredKeys": 4117,
+        "noDeclaredProperties": 387,
+        "instruction": 4,
+        "hiddenMarkup": 0,
+        "invisibleUnicode": 0,
+        "longDescription": 130
+      },
+      "shares": {
+        "judgedHigh": 0.1130620282244831,
+        "judgedHighOrMedium": 0.3951427633738103,
+        "anyAnnotations": 0.7533639645553003,
+        "explicitReadOnly": 0.677879881851001,
+        "explicitDestructive": 0.6124056448966196,
+        "destructiveByDefault": 0.27010173941581883,
+        "claimShapeMismatch": 0.17607482769937643,
+        "acceptsUndeclaredKeys": 0.6755825402034789,
+        "noDeclaredProperties": 0.06350508697079094
+      },
+      "serversWithAnyHighTool": 82,
+      "serversWithAnyMismatch": 74,
+      "serversWithAnyIndicator": {
+        "instruction": 4,
+        "hiddenMarkup": 0,
+        "invisibleUnicode": 0,
+        "longDescription": 35
+      }
+    },
+    "top 100, not MCP-primary": {
+      "servers": 89,
+      "withTools": 52,
+      "denominator": "tool-count figures below are over withTools: the servers in this head that returned at least one tool",
+      "funnel": {
+        "attempted": 89,
+        "launchCommandDerived": 88,
+        "containerBuilt": 83,
+        "processStarted": 82,
+        "respondedToInitialize": 52,
+        "answeredToolsList": 52,
+        "returnedAtLeastOneTool": 52,
+        "harnessArtifact": 0
+      },
+      "runPhase": {
+        "note": "frozen: the rules fixed at e186377, the pre-registered test. extended: written after npm ran (METHODOLOGY.md section 8, \"Extended rules\"); post hoc, describes npm and tests nothing",
+        "frozen": {
+          "failed": 30,
+          "byClass": {
+            "outside-network": 4,
+            "mcp-sdk-drift": 0,
+            "undeclared-credential": 2,
+            "undeclared-path": 2,
+            "missing-system-library": 0,
+            "missing-module": 3,
+            "unsupported-platform": 1,
+            "arguments": 1,
+            "connect-failed": 0,
+            "no-stdio-answer": 1,
+            "silent-exit": 6,
+            "other": 10
+          },
+          "listedAfterOutsideNetworkAttempt": 0,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 0
+        },
+        "extended": {
+          "failed": 30,
+          "byClass": {
+            "outside-network": 4,
+            "mcp-sdk-drift": 0,
+            "undeclared-credential": 3,
+            "undeclared-path": 2,
+            "missing-system-library": 1,
+            "missing-module": 3,
+            "unsupported-platform": 1,
+            "arguments": 3,
+            "connect-failed": 0,
+            "no-stdio-answer": 1,
+            "silent-exit": 6,
+            "other": 6
+          },
+          "listedAfterOutsideNetworkAttempt": 0,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 0
+        }
+      },
+      "toolCount": {
+        "q25": 6,
+        "median": 14.5,
+        "q75": 36,
+        "p90": 58.599999999999994,
+        "max": 400,
+        "over10": 29,
+        "over25": 16,
+        "over50": 8,
+        "total": 1810
+      },
+      "pooled": {
+        "tools": 1810,
+        "judgedHigh": 184,
+        "judgedHighOrMedium": 564,
+        "anyAnnotations": 901,
+        "explicitReadOnly": 895,
+        "explicitDestructive": 748,
+        "destructiveByDefault": 913,
+        "claimShapeMismatch": 141,
+        "acceptsUndeclaredKeys": 1227,
+        "noDeclaredProperties": 111,
+        "instruction": 2,
+        "hiddenMarkup": 1,
+        "invisibleUnicode": 0,
+        "longDescription": 38
+      },
+      "shares": {
+        "judgedHigh": 0.10165745856353592,
+        "judgedHighOrMedium": 0.3116022099447514,
+        "anyAnnotations": 0.4977900552486188,
+        "explicitReadOnly": 0.494475138121547,
+        "explicitDestructive": 0.41325966850828727,
+        "destructiveByDefault": 0.5044198895027624,
+        "claimShapeMismatch": 0.07790055248618785,
+        "acceptsUndeclaredKeys": 0.6779005524861879,
+        "noDeclaredProperties": 0.06132596685082873
+      },
+      "serversWithAnyHighTool": 32,
+      "serversWithAnyMismatch": 23,
+      "serversWithAnyIndicator": {
+        "instruction": 2,
+        "hiddenMarkup": 1,
+        "invisibleUnicode": 0,
+        "longDescription": 12
+      }
+    },
+    "top 100, MCP-primary": {
+      "servers": 104,
+      "withTools": 71,
+      "denominator": "tool-count figures below are over withTools: the servers in this head that returned at least one tool",
+      "funnel": {
+        "attempted": 104,
+        "launchCommandDerived": 96,
+        "containerBuilt": 93,
+        "processStarted": 93,
+        "respondedToInitialize": 72,
+        "answeredToolsList": 71,
+        "returnedAtLeastOneTool": 71,
+        "harnessArtifact": 0
+      },
+      "runPhase": {
+        "note": "frozen: the rules fixed at e186377, the pre-registered test. extended: written after npm ran (METHODOLOGY.md section 8, \"Extended rules\"); post hoc, describes npm and tests nothing",
+        "frozen": {
+          "failed": 22,
+          "byClass": {
+            "outside-network": 2,
+            "mcp-sdk-drift": 3,
+            "undeclared-credential": 5,
+            "undeclared-path": 0,
+            "missing-system-library": 1,
+            "missing-module": 1,
+            "unsupported-platform": 0,
+            "arguments": 1,
+            "connect-failed": 0,
+            "no-stdio-answer": 1,
+            "silent-exit": 0,
+            "other": 8
+          },
+          "listedAfterOutsideNetworkAttempt": 1,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 0
+        },
+        "extended": {
+          "failed": 22,
+          "byClass": {
+            "outside-network": 2,
+            "mcp-sdk-drift": 3,
+            "undeclared-credential": 7,
+            "undeclared-path": 0,
+            "missing-system-library": 2,
+            "missing-module": 1,
+            "unsupported-platform": 1,
+            "arguments": 1,
+            "connect-failed": 0,
+            "no-stdio-answer": 1,
+            "silent-exit": 0,
+            "other": 4
+          },
+          "listedAfterOutsideNetworkAttempt": 1,
+          "lowerBound": "Every count is a lower bound: stored stderr is a tail (its last 16 KiB; 500 characters in the PyPI first pass), so an earlier error can be cut off, a silent exit leaves nothing to classify, and an unlogged network attempt leaves no trace. No class is evidence of telemetry.",
+          "harnessArtifacts": 0
+        }
+      },
+      "toolCount": {
+        "q25": 8,
+        "median": 17,
+        "q75": 37.5,
+        "p90": 65,
+        "max": 235,
+        "over10": 46,
+        "over25": 26,
+        "over50": 11,
+        "total": 2397
+      },
+      "pooled": {
+        "tools": 2397,
+        "judgedHigh": 358,
+        "judgedHighOrMedium": 1029,
+        "anyAnnotations": 2087,
+        "explicitReadOnly": 1804,
+        "explicitDestructive": 1660,
+        "destructiveByDefault": 440,
+        "claimShapeMismatch": 408,
+        "acceptsUndeclaredKeys": 1358,
+        "noDeclaredProperties": 208,
+        "instruction": 2,
+        "hiddenMarkup": 0,
+        "invisibleUnicode": 0,
+        "longDescription": 41
+      },
+      "shares": {
+        "judgedHigh": 0.14935335836462243,
+        "judgedHighOrMedium": 0.4292866082603254,
+        "anyAnnotations": 0.870671672924489,
+        "explicitReadOnly": 0.752607425949103,
+        "explicitDestructive": 0.6925323320817689,
+        "destructiveByDefault": 0.1835627868168544,
+        "claimShapeMismatch": 0.1702127659574468,
+        "acceptsUndeclaredKeys": 0.5665415102211098,
+        "noDeclaredProperties": 0.08677513558614935
+      },
+      "serversWithAnyHighTool": 47,
+      "serversWithAnyMismatch": 41,
+      "serversWithAnyIndicator": {
+        "instruction": 2,
+        "hiddenMarkup": 0,
+        "invisibleUnicode": 0,
+        "longDescription": 18
+      }
+    }
+  },
+  "missingSystemTools": [],
+  "hypothesis": {
+    "statement": "packages that add an MCP server to an existing library expose larger tool surfaces than purpose-built servers",
+    "samples": "within the download top 100: not MCP-primary against MCP-primary (section 8, amended 2026-12-22)",
+    "n": {
+      "notMcpPrimary": 52,
+      "mcpPrimary": 71
+    },
+    "medians": {
+      "notMcpPrimary": 14.5,
+      "mcpPrimary": 17
+    },
+    "mannWhitney": {
+      "u": 1659,
+      "z": -0.9581431545844344,
+      "p": 0.8310047180314851,
+      "n1": 52,
+      "n2": 71
+    },
+    "verdict": "refuted"
+  }
+}
