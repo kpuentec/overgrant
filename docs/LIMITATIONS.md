@@ -32,7 +32,7 @@ wrong for you.
 
 The scorer is built so that each way it could flatter a policy is either
 closed or published. That is a claim about the method. The corpus is
-small (seventeen cases), so the generator's figures in the README are this
+small (eighteen scored cases, plus the A3 validation fixture), so the generator's figures in the README are this
 corpus's figures, not a property of MCP traces.
 
 ### What the scorer sees
